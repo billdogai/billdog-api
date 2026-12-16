@@ -8,8 +8,8 @@ Official API specifications, runnable collections, and gateway configs for the *
 | :--- | :--- | :--- |
 | **Bruno** (`usebruno.com`) | [![Fetch in Bruno](https://fetch.usebruno.com/button.svg)](https://fetch.usebruno.com?url=https://raw.githubusercontent.com/billdogai/billdog-api/main/openapi/openapi.yaml&type=openapi) | [`bruno/`](./bruno) (native `.bru` collection + environments) |
 | **Insomnia** | [![Run in Insomnia](https://insomnia.rest/images/run.svg)](https://insomnia.rest/run/?label=BillDog%20API&uri=https%3A%2F%2Fraw.githubusercontent.com%2Fbilldogai%2Fbilldog-api%2Fmain%2Finsomnia%2Fbilldog-api.insomnia.json) | [`insomnia/billdog-api.insomnia.json`](./insomnia/billdog-api.insomnia.json) |
-| **Apidog** | Import via URL: `https://raw.githubusercontent.com/billdogai/billdog-api/main/apidog/openapi.yaml` | [`apidog/openapi.yaml`](./apidog/openapi.yaml) |
-| **Hoppscotch** | Import [`hoppscotch/billdog-api.hoppscotch.json`](./hoppscotch/billdog-api.hoppscotch.json) at [hoppscotch.io](https://hoppscotch.io) | [`hoppscotch/`](./hoppscotch) (collection + environment) |
+| **Apidog** | [**Open Live Apidog Docs (`billdog.apidog.io`)**](https://billdog.apidog.io/) *(API Hub submission in review)* | [`apidog/openapi.yaml`](./apidog/openapi.yaml) |
+| **Hoppscotch** | [**Open Live Hoppscotch Docs**](https://api-docs.hoppscotch.io/view/b3cd69fe-f6a7-4d57-9f56-820c5c7341f2/1.0.0) | [`hoppscotch/`](./hoppscotch) (collection + environment) |
 | **Kong** (`decK` & Konnect) | `deck gateway sync kong/kong.yaml` / Konnect Portal OpenAPI spec | [`kong/kong.yaml`](./kong/kong.yaml), [`kong/konnect-portal-spec.yaml`](./kong/konnect-portal-spec.yaml) |
 | **cURL** | [Browse cURL Reference](./curl/README.md) | [`curl/`](./curl) (runnable per-category bash scripts) |
 | **OpenAPI 3.1 / 3.0** | [Live JSON Spec](https://billdog.io/openapi.json) | [`openapi/openapi.yaml`](./openapi/openapi.yaml), [`openapi/openapi-3.0.yaml`](./openapi/openapi-3.0.yaml) |
@@ -45,14 +45,12 @@ Full documentation: **[billdog.io/docs/api-reference](https://billdog.io/docs/ap
   `https://fetch.usebruno.com?url=https://github.com/billdogai/billdog-api.git`
 
 ### 2. Apidog
-1. Open [Apidog](https://app.apidog.com) → **Import** → **OpenAPI / Swagger**.
-2. Paste URL: `https://raw.githubusercontent.com/billdogai/billdog-api/main/apidog/openapi.yaml` (or upload `apidog/openapi.json`).
-3. Set `X-BillDog-API-Key` in your Apidog environment.
+- **Live Docs:** **[billdog.apidog.io](https://billdog.apidog.io/)** (interactive Try It, OpenAPI export, MCP, and `llms.txt`).
+- **Import manually:** Open [Apidog](https://app.apidog.com) → **Import** → **OpenAPI / Swagger** and upload [`apidog/openapi.yaml`](./apidog/openapi.yaml) or [`apidog/openapi.json`](./apidog/openapi.json).
 
 ### 3. Hoppscotch
-1. Open [hoppscotch.io](https://hoppscotch.io) → **Collections** → **Import** → **Import from Hoppscotch JSON**.
-2. Upload [`hoppscotch/billdog-api.hoppscotch.json`](./hoppscotch/billdog-api.hoppscotch.json) (or import `openapi/openapi.yaml` via OpenAPI import).
-3. Import [`hoppscotch/billdog-production.env.json`](./hoppscotch/billdog-production.env.json) under **Environments**.
+- **Live Docs:** **[Open BillDog API on Hoppscotch](https://api-docs.hoppscotch.io/view/b3cd69fe-f6a7-4d57-9f56-820c5c7341f2/1.0.0)** (auto-synced with `BillDog Production` environment).
+- **Import manually:** Open [hoppscotch.io](https://hoppscotch.io) → **Collections** → **Import** → upload [`hoppscotch/billdog-api.hoppscotch.json`](./hoppscotch/billdog-api.hoppscotch.json) and [`hoppscotch/billdog-production.env.json`](./hoppscotch/billdog-production.env.json).
 
 ### 4. Insomnia
 - **1-click:** Click the **Run in Insomnia** button above.
