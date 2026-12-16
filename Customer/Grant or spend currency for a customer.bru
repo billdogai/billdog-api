@@ -1,7 +1,7 @@
 meta {
   name: Grant or spend currency for a customer
   type: http
-  seq: 14
+  seq: 15
 }
 
 post {
@@ -28,7 +28,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/virtual-currency/index.ts` (`handleRecordTransaction`).
+  (`handleRecordTransaction`).
   Needs write permission: the project secret key, or a dashboard member with a
   write role. A public key is 403 `INSUFFICIENT_PERMISSIONS`. The customer is
   named by `customer_id` or `app_user_id` and must exist (404). `amount` must

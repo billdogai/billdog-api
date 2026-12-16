@@ -31,8 +31,6 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/record-external-purchase/index.ts`.
-
   SERVER-ONLY: requires the PROJECT's own secret key (`authorize` must answer
   `server`). A public key alone is 403 `PROOF_REQUIRED` (`no_proof`); a
   public key with a session or device proof is 403 `PROOF_REQUIRED`
@@ -44,35 +42,35 @@ docs {
 
   `store` decides the path:
   - `app_store` / `play_store` (and `ios` / `android`): store EVIDENCE for the
-    store-evidence ledger, verified with the store. Apple: `transaction_id` (numeric)
-    or `jws_representation`; Play: the purchase token as `transaction_id` and the
-    Play product id as `provider_product_id` (else `product_id`). The caller's
-    type, environment, expiry and money are ignored; the customer `user_id` names
-    is resolved (created if needed) only after a store verdict. 200 when recorded,
-    202 when kept for the server to finish (e.g. the store app is not proven yet;
-    nothing is unlocked until the store confirms it, then `user_id` owns it), 409 `PURCHASE_OWNER_CONFLICT` (under the default
-    `receipt_collision_policy` a purchase another customer owns is moved to
-    `user_id` instead: 200 `transferred`, and that customer loses it), 422 `VALIDATION_ERROR` when the evidence is
-    malformed or the store does not confirm it, 429 when the project's store
-    verification limit is reached, 503 when it could not be kept (retry).
+   store-evidence ledger, verified with the store. Apple: `transaction_id` (numeric)
+   or `jws_representation`; Play: the purchase token as `transaction_id` and the
+   Play product id as `provider_product_id` (else `product_id`). The caller's
+   type, environment, expiry and money are ignored; the customer `user_id` names
+   is resolved (created if needed) only after a store verdict. 200 when recorded,
+   202 when kept for the server to finish (e.g. the store app is not proven yet;
+   nothing is unlocked until the store confirms it, then `user_id` owns it), 409 `PURCHASE_OWNER_CONFLICT` (under the default
+   `receipt_collision_policy` a purchase another customer owns is moved to
+   `user_id` instead: 200 `transferred`, and that customer loses it), 422 `VALIDATION_ERROR` when the evidence is
+   malformed or the store does not confirm it, 429 when the project's store
+   verification limit is reached, 503 when it could not be kept (retry).
   - `amazon` / `roku`: 501 `STORE_NOT_SUPPORTED`.
   - anything else (`external`, `stripe`; default `external`): recorded on the
-    merchant's word, with the id written in the project's key namespace
-    (`ext:<project_id>:<id>`, or a Stripe-shaped id on the stripe rail); the
-    caller's id is returned unchanged. The customer `user_id` names is created if
-    needed. `product_id` must be a catalogue product: its UUID, else
-    `provider_product_id` (or `product_id`) matched against the product's
-    `provider_product_id`, then its `product_identifier`; none is 400
-    `PRODUCT_NOT_FOUND`. A subscription product's expiry is `expires_date`, else
-    `purchase_date` + the product's own period; with neither it is 400
-    `MISSING_REQUIRED_FIELD`. The period leaves no margin for a late charge, so
-    send `expires_date` with every subscription payment. Revenue is `price_usd`, else
-    `price` converted from `currency` (default USD); the commission defaults to
-    0.30. The rows are sandbox when the key is a test key or `environment` is
-    `sandbox`. A re-post of the same id books no second payment
-    (`already_recorded`) and changes no access, except that the latest payment with
-    a later `expires_date` moves the end date. A payment older than the latest one
-    is booked and changes no access. 500 when access could not be granted: post it
-    again. An id held by another customer is
-    409 `PURCHASE_OWNER_CONFLICT`.
+   merchant's word, with the id written in the project's key namespace
+   (`ext:<project_id>:<id>`, or a Stripe-shaped id on the stripe rail); the
+   caller's id is returned unchanged. The customer `user_id` names is created if
+   needed. `product_id` must be a catalogue product: its UUID, else
+   `provider_product_id` (or `product_id`) matched against the product's
+   `provider_product_id`, then its `product_identifier`; none is 400
+   `PRODUCT_NOT_FOUND`. A subscription product's expiry is `expires_date`, else
+   `purchase_date` + the product's own period; with neither it is 400
+   `MISSING_REQUIRED_FIELD`. The period leaves no margin for a late charge, so
+   send `expires_date` with every subscription payment. Revenue is `price_usd`, else
+   `price` converted from `currency` (default USD); the commission defaults to
+   0.30. The rows are sandbox when the key is a test key or `environment` is
+   `sandbox`. A re-post of the same id books no second payment
+   (`already_recorded`) and changes no access, except that the latest payment with
+   a later `expires_date` moves the end date. A payment older than the latest one
+   is booked and changes no access. 500 when access could not be granted: post it
+   again. An id held by another customer is
+   409 `PURCHASE_OWNER_CONFLICT`.
 }

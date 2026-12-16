@@ -30,12 +30,12 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/bdsurvey-fetch/index.ts` (+ `./respondent.ts`).
+  (+ `./respondent.ts`).
   Also answers GET with the same fields as query parameters, except
   `custom_attributes` and `experiment_variants`, read only from a POST body
   (the key never from the query string). One of `survey_id` / `collector_id` is required
   (400 `MISSING_REQUIRED_FIELD`).
-  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  AUTHORITY: the customer comes from the
   caller's PROOF, never from a body selector (`customer_id`: a
   `customers.id`, or the app's own user id, which may be a UUID). A session acts on its own
   customer (a selector naming another is 403 `ACCESS_DENIED`,

@@ -32,7 +32,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/llm/index.ts` (route `trace`). Called by the
+  (route `trace`). Called by the
   SDKs' `traceLLM` and the Node SDK. Any project key works, read from
   `X-BillDog-API-Key` or body `api_key`; a missing or refused key
   is 401 `UNAUTHORIZED`; a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry). Fields are camelCase. Stored per project

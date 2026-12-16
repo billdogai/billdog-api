@@ -24,7 +24,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/groups/index.ts`. Called by the client
+  Called by the client
   SDKs' `group` / `trackGroup`; the server SDKs' `groupIdentify` reaches the
   same store through `/ingest-events`. Any project key works, read from
   `X-BillDog-API-Key` or body `api_key`; a missing or refused key

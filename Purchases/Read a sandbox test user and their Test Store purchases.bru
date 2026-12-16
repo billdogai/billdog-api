@@ -22,7 +22,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/sdk-get-test-user/index.ts`. Called by
+  Called by
   `@billdog.io/sandbox-testing` (`getPurchaseHistory`). A test key in the
   `X-BillDog-API-Key` header only; without it, 401 `UNAUTHORIZED`; a live key
   is 403 (`error.code` `UNAUTHORIZED`). No customer proof is read.

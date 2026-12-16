@@ -1,7 +1,7 @@
 meta {
   name: Evaluate active feature flags for a user
   type: http
-  seq: 3
+  seq: 2
 }
 
 post {
@@ -30,12 +30,12 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/feature-flags/index.ts` (the only route it
+  (the only route it
   serves; any other method or path is 404 `INVALID_REQUEST`). Evaluates
   every standalone flag (experiment backing flags excluded) for one
   customer.
 
-  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  AUTHORITY: the customer comes from the
   caller's PROOF, never from a body selector alone. The selector is
   `customer_id`, else `anonymous_id`: a UUID that is one of the
   project's customers.id means that customer; anything else is an app user id. A session acts on its own customer (a

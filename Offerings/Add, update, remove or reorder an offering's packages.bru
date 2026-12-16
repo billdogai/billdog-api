@@ -29,7 +29,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/manage-offering-packages/index.ts`. A project
+  A project
   secret key (write permission); a public key, or an organization /
   end-user secret key, is 403 `INSUFFICIENT_PERMISSIONS`, and the
   read-only demo project is 403 `ACCESS_DENIED`. The key is read from the
@@ -37,18 +37,18 @@ docs {
   belong to the key's project, or the request is 404 `OFFERING_NOT_FOUND`.
 
   - `add`: needs `product_id` and `package_identifier` (else 400
-    `MISSING_REQUIRED_FIELD`); the product must be the project's (404
-    `PRODUCT_NOT_FOUND`). `position` defaults to one past the highest.
-    The package gets its `package_type` from the product.
-    Returns `{action: 'added', package}`.
+   `MISSING_REQUIRED_FIELD`); the product must be the project's (404
+   `PRODUCT_NOT_FOUND`). `position` defaults to one past the highest.
+   The package gets its `package_type` from the product.
+   Returns `{action: 'added', package}`.
   - `update`: needs `package_id`; writes only the sent `position`,
-    `metadata`, `package_identifier`, `app_store_promo_offer_id`,
-    `play_offer_id` (none sent → 400 `INVALID_REQUEST`). Returns
-    `{action: 'updated', package}`.
+   `metadata`, `package_identifier`, `app_store_promo_offer_id`,
+   `play_offer_id` (none sent → 400 `INVALID_REQUEST`). Returns
+   `{action: 'updated', package}`.
   - `remove`: needs `package_id`; deletes it. Returns `{action: 'removed',
-    package_id}`.
+   package_id}`.
   - `reorder`: needs `packages_order`; sets each listed package's
-    `position`. Returns `{action: 'reordered', packages_count}`.
+   `position`. Returns `{action: 'reordered', packages_count}`.
 
   Every `package_id` (`update`, `remove`, each of `packages_order`) is
   checked against this offering before anything is written: one that is

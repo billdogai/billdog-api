@@ -25,7 +25,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/compute-entitlements/index.ts`. Read-only:
+  Read-only:
   nothing is written. `product_entitlement_mapping` is always `{}` (read
   `productEntitlementMapping` from `/get-customer-info`). `product_ids`,
   `will_renew`, `renewed_at`, `latest_product_id` and the `trial` /
@@ -33,7 +33,7 @@ docs {
   purchases: an active web subscription has `will_renew` false,
   `is_lifetime` true and `expires_at` null.
 
-  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  AUTHORITY: the customer comes from the
   caller's PROOF, never from a body selector alone. A session acts on its own
   customer (an `app_user_id` naming another is 403 `ACCESS_DENIED`,
   `target_mismatch`); a device key on its own anonymous customer, or on the

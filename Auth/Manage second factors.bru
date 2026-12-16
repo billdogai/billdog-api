@@ -26,7 +26,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/auth-user-factors/index.ts`. Every action
+  Every action
   needs the caller's `refresh_token`. Actions and their `data`:
   `list` → `factors[]` (`id, kind, verified_at, created_at`);
   `enrol` → `factor_id, secret, provisioning_uri, verified: false` (a TOTP

@@ -1,7 +1,7 @@
 meta {
   name: Spend virtual currency to grant a package's entitlements
   type: http
-  seq: 18
+  seq: 19
 }
 
 post {
@@ -28,7 +28,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/redeem-with-currency/index.ts`. The SPEND
+  The SPEND
   counterpart to purchasing with money; moves no money and completes
   synchronously. WHOSE coins: a session (its own customer), a device key
   (its own customer), a secret key (the customer `customer_id` or

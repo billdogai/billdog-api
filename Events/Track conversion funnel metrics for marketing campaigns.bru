@@ -29,10 +29,10 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/record-campaign-event/index.ts`. Increments the
+  Increments the
   campaign's daily counter (and goal counters); the counters are per
   campaign, not per customer.
-  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  AUTHORITY: the customer comes from the
   caller's PROOF, never from a body selector (`customerId`: a
   `customers.id`, or the app's own user id, which may be a UUID). A session acts on its own
   customer (naming another is 403 `ACCESS_DENIED`, `target_mismatch`); a

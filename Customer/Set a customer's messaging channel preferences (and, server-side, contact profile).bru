@@ -1,7 +1,7 @@
 meta {
   name: Set a customer's messaging channel preferences (and, server-side, contact profile)
   type: http
-  seq: 19
+  seq: 21
 }
 
 post {
@@ -33,10 +33,10 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/sync-subscriber/index.ts`. The SDKs call this to
+  The SDKs call this to
   record push opt-in / opt-out.
 
-  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  AUTHORITY: the customer comes from the
   caller's PROOF, never from the body alone. A project secret key names any
   customer by `external_id` (a person-scoped id is created if unknown, with a
   verified alias; an anonymous-device id is only looked up, else 404

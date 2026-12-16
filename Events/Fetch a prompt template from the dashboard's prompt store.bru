@@ -23,7 +23,7 @@ headers {
 }
 
 docs {
-  Source: `supabase/functions/llm/index.ts` (route `prompts/<name>`). Called
+  (route `prompts/<name>`). Called
   by the SDKs' `fetchPrompt`. Any project key works, in the
   `X-BillDog-API-Key` header (a GET has no body); a missing or refused
   key is 401 `UNAUTHORIZED`; a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry). Prompts are written in the

@@ -1,7 +1,7 @@
 meta {
   name: Virtual currency balances, transactions and adjustments (path-routed)
   type: http
-  seq: 9
+  seq: 10
 }
 
 post {
@@ -30,7 +30,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/virtual-currency/index.ts`. One function,
+  One function,
   routed by the path after `/virtual-currency` (`/virtual-currency` itself is
   not a route); each route is also declared as its own operation below:
 

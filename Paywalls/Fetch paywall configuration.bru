@@ -12,17 +12,17 @@ post {
 
 headers {
   Content-Type: application/json
-  X-BillDog-API-Key: {{apiKey}}
 }
 
 body:json {
   {
+    "api_key": "{{apiKey}}",
     "wall_identifier": "string"
   }
 }
 
 docs {
-  Source: `supabase/functions/fetch-wall/index.ts`. Looks up the ACTIVE wall
+  Looks up the ACTIVE wall
   of the key's project whose `identifier` equals `wall_identifier` (trimmed,
   interior whitespace collapsed) and returns its PUBLISHED config
   (`wall_config_published.configuration`): each device category present is

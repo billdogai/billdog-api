@@ -1,7 +1,7 @@
 meta {
   name: Securely execute server-side tap actions
   type: http
-  seq: 9
+  seq: 7
 }
 
 post {
@@ -30,7 +30,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/execute-paywall-action/index.ts`. Runs the
+  Runs the
   server action of type `action_type` configured on component
   `component_id` of wall `paywall_id`. Only POST is accepted (other methods
   → 400 `INVALID_REQUEST`). The action's parameters (currency and amount,
@@ -51,7 +51,7 @@ docs {
   holds is 409 `ALREADY_EXISTS`. Use a new key per tap. A refused or failed
   request gives its key back, so the same key can be retried.
 
-  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  AUTHORITY: the customer comes from the
   caller's PROOF, never from a body selector alone. A session acts on its own
   customer (an anonymous `app_user_id` is ignored; a person-scoped one must be
   its own, else 403 `ACCESS_DENIED`, `target_mismatch`). A device key acts on

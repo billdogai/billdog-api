@@ -28,7 +28,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/auth-oauth-verify/index.ts`. For providers
+  For providers
   with their own SDK: **google and apple** send `id_token`; **facebook**
   issues no ID token and sends its `access_token` instead (400
   `VALIDATION_ERROR` when the expected one is missing). BillDog verifies

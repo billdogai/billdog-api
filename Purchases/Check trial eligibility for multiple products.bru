@@ -28,10 +28,10 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/check-trial-eligibility-batch/index.ts`. The
+  The
   same rules as `check-trial-eligibility`, for up to 1,000 products.
 
-  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  AUTHORITY: the customer comes from the
   caller's PROOF, never from a body selector. A session acts on its own customer
   (a person label naming another is 403 `ACCESS_DENIED`, `target_mismatch`); a
   device key on its own anonymous customer (created on first launch), or on the

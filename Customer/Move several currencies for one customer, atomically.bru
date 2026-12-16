@@ -1,7 +1,7 @@
 meta {
   name: Move several currencies for one customer, atomically
   type: http
-  seq: 17
+  seq: 18
 }
 
 post {
@@ -32,7 +32,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/virtual-currency/index.ts` (`handleAdjustments`).
+  (`handleAdjustments`).
   Same write rule as `POST /virtual-currency/transactions`. Each leg names a
   currency (id or code) and a signed whole number (negative debits). All
   legs apply together or none do. BillDog holds no exchange rate.

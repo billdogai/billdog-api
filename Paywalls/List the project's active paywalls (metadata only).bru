@@ -12,15 +12,16 @@ post {
 
 headers {
   Content-Type: application/json
-  X-BillDog-API-Key: {{apiKey}}
 }
 
 body:json {
-  {}
+  {
+    "api_key": "{{apiKey}}"
+  }
 }
 
 docs {
-  Source: `supabase/functions/list-paywalls/index.ts`. Returns every wall of the
+  Returns every wall of the
   key's project with `is_active = true`, most recently updated first. Includes
   never-published drafts (`published_at: null`); there is no environment
   filter, so test and live keys see the same list, and no pagination. The

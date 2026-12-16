@@ -1,7 +1,7 @@
 meta {
   name: A customer's transaction history (query string)
   type: http
-  seq: 15
+  seq: 16
 }
 
 get {
@@ -26,7 +26,7 @@ headers {
 }
 
 docs {
-  Source: `supabase/functions/virtual-currency/index.ts` (`handleGetTransactionHistory`).
+  (`handleGetTransactionHistory`).
   Whose ledger follows the proof (see `/virtual-currency`). Newest first;
   `limit` defaults to 50 and is clamped to 200. `GET /virtual-currency/transactions?customer_id=`
   is the same read.

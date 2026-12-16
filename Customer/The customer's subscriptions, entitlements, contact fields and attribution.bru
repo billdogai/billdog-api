@@ -25,7 +25,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/get-customer-info/index.ts`. The caller must
+  The caller must
   PROVE whose record this is: a session (its own customer; a person-scoped
   `app_user_id` must be its own label, else 403 `ACCESS_DENIED`
   `target_mismatch`; an anonymous one is ignored), a device key (its own
