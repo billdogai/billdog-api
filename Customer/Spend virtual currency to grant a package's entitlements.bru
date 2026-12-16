@@ -1,0 +1,58 @@
+meta {
+  name: Spend virtual currency to grant a package's entitlements
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/redeem-with-currency
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "package_id": "00000000-0000-0000-0000-000000000000",
+    "idempotency_key": "string",
+    "customer_id": "00000000-0000-0000-0000-000000000000",
+    "app_user_id": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/redeem-with-currency/index.ts`. The SPEND
+  counterpart to purchasing with money; moves no money and completes
+  synchronously. WHOSE coins: a session (its own customer), a device key
+  (its own customer), a secret key (the customer `customer_id` or
+  `app_user_id` names). Both body ids may only agree with a session or
+  device proof (403 `ACCESS_DENIED`, `target_mismatch`): a device can't
+  spend the coins of a user who first logged in on another device. Use
+  that user's session, or your server. A public key alone is 403
+  `PROOF_REQUIRED`. A redemption never creates a customer: an unknown device is 401 `PROOF_INVALID`. The project's plan
+  must include currency redemption (403 `FEATURE_NOT_IN_PLAN`, fail closed).
+
+  `idempotency_key` is REQUIRED (8–128 chars, `[A-Za-z0-9._:-]`),
+  generated once per redemption and re-sent on every retry. Debit and
+  grant run in ONE database transaction (`redeem_with_currency_atomic`,
+  migration `20260927000300`): either both happen or neither. A replay
+  returns the original outcome with `idempotent_replay: true` and writes
+  nothing. The price is the dashboard's (`offering_packages.price_currency_units`);
+  a package with no currency price is 400 `INVALID_REQUEST`.
+  Each new key charges the full price. For a time-limited product the new
+  period starts when the customer's earlier redemption of it ends; one they
+  already redeemed for life is 409 `ALREADY_EXISTS` and nothing is charged;
+  a consumable is charged each time. Access from anywhere else (a store
+  subscription) is not checked. A product with no entitlement is charged
+  too (`entitlements_granted` is empty). For a user signed in with `logIn`,
+  redeem with the secret key and their `customer_id`.
+  The key is read from the `X-BillDog-API-Key` header only — not the body
+  (no key is 401 `UNAUTHORIZED`).
+}

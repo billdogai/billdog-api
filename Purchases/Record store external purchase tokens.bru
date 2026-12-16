@@ -1,0 +1,56 @@
+meta {
+  name: Record store external purchase tokens
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/external-purchase-tokens
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "store": "app_store",
+    "tokens": [
+      "string"
+    ],
+    "program": "EXTERNAL_CONTENT_LINK",
+    "region": "string",
+    "customer_id": "string",
+    "app_user_id": "string"
+  }
+}
+
+docs {
+  Records the store's external purchase tokens an app holds outside a web
+  checkout, so BillDog can report them to Apple or Google Play: Apple EU
+  `ACQUISITION` + `SERVICES` tokens (requested at launch and login), and the
+  token of a paywall's custom checkout (its `token_id` goes on the merchant's
+  URL as `bd_external_purchase_token_id`). Tokens sent with a checkout go to
+  `create-web-checkout` instead.
+
+  Source: `supabase/functions/external-purchase-tokens/index.ts`. The tokens are
+  checked first, before anyone is resolved or created: a token BillDog couldn't
+  report is refused with nothing written: malformed (400 `INVALID_REQUEST`,
+  `reason`), another app's or environment's, or a store that isn't connected (403
+  `external_purchase_app_mismatch`, `external_purchase_environment_mismatch`,
+  `store_connection_required`). WHO the tokens are for then comes from the proof,
+  as for a checkout: a session is its own customer; a device key its own
+  anonymous customer (a fresh device is created), or the person a logged-in
+  (non-anonymous) `app_user_id` names (an anonymous label is ignored; an unknown
+  person label is added to the device's customer, or gets a new customer when the
+  device already carries another person's label); the project secret key the
+  customer `customer_id` / `app_user_id` names (an unknown person label is
+  created). A public key alone is 403 `PROOF_REQUIRED`. Idempotent: the same
+  token returns the same `token_id`. Any method but POST is 405.
+}

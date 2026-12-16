@@ -1,0 +1,42 @@
+meta {
+  name: Grant or spend currency for a customer
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/virtual-currency/transactions
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "amount": 1,
+    "customer_id": "00000000-0000-0000-0000-000000000000",
+    "app_user_id": "string",
+    "currency_id": "string",
+    "currency_code": "string",
+    "type": "EARN",
+    "transaction_type": "grant"
+  }
+}
+
+docs {
+  Source: `supabase/functions/virtual-currency/index.ts` (`handleRecordTransaction`).
+  Needs write permission: the project secret key, or a dashboard member with a
+  write role. A public key is 403 `INSUFFICIENT_PERMISSIONS`. The customer is
+  named by `customer_id` or `app_user_id` and must exist (404). `amount` must
+  be positive; `type` is matched case-insensitively and `DEDUCT` means
+  `SPEND`. A dashboard form may send `currency_code` + `transaction_type`
+  (`grant` / `deduct`) + `notes` instead. Not enough balance is 400
+  `VALIDATION_ERROR`; a repeat `idempotency_key` moves nothing and answers
+  `idempotent_replay: true`. A key already used for another customer, currency,
+  `type` or `amount` is 400 `INVALID_FIELD_VALUE`: give a refund `GRANT` its
+  own key.
+}

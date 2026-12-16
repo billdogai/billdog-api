@@ -1,0 +1,105 @@
+meta {
+  name: Start a Stripe web checkout
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/create-web-checkout
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "source": "app_to_web",
+    "product_id": "string",
+    "checkout_token": "string",
+    "project_id": "string",
+    "customer_id": "string",
+    "app_user_id": "string",
+    "email": "user@example.com",
+    "success_url": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/create-web-checkout/index.ts` (schema
+  `CheckoutSchema`). Two callers, two credentials:
+
+  - `:key` — an SDK request carrying a project API key. WHO the checkout
+    is for comes from the PROOF: a project secret key names its customer
+    (`customer_id` UUID or `app_user_id` label; an unknown person label
+    is created), a BillDog Auth session is its own customer, a device key
+    its own anonymous customer (a fresh device is created here, key
+    bound) or the person a logged-in (non-anonymous) `app_user_id` names
+    (an anonymous label is ignored; an unknown person label is added to
+    the device's customer, or gets a new customer when the device already
+    carries another person's label). A `customer_id` that is not a UUID is
+    read as an `app_user_id` label. A public key alone is 403
+    `PROOF_REQUIRED`; a selector naming someone else is 403
+    `ACCESS_DENIED` (`target_mismatch`). No recent-sign-in (reauth) check
+    is made: any valid session or device proof may start a checkout.
+  - `:token` — the hosted checkout page, which holds no key and presents
+    the server-signed `checkout_token` that `get-paywall-by-slug` minted
+    for it (sealing the project, the environment, the placement and the
+    set of products; a product outside the set is 404
+    `PRODUCT_NOT_FOUND`, `reason: not_offered`). An invalid or expired
+    token, or neither a key nor a token, is 401 `UNAUTHORIZED`. The
+    checkout is UNBOUND (`pending_checkouts.customer_id` null) until a
+    proven `redeem-purchase` binds it. An anonymous device id sent as the
+    label without its key is refused (403 `PROOF_REQUIRED`,
+    `reason: 'no_device'`). Its return URLs must lead back to the project:
+    a verified project domain over https, `billdog://`, or localhost for
+    a sandbox token, else 400 (`reason: redirect_not_allowed`).
+
+  The project ALWAYS comes from the credential (a differing body
+  `project_id` is 403 `ACCESS_DENIED`, `reason: 'project_mismatch'`). The
+  project's Web Checkout switch must be on (else 403 `ACCESS_DENIED`,
+  `reason: 'web_checkout_disabled'`), and the credential's environment
+  must match the project's Stripe mode (403 `ACCESS_DENIED`,
+  `reason: 'environment_mismatch'`). `product_id` is a `products.id`, a
+  `product_identifier`, a Stripe price id or a store SKU (a price or SKU
+  naming two products is 400, `ambiguous_price` /
+  `ambiguous_store_product`). The price comes from the product or from a
+  pricing-experiment arm this customer is assigned to (a secret key needs
+  no assignment); the trial length from the product and this customer's
+  history (`decideTrial`) — there is no `trial_period_days` field.
+  `email` is honoured only from a project secret key; a session's or
+  secret key's customer's stored email is also prefilled. Promotion
+  codes: whether Stripe Checkout shows its code field is the BUSINESS's
+  decision — a project secret key's `allow_promotion_codes`, else the
+  placement's setting (the hosted page's placement is sealed in its
+  token; a key caller's is `placement_id`), else the project default
+  (Promotion Codes page), else off; a device or session flag is ignored.
+  A secret key may instead apply one of the project's coupons with
+  `coupon_id` or `promotion_code` (active, unexpired, same Stripe mode,
+  else 400/404; from any other credential 403 `reason: 'server_only'`);
+  sending both is 400, and Stripe takes a coupon OR the code field, so
+  combining either with `allow_promotion_codes: true` is 400. With
+  `source: app_to_web` and region gating enabled on the project, a
+  request without an allowed `region` is 403 `ACCESS_DENIED` with
+  `region_blocked: true` (`reason: region_required` when no region was
+  sent). `app_to_web` also follows the project's external purchase
+  storefront policy (`projects.settings.external_purchase`, served to the
+  SDKs as `sdk-config` `web_checkout.external_purchase`): it opens
+  without a store program only in the platform's `open_without_program`
+  storefronts (default: iOS `US`, Android none); elsewhere it needs
+  `compliance: on` and the store's tokens in `external_purchase`, which
+  are recorded and bound to the checkout for reporting to Apple or Google
+  Play. Otherwise 403 `ACCESS_DENIED` with `region_blocked: true` and
+  `reason` `external_purchase_not_allowed`, `storefront_disabled`, or
+  `region_required` (tokens sent without a `region`). Stripe is the only
+  merchant gateway: `gateway: razorpay` is 400
+  (`reason: 'unsupported_gateway'`), a product needs a Stripe price
+  (400), and a project without Stripe connected is 502
+  `EXTERNAL_SERVICE_ERROR`. Any method but POST is 405.
+}

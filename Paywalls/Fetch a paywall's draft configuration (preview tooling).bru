@@ -1,0 +1,50 @@
+meta {
+  name: Fetch a paywall's draft configuration (preview tooling)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/fetch-paywall-draft
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "paywall_identifier": "string",
+    "platform": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/fetch-paywall-draft/index.ts`. Returns the wall's
+  DRAFT config (`wall_config_draft`) when the wall has one, else its published
+  config. A draft is served as exported for SDKs: its stored
+  `configuration_sdk`, else the draft exported now, else (only if that export
+  fails) its raw `configuration`; a published config serves its
+  `configuration`. Used by example apps and preview tooling; responses carry
+  `Cache-Control: no-store, no-cache, must-revalidate` and `Pragma: no-cache`.
+
+  The offering (`paywall.offeringId`, `paywall.packages`, `offering_ids`) is
+  the one the served config sells: when the draft is served and names one
+  (`wall_config_draft.wallConfig.offeringId`; empty = the project default),
+  that offering; else the wall's own `wall_offerings` link; else the project
+  default (`is_default`, else `is_current`). When `platform` is a serve
+  platform (`ios`, `android`, `web`, …), purchase actions name that store's
+  product.
+
+  AUTHORITY: a project API key only, from the `X-BillDog-API-Key` header or
+  the body `api_key` (the header wins). Any valid key class is accepted
+  (public, secret or SCIM; test or live) and only its project is used. No customer
+  proof is read: session and device headers are ignored and
+  audience-conditional intro eligibility resolves with no user attributes.
+  The body is validated before the key.
+
+  Any method other than OPTIONS is handled the same way (no 405).
+}

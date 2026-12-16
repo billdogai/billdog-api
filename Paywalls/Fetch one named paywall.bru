@@ -1,0 +1,72 @@
+meta {
+  name: Fetch one named paywall
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/fetch-paywall
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "paywall_identifier": "string",
+    "paywall_id": "00000000-0000-0000-0000-000000000000",
+    "customer_id": "00000000-0000-0000-0000-000000000000",
+    "app_user_id": "string",
+    "country": "string",
+    "platform": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/fetch-paywall/index.ts`. Name the wall with
+  exactly one of `paywall_identifier` (the identifier the developer typed)
+  or `paywall_id` (the wall's UUID — the reference BillDog stores, e.g. a
+  builder "Show Another Paywall" action). Neither is tried as the other: a
+  UUID sent as `paywall_identifier` is 404 `PAYWALL_NOT_FOUND`. Both, or
+  neither → 400 `VALIDATION_ERROR`. Only an active wall of the key's project
+  matches. A placement's wall is not fetched here: `get-wall-for-placement`
+  (hosted) returns it, complete.
+
+  The wall is served through the same path a placement uses
+  (`serveContent`): its audience rule is checked first (excluded → 404
+  `PAYWALL_NOT_FOUND`), then the one experiment that targets it, if any,
+  picks the arm, and `paywall` is the ARM's wall (named in `experiment`),
+  which may not be the wall requested. `offering_ids` is the one offering
+  the served wall sells, else the project default. When `platform` is a
+  serve platform (`ios`, `android`, `web`, …), the wall's purchase actions
+  name that store's product.
+
+  `platform`, `app_version`, `sdk_version`, `country` and `custom_attributes`
+  are the context the wall's audience rules are evaluated against; a rule on
+  one the caller did not send does not match.
+
+  AUTHORITY (`_shared/experiments/caller-customer.ts`): WHO the wall is
+  targeted, bucketed and counted for comes from the caller's PROOF. A
+  session acts on its own customer (a `customer_id` or person-scoped
+  `app_user_id` naming another is 403 `ACCESS_DENIED`, `target_mismatch`;
+  an anonymous label is ignored). A device key acts on its own anonymous
+  customer (created here on first sight), or on the person a logged-in
+  (non-anonymous) `app_user_id` names when a customer already holds that
+  label (403 `PROOF_REQUIRED` `session_required` if that customer is a
+  BillDog Auth sign-in subject); an unknown label, or an anonymous one, is
+  ignored and nothing is created; a `customer_id` must be its own (403
+  `target_mismatch`). The project secret key names the customer with
+  `customer_id` (unknown → 404 `CUSTOMER_NOT_FOUND`) or `app_user_id` (an
+  unknown label is bucketed as-is; nothing is created); with neither it is
+  nobody. An organization or end-user secret key is 403 `PROOF_REQUIRED`
+  (`key_not_project_owned`). A public key alone is served the project's
+  generic answer: it is targeted, bucketed and counted as nobody. An invalid
+  proof, or a static `identity_hash`, is 401 `PROOF_INVALID`.
+}

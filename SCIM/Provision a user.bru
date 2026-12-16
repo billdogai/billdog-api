@@ -1,0 +1,21 @@
+meta {
+  name: Provision a user
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/scim-v2/Users
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{scimToken}}
+}
+
+docs {
+  `userName` is required (400 `invalidValue`). A retried POST for a user
+  that already exists answers 409 with the EXISTING user rather than
+  creating a second person.
+}

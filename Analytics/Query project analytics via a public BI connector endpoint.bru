@@ -1,0 +1,86 @@
+meta {
+  name: Query project analytics via a public BI connector endpoint
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/public-analytics-api
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{analyticsKey}}
+}
+
+body:json {
+  {
+    "source": "events",
+    "metric": "totals",
+    "range": {
+      "start": "2026-01-01T00:00:00Z",
+      "end": "2026-01-01T00:00:00Z",
+      "granularity": "day",
+      "compare_to": "previous_period"
+    },
+    "dims": [],
+    "filters": {},
+    "environment": "production",
+    "property_filters": [
+      {
+        "dim": "string",
+        "op": "eq",
+        "value": "string",
+        "values": [
+          {}
+        ]
+      }
+    ],
+    "series": [
+      {
+        "name": "string",
+        "aggregation": {
+          "type": "total",
+          "property": "string",
+          "group_type": "string"
+        },
+        "event_name": "string"
+      }
+    ],
+    "formula": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/public-analytics-api/index.ts`. Authenticated
+  by an analytics (AI assistant / MCP) key `bd_mcp_…` sent as
+  `Authorization: Bearer <key>` — not an SDK key: a `bd_public_` /
+  `bd_secret_` key here is 401 `UNAUTHORIZED` with a message naming the key
+  family. The key must be active, unexpired and carry the `read` scope
+  (else 403 `ACCESS_DENIED`). The key decides the project; a body
+  `project_id` is overwritten. POST only (else 405).
+
+  The body is the `analytics-query` report request without `project_id`;
+  a body that is not a JSON object is 400 before any quota is used. Each
+  admitted request uses one unit of the project's API budget (per minute
+  and per UTC day, from the plan, shared with the MCP server): every
+  decided request carries `RateLimit-Policy` / `RateLimit-Limit` /
+  `RateLimit-Remaining` / `RateLimit-Reset` (accepted: seconds until that
+  limit is completely free again; 429: `Retry-After`); a refused one is 429
+  `RATE_LIMITED` with `Retry-After` and `details` `{ limit,
+  retry_after_ms, rate_limit_rpm, rate_limit_rpd }`. If the plan or counter
+  cannot be read the request is refused with 503 `SERVICE_UNAVAILABLE`.
+
+  The 200 body is analytics-query's own envelope, passed through
+  unchanged: `{ success, data: { columns, rows, totals?, meta? }, meta }`.
+  An error envelope from analytics-query (a schema 400, an unknown source
+  or metric, an invalid range, its own 5xx) reaches the caller with its own
+  status, code, message and details, plus the rate-limit headers. Only
+  when analytics-query gives no usable answer (no response, a body that is
+  not its envelope, or 401 because our own service credential was refused)
+  is the answer 502 `EXTERNAL_SERVICE_ERROR`. Quota counts every admitted
+  request before the query runs, so a request analytics-query rejects
+  still counts; a body this function rejects itself costs nothing.
+}

@@ -1,0 +1,33 @@
+meta {
+  name: Sign out
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/auth-revoke
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "refresh_token": "string",
+    "scope": "this",
+    "session_id": "00000000-0000-0000-0000-000000000000"
+  }
+}
+
+docs {
+  Source: `supabase/functions/auth-revoke/index.ts`. Never discloses. A
+  missing, unknown, spent or foreign `refresh_token`, an ended session,
+  or an invented or foreign `session_id` all return `revoked: 0` — never
+  a 401 — indistinguishable from an already-ended session. `scope:
+  session` without `session_id` is 400 `VALIDATION_ERROR` (checked only
+  once the refresh token resolves to a live session).
+}

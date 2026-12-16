@@ -1,0 +1,37 @@
+meta {
+  name: Submit customer feedback or support ticket
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/feedback
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "message": "string",
+    "email": "string",
+    "category": "general",
+    "metadata": {},
+    "distinct_id": "string",
+    "session_id": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/feedback/index.ts`. Needs any project key
+  (public or secret), from the `X-BillDog-API-Key` header or the body
+  `api_key`; no customer proof. A missing, invalid or
+  throttled key is 401 `UNAUTHORIZED`; a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry).
+
+  The feedback is saved with the key's environment. Nothing lists it yet:
+  no dashboard page and no endpoint reads it back.
+}

@@ -1,0 +1,48 @@
+meta {
+  name: Manage second factors
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/auth-user-factors
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "action": "list",
+    "refresh_token": "string",
+    "factor_id": "00000000-0000-0000-0000-000000000000",
+    "code": "string",
+    "issuer": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/auth-user-factors/index.ts`. Every action
+  needs the caller's `refresh_token`. Actions and their `data`:
+  `list` → `factors[]` (`id, kind, verified_at, created_at`);
+  `enrol` → `factor_id, secret, provisioning_uri, verified: false` (a TOTP
+  factor; `issuer` labels it in the authenticator app, default
+  "BillDog"; 409 `ALREADY_EXISTS` when a verified authenticator is
+  already enrolled); `confirm` (`factor_id` + `code`) → `verified: true,
+  backup_codes[]`; `remove` (`factor_id`) → `removed: true`;
+  `regenerate_backup_codes` → `backup_codes[]` (400 until an authenticator is confirmed).
+
+  Backup codes are returned by **confirm**, not by enrol — they are issued
+  only once the factor is proven, because a backup code is itself a full
+  second factor. They are stored hashed and shown once. A wrong code on
+  `confirm` is 401; `confirm` is limited to 3 per user per 10 s.
+
+  Every action except `list` needs a recent proof, else 403
+  `REAUTH_REQUIRED`: with a verified authenticator, a second factor
+  proved in the last 5 minutes; without one, a sign-in in the last 10
+  minutes. Confirming a new authenticator does not count as proving it.
+}

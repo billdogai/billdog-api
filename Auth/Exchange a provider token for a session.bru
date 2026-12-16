@@ -1,0 +1,45 @@
+meta {
+  name: Exchange a provider token for a session
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/auth-oauth-verify
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "provider": "google",
+    "id_token": "string",
+    "access_token": "string",
+    "invitation_token": "string",
+    "jwt_template": "string",
+    "given_name": "string",
+    "family_name": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/auth-oauth-verify/index.ts`. For providers
+  with their own SDK: **google and apple** send `id_token`; **facebook**
+  issues no ID token and sends its `access_token` instead (400
+  `VALIDATION_ERROR` when the expected one is missing). BillDog verifies
+  the provider's signature over its own claims and checks the audience
+  against the project's configured client IDs (403 `ACCESS_DENIED` when
+  none is configured); a token that does not verify is 401.
+
+  The result is a session, or — when the user has a verified second
+  factor — `mfa_required` with an `mfa_token` to complete at
+  `auth-attempt`. A new user is admitted by the project's access rules
+  (403 when they refuse, or when the provider withheld the email and the
+  project is not `open`); an email already registered another way is 409
+  `ALREADY_EXISTS`. Limited to 5 per IP per 10 s.
+}

@@ -1,0 +1,49 @@
+meta {
+  name: Fetch paywall configuration
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/fetch-wall
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "wall_identifier": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/fetch-wall/index.ts`. Looks up the ACTIVE wall
+  of the key's project whose `identifier` equals `wall_identifier` (trimmed,
+  interior whitespace collapsed) and returns its PUBLISHED config
+  (`wall_config_published.configuration`): each device category present is
+  the authored config spread over `{id, identifier, name, version}`, with
+  server-action parameters removed and the project's Terms / Privacy links
+  stamped in. A wall that was never published answers `configurations: {}`.
+  No audience rule, experiment or customer is evaluated.
+
+  `cacheConfig` is the published `wallConfig.cacheConfig`, each missing field
+  filled from the defaults (`enabled: true`, `maxCacheAge: 604800000`,
+  `preloadAssets: true`, `backgroundUpdateEnabled: true`,
+  `maxCacheSizeBytes: 52428800`, `rendererAutoUpdate: true`,
+  `rendererCheckInterval: 86400000`).
+
+  Caching: `ETag: "v<version>-<updated_at ms>"`, `Last-Modified`,
+  `Cache-Control: private, max-age=3600, must-revalidate`, `X-Wall-Version`.
+  An `If-None-Match` equal to the ETag answers 304 with no body. The linked
+  offering and the Terms / Privacy links are not part of the ETag.
+
+  AUTHORITY: any valid project API key (public, secret or SCIM; test or live). The
+  key is read ONLY from the JSON body `api_key` (trimmed); the
+  `X-BillDog-API-Key` header is not read. No customer proof is read. Any
+  method other than OPTIONS is handled the same way (no 405).
+}

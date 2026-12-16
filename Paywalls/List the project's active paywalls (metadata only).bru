@@ -1,0 +1,33 @@
+meta {
+  name: List the project's active paywalls (metadata only)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/list-paywalls
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  Source: `supabase/functions/list-paywalls/index.ts`. Returns every wall of the
+  key's project with `is_active = true`, most recently updated first. Includes
+  never-published drafts (`published_at: null`); there is no environment
+  filter, so test and live keys see the same list, and no pagination. The
+  response carries `Cache-Control: private, max-age=300`.
+
+  AUTHORITY: any valid project API key (public, secret or SCIM; test or live).
+  The key is read ONLY from the JSON body `api_key` (trimmed); the
+  `X-BillDog-API-Key` header is not read. No customer proof is read. Any
+  method other than OPTIONS is handled the same way (no 405).
+}

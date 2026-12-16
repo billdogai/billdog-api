@@ -1,0 +1,15 @@
+meta {
+  name: The SCIM schemas served
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/scim-v2/Schemas
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{scimToken}}
+}

@@ -1,0 +1,47 @@
+meta {
+  name: Upload a release's source map so error stacks are readable
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/upload-sourcemap
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "release": "string",
+    "file_name": "string",
+    "sourcemap": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/upload-sourcemap/index.ts`. Called from a build
+  pipeline. Takes the PROJECT's secret key (`permissions.write`), read from
+  the `X-BillDog-API-Key` header only; a public key, or a secret key the
+  project does not own, is 403 `INSUFFICIENT_PERMISSIONS`. A missing or
+  invalid key is 401 `UNAUTHORIZED`;
+  a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry). Releases and maps are per project, not
+  per environment: test and live keys share them.
+
+  `file_name` is the minified file's basename as it appears in stack frames
+  (`main.4f2a.js`); characters outside `A-Z a-z 0-9 . _ -` are replaced by
+  `_`, the answer echoes the stored name, and such a map never matches its
+  frames: use only those characters. When the dashboard opens an
+  issue, each frame is resolved against the map whose release equals the
+  error's `release` and whose `file_name` equals the frame's basename.
+  Uploading the same release and file again replaces the map. The map is
+  stored privately and never served back.
+
+  The map must be JSON with a string `mappings` field (else 400
+  `VALIDATION_ERROR`) and at most 30 MB once decoded (else 413
+  `VALIDATION_ERROR`).
+}

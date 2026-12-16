@@ -1,0 +1,47 @@
+meta {
+  name: Send a one-time code
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/auth-prepare
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "identifier": "string",
+    "identifier_kind": "email",
+    "purpose": "sign_in"
+  }
+}
+
+docs {
+  Source: `supabase/functions/auth-prepare/index.ts`. The way to mint a
+  code for a **returning** user (sign-in, verifying an identifier, or a
+  password reset); sign-up issues its own code. Without this,
+  passwordless sign-in is unreachable for anyone who already has an
+  account — email as much as SMS.
+
+  Answers identically for a known and an unknown identifier and for a
+  failed delivery: `sent: true` means the request was accepted, nothing
+  more. What an UNKNOWN identifier gets on `purpose: sign_in` depends only
+  on the project's settings: in an `open` project without bot protection
+  the code starts a sign-up (the shared sign-up path, so every sign-up
+  rule applies); otherwise an email address gets a "no account for this
+  address" notice and no code, and a phone number gets nothing. An unknown
+  identifier with any other purpose gets nothing.
+
+  Every refusal (400, 429) is decided from the request and the project's
+  configuration, never from whether the identifier exists: an invalid
+  phone number, a number outside the project's SMS country allowlist
+  (`details.reason: sms_region_not_allowed`), or `identifier_kind:
+  username` (a username cannot receive a code) is 400 `VALIDATION_ERROR`.
+}

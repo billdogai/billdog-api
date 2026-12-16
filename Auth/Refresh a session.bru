@@ -1,0 +1,33 @@
+meta {
+  name: Refresh a session
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/auth-token
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "refresh_token": "string",
+    "jwt_template": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/auth-token/index.ts` (exchange in
+  `_shared/auth-refresh.ts`). Rotates on every call. Presenting a token
+  that has already been rotated away is treated as a stolen-token
+  replay: the whole session family is killed and a revocation published.
+
+  Every failure — expired, revoked, reused, inactive, wrong environment,
+  wrong project — is the same opaque 401.
+}

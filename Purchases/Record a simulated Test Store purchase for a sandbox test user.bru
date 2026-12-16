@@ -1,0 +1,69 @@
+meta {
+  name: Record a simulated Test Store purchase for a sandbox test user
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/sdk-create-test-purchase
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "product_id": "string",
+    "scenario": "successful_purchase",
+    "test_user_id": "string",
+    "custom_attributes": {}
+  }
+}
+
+docs {
+  Source: `supabase/functions/sdk-create-test-purchase/index.ts`. Called by
+  `@billdog.io/sandbox-testing` (`createTestPurchase`).
+
+  AUTHORITY: sandbox only. The key must carry a `_test_` prefix; a live key is
+  refused with 403 (`error.code` `UNAUTHORIZED`). The key is read ONLY from the
+  `X-BillDog-API-Key` header (no Bearer, query or body fallback); without it,
+  401 `UNAUTHORIZED`. Public and secret test keys are treated the same, and no
+  customer proof is read: `test_user_id` names any test user in the key's
+  project. Everything is pinned to the key's project. The read-only demo
+  project is refused with 403 (`ACCESS_DENIED`) before any write.
+
+  The purchase is recorded as a REAL sandbox purchase, exactly like the dashboard
+  Test Store (`test-store-purchase`): through the purchase ledger's writer, for the
+  sandbox customer whose `app_user_id` is the test user's identifier. It books the
+  sandbox transaction, subscription, entitlement grant and outbox events
+  (`is_sandbox = true`, never production revenue), and a
+  `billdog_test_store_purchases` row linked to its ledger root so Time Travel can
+  continue it. The test user is created if absent; a blank or missing
+  `test_user_id` creates `test_user_<uuid>`. `product_id` must be one of the
+  project's products (its `product_identifier`, a store SKU, or its id), else 404
+  `PRODUCT_NOT_FOUND`. A missing `product_id` or `scenario` is 400 `INVALID_REQUEST`.
+
+  Scenarios: `successful_purchase`, `trial_converted`, `subscription_renewed`,
+  `renewal`, `family_sharing` (a paid, renewing first period); `trial_started`,
+  `trial_conversion` (a free trial that converts at its end); `trial_cancelled`,
+  `subscription_cancelled` (the same with auto-renew off: access lasts to the period
+  end); `billing_issue`, `billing_retry`, `grace_period` (a paid first period whose
+  renewal will fail; Time Travel runs grace, retry and the lapse); `refunded_purchase`,
+  `refund` (paid, then refunded: access revoked); `failed_purchase`,
+  `cancelled_purchase`, `pending_purchase`, `failed_payment` (no purchase completes:
+  nothing is recorded in the ledger or granted). Any other scenario
+  (`subscription_expired`, `subscription_paused`, …) is 400 `INVALID_REQUEST`: buy
+  with `successful_purchase` and advance it with Time Travel.
+
+  Legacy store echoes: native SDKs up to 1.1.1-beta.3 post here after every real
+  sandbox store purchase, with `order_id` and without `custom_attributes`. That
+  purchase reaches the ledger from the store's own evidence, so a request with
+  `order_id` or without `custom_attributes` only writes the Test Store row (no
+  ledger write, no grant; an unknown product or scenario is accepted, and the
+  answer has `customerId: null` and `events: []`). Send `custom_attributes`
+  (`{}` is enough) to record a test purchase.
+}

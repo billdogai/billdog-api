@@ -1,0 +1,27 @@
+meta {
+  name: Update or deactivate a user
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/scim-v2/Users/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: string
+}
+
+headers {
+  Authorization: Bearer {{scimToken}}
+}
+
+docs {
+  Entra issues updates exclusively as PATCH. `active: false` deprovisions:
+  sessions end and the person can no longer sign in. `active: true`
+  reactivates a deprovisioned or banned user. Other attributes in the
+  PATCH (name, email, …) are applied too. Deprovisioning is not erasure —
+  use the data-subject-request flow for that.
+}

@@ -1,0 +1,47 @@
+meta {
+  name: Retrieve active surveys mapping targeted users
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/bdsurvey-list
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "customer_id": "string",
+    "anonymous_id": "string",
+    "country": "string",
+    "platform": "string",
+    "app_version": "string",
+    "sdk_version": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/bdsurvey-list/index.ts`. Returns the project's
+  active surveys the proven customer is eligible for, newest first. A
+  missing key is 401 `UNAUTHORIZED`.
+  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  caller's PROOF, never from a body selector (`customer_id`: a
+  `customers.id`, or the app's own user id, which may be a UUID). A session acts on its own
+  customer (a selector naming another is 403 `ACCESS_DENIED`,
+  `target_mismatch`); a device key on its own anonymous customer (created
+  on first sight), or on the person a logged-in (non-anonymous) label
+  names (an anonymous label is ignored); the project secret key on the
+  customer it names (a label never seen, or no selector: nobody). A public
+  key alone is 403 `PROOF_REQUIRED`; respondent history is read only for
+  the proven customer. A body `anonymous_id` is not used. An invalid
+  proof, or a static `identity_hash`, is 401 `PROOF_INVALID`.
+}

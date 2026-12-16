@@ -1,0 +1,33 @@
+meta {
+  name: A customer's balances (query string)
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/virtual-currency/balances
+  body: none
+  auth: none
+}
+
+params:query {
+  ~customer_id: 00000000-0000-0000-0000-000000000000
+  ~app_user_id: string
+  ~currency_id: string
+  ~project_id: 00000000-0000-0000-0000-000000000000
+}
+
+headers {
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+docs {
+  Source: `supabase/functions/virtual-currency/index.ts` (`handleGetBalance`).
+  Whose wallet follows the proof (see `/virtual-currency`); the secret key
+  names the customer with `customer_id` or `app_user_id`. A public key alone
+  is 403 `PROOF_REQUIRED`; a customer the project does not have is 404.
+  With `currency_id`, one balance; without it, every active currency.
+}

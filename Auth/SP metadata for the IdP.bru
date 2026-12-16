@@ -1,0 +1,25 @@
+meta {
+  name: SP metadata for the IdP
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/auth-sso-acs/:connection_id/metadata
+  body: none
+  auth: none
+}
+
+params:path {
+  connection_id: 00000000-0000-0000-0000-000000000000
+}
+
+docs {
+  Source: `supabase/functions/auth-sso-acs/index.ts`. Paste-able SP
+  metadata, served as `application/samlmetadata+xml` and cached 5
+  minutes. Publishes **no signing certificate of ours** — BillDog does
+  not sign AuthnRequests, and advertising a key would invite an IdP to
+  encrypt assertions to it, which we could not then decrypt. An unknown,
+  disabled or non-SAML connection gets the same 401 HTML refusal page as
+  the ACS. Shares the ACS rate limit (3 per IP per connection per 10 s).
+}

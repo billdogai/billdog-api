@@ -1,0 +1,50 @@
+meta {
+  name: Submit a factor
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/auth-attempt
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "strategy": "password",
+    "identifier": "string",
+    "identifier_kind": "email",
+    "password": "string",
+    "code": "string",
+    "mfa_token": "string",
+    "jwt_template": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/auth-attempt/index.ts` (body schema in
+  `_shared/auth-attempt-schema.ts`). A FIRST factor (`password`,
+  `email_code`, `sms_code`) needs `identifier`; a SECOND factor (`totp`,
+  `backup_code`) needs `mfa_token` and no identifier. A code minted with
+  `purpose: reset_password` never completes a sign-in.
+
+  Every credential failure returns one opaque `401` with the message
+  "The credentials provided are not valid." — wrong password, unknown
+  user, expired code, banned or locked account alike. Ten consecutive
+  failures lock the account for 15 minutes, invisibly. A correct password
+  that appears in a breach corpus is refused with 400 `VALIDATION_ERROR`
+  when the project rejects breached passwords at sign-in.
+
+  When the project requires MFA and the user has no factor yet, the
+  session is issued as PENDING (`sts: pending` in the token) so they can
+  reach factor enrolment. A pending session works at `/auth-user-factors`,
+  `/auth-account`, `/auth-sessions`, `/auth-token` and `/auth-revoke`, and
+  for registering a passkey. `/auth-org`, a signed-in password change and
+  passkey `delete` refuse it with 403 `ACCESS_DENIED`.
+}

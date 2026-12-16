@@ -1,0 +1,81 @@
+meta {
+  name: Record user survey response state
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/bdsurvey-submit
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "survey_id": "00000000-0000-0000-0000-000000000000",
+    "action": "submit",
+    "collector_id": "00000000-0000-0000-0000-000000000000",
+    "collector_type": "string",
+    "respondent_id": "00000000-0000-0000-0000-000000000000",
+    "answers": [
+      {
+        "question_id": "00000000-0000-0000-0000-000000000000",
+        "choice_id": "00000000-0000-0000-0000-000000000000",
+        "answer_text": "string",
+        "answer_number": 9.99,
+        "answer_json": "string"
+      }
+    ],
+    "context": {}
+  }
+}
+
+docs {
+  Source: `supabase/functions/bdsurvey-submit/index.ts`. POST only. A key
+  (header or body `api_key`) or a `collector_id` is required (else 401
+  `UNAUTHORIZED`).
+  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  caller's PROOF, never from a body selector (`customer_id`: a
+  `customers.id`, or the app's own user id, which may be a UUID; `app_user_id` is a label). A
+  session acts on its own customer (a selector naming another is 403
+  `ACCESS_DENIED`, `target_mismatch`); a device key on its own anonymous
+  customer (created on first use), or on the person a logged-in
+  (non-anonymous) label names (an anonymous label is ignored; an unknown
+  label becomes an alias on the device's customer, or a new customer if
+  the device already carries another person's label; a BillDog Auth
+  person's label is 403 `PROOF_REQUIRED` `session_required`); the project
+  secret key on the customer it names (a person label may be created), or
+  on nobody when it names none. A public key alone is 403
+  `PROOF_REQUIRED`. The keyless `collector_id` branch (hosted survey link)
+  attributes the answer to no customer; with a key, the proof decides. An invalid proof, or a static
+  `identity_hash`, is 401 `PROOF_INVALID`.
+
+  `start` opens an in-progress respondent; `partial` (needs
+  `respondent_id` and `answers`) replaces its partial answers; `abandon`
+  (needs `respondent_id`) closes it; `submit` (default; needs `answers`)
+  completes it atomically. An unusable collector is 404 / 400. On `submit` an
+  unknown survey is 404 and an inactive one 400; on `start` both are 500
+  `DATABASE_ERROR`. A full survey quota, or a full question or choice quota
+  set to close the survey, is 400 `VALIDATION_ERROR` with `details.reason`
+  `quota_exceeded` (500 `DATABASE_ERROR` when the full choice is in
+  `answer_json.selected_choices`, or a concurrent submit took the last place).
+  When a free account with no card has used its monthly survey allowance, a
+  production `submit` is 200 with `quota_limited: ["surveys"]` and no `data`,
+  and nothing is stored. Completing a started response keeps the customer,
+  `anonymous_id`, `session_id` and `platform` of its `start`. A replay with the same
+  `idempotency_key` (body, or `X-Idempotency-Key` / `Idempotency-Key`
+  header) and the same answers returns the stored respondent. A key already
+  used for other answers or another survey is 400 `INVALID_FIELD_VALUE`
+  (`details.field: idempotency_key`), and nothing is stored. Without a key, a
+  `submit` with other answers for a completed `respondent_id` is 400
+  `VALIDATION_ERROR` (`details.field: respondent_id`), like a `partial` on it. When consent is required and
+  missing, the answer is acknowledged and nothing is stored.
+}

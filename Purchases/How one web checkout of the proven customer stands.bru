@@ -1,0 +1,48 @@
+meta {
+  name: How one web checkout of the proven customer stands
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/web-checkout-status
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "checkout_id": "00000000-0000-0000-0000-000000000000",
+    "app_user_id": "string",
+    "customer_id": "00000000-0000-0000-0000-000000000000"
+  }
+}
+
+docs {
+  Source: `supabase/functions/web-checkout-status/index.ts`. The status of
+  ONE checkout, for the page the checkout returns to: `checkout_id` is the
+  `pending_checkouts.id` that `create-web-checkout` puts on both return URLs.
+  The web SDK polls it (once a second, up to 30 times, as RevenueCat's
+  purchases-js polls its checkout) and completes the purchase only on
+  `completed`, then reads the customer once.
+
+  AUTHORITY: the same proof rules as `get-customer-info`. A session reads
+  its own customer's checkouts (`app_user_id`, when sent, must be its own
+  label, else 403 `ACCESS_DENIED` `target_mismatch`), a device key its own
+  anonymous customer's, or those of the existing person a logged-in
+  (non-anonymous) `app_user_id` names (an anonymous label is ignored), a
+  secret key those of the customer `app_user_id` / `customer_id` names (one
+  of them is required, else 400 `MISSING_REQUIRED_FIELD`; an unknown one is
+  404 `CUSTOMER_NOT_FOUND`). A checkout of a guest that was later merged
+  into the proven customer is theirs. A public key alone is 403
+  `PROOF_REQUIRED` and nothing is read. Read only: nothing is created, and
+  a device nobody has seen gets 404. Any method but POST is 405.
+}

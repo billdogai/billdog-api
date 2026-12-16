@@ -1,0 +1,33 @@
+meta {
+  name: Validate API key
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/validate-api-key
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {}
+}
+
+docs {
+  Source: `supabase/functions/validate-api-key/index.ts`. The key to check
+  is the body `api_key` ONLY (trimmed); the `X-BillDog-API-Key` header is
+  not read. A missing `api_key` is 400 `MISSING_REQUIRED_FIELD`. A key
+  that fails is NOT answered `valid: false`: it is the key validator's
+  error (401 `INVALID_KEY` / `INVALID_KEY_FORMAT` / `KEY_REVOKED` /
+  `KEY_EXPIRED` / `WRONG_KEY_TYPE`, 403 `ACCOUNT_SUSPENDED` /
+  `PROJECT_DISABLED` / `PROJECT_ARCHIVED` / `PROJECT_DELETED`, 429
+  `RATE_LIMITED` after repeated failures from one IP). `permissions` is
+  normalised by prefix: a public key `{ read: true, write: false,
+  client_write: true }`; a secret key `client_write: true` and `write`
+  true only for the project's own secret keys.
+}

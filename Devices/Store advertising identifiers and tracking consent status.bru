@@ -1,0 +1,58 @@
+meta {
+  name: Store advertising identifiers and tracking consent status
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/set-device-identifiers
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "user_id": "string",
+    "platform": "ios",
+    "project_id": "string",
+    "idfa": "string",
+    "idfv": "string",
+    "att_status": "string",
+    "advertising_id": "string",
+    "android_id": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/set-device-identifiers/index.ts`.
+
+  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  caller's PROOF, never from a body selector alone. A session acts on its own
+  customer (a `user_id` naming another is 403 `ACCESS_DENIED`,
+  `target_mismatch`); a device key on its own anonymous customer (created on
+  first sight, key hash bound), or on the person a logged-in (non-anonymous)
+  `user_id` names (an anonymous label is ignored; an unknown person label
+  becomes an alias on the device's customer, or a new customer when the
+  device already carries another person's label; a label held by a BillDog
+  Auth sign-in subject is 403 `PROOF_REQUIRED`, `session_required`); the
+  project secret key on the customer `user_id` names, created if it is an
+  unknown person id. A public key alone is 403 `PROOF_REQUIRED` and nothing is
+  written. An invalid proof, or a static `identity_hash`, is 401
+  `PROOF_INVALID`. The demo project is read-only (403). The key is read from
+  the `X-BillDog-API-Key` header, then the body `api_key`.
+
+  The key decides the project: a UUID `project_id` that is not the key's is
+  403 `ACCESS_DENIED`; any other value (the SDKs send BillDog's backend
+  project ref, or `""`) is ignored. The call replaces the customer's whole
+  `device_identifiers`: for `ios` it keeps `idfa`, `idfv`, `att_status`; for
+  `android` `advertising_id`, `android_id`; both keep
+  `is_limit_ad_tracking_enabled`.
+}

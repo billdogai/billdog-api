@@ -1,0 +1,32 @@
+meta {
+  name: List a user's sessions
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/auth-sessions
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "refresh_token": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/auth-sessions/index.ts`. For an account
+  screen: the caller's active sessions, most recently active first. The
+  IP is **coarsened** so a device is recognisable but not locatable: an
+  IPv4 address keeps its first three octets (`203.0.113.x`), an IPv6
+  address its first four hextets (`2001:db8:1:2::`). A refresh token that
+  is spent, expired, idle past the inactivity limit, or from another
+  project or environment is the opaque 401.
+}

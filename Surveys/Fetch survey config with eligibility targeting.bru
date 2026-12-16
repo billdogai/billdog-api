@@ -1,0 +1,61 @@
+meta {
+  name: Fetch survey config with eligibility targeting
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/bdsurvey-fetch
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "survey_id": "00000000-0000-0000-0000-000000000000",
+    "collector_id": "00000000-0000-0000-0000-000000000000",
+    "collector_type": "string",
+    "customer_id": "string",
+    "anonymous_id": "string",
+    "country": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/bdsurvey-fetch/index.ts` (+ `./respondent.ts`).
+  Also answers GET with the same fields as query parameters, except
+  `custom_attributes` and `experiment_variants`, read only from a POST body
+  (the key never from the query string). One of `survey_id` / `collector_id` is required
+  (400 `MISSING_REQUIRED_FIELD`).
+  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  caller's PROOF, never from a body selector (`customer_id`: a
+  `customers.id`, or the app's own user id, which may be a UUID). A session acts on its own
+  customer (a selector naming another is 403 `ACCESS_DENIED`,
+  `target_mismatch`); a device key on its own anonymous customer (created
+  on first sight), or on the person a logged-in (non-anonymous) label
+  names (an anonymous label is ignored; an unknown label falls back to the
+  device's customer); the project secret key on the customer it names (an
+  id the project does not know is answered for nobody). A public key alone is 403 `PROOF_REQUIRED`; respondent history
+  (show-once, completed) is read only for the proven customer. The keyless
+  `collector_id` branch (hosted survey link) reads nothing keyed by a
+  request string. An invalid proof, or a static `identity_hash`, is 401
+  `PROOF_INVALID`. A body `anonymous_id` only seeds the variant /
+  presentation hash.
+
+  A survey that is not active is 400 `VALIDATION_ERROR` in API-key mode
+  (`should_show: false`, `survey_inactive` in collector mode); an unknown
+  survey is 404 `NOT_FOUND`. For a survey in an A/B variant group the returned
+  `id` can be another variant's: send that id to `bdsurvey-submit`. (Through a
+  collector, a variant's id is refused there with 400.) When the project
+  requires consent (EU projects by default) and the `X-BillDog-Consent` header
+  (base64 of `{"v":1,"purposes":{"survey":true}}`) does not grant `survey`,
+  the answer is `should_show: false`, `consent_required`.
+}

@@ -1,0 +1,25 @@
+meta {
+  name: Replace a user
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/scim-v2/Users/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: string
+}
+
+headers {
+  Authorization: Bearer {{scimToken}}
+}
+
+docs {
+  A PUT replaces the resource: `userName`, `externalId`, `name` and the
+  first email are taken from the body, and an absent `name` clears it.
+  `active` deprovisions or reactivates as for PATCH.
+}

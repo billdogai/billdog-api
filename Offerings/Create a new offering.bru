@@ -1,0 +1,49 @@
+meta {
+  name: Create a new offering
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/create-offering
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "identifier": "string",
+    "display_name": "string",
+    "description": "string",
+    "metadata": {},
+    "notes": "string",
+    "is_current": false,
+    "is_default": false,
+    "wall_id": "00000000-0000-0000-0000-000000000000"
+  }
+}
+
+docs {
+  Source: `supabase/functions/create-offering/index.ts`. A project secret
+  key (write permission); a public key, or an organization / end-user
+  secret key, is 403 `INSUFFICIENT_PERMISSIONS`, and the read-only demo
+  project is 403 `ACCESS_DENIED`. The key is read from the
+  `X-BillDog-API-Key` header or the body `api_key`. An `identifier` the
+  project already has is 409 `ALREADY_EXISTS`. `wall_id` and every
+  package's `product_id` must belong to the key's project; one that is
+  missing or belongs to another project is 404 (`PAYWALL_NOT_FOUND` /
+  `PRODUCT_NOT_FOUND`) and nothing is created. A paywall chooses its own
+  offering (one per paywall, set in the Paywall Builder and published), so
+  a new offering cannot link one: a `wall_id` of the project is 409
+  `OFFERING_WALL_CONFLICT` and nothing is created. The offering is created
+  whole or not at all: a package that cannot be written fails the request
+  and removes it. `is_current` / `is_default` move that flag from every
+  other offering of the project to this one. Set both to switch offerings:
+  paywalls read `is_default` first. Packages get
+  their `package_type` from the product.
+}

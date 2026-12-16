@@ -1,0 +1,36 @@
+meta {
+  name: Is this token live right now?
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/auth-introspect
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "token": "string"
+  }
+}
+
+docs {
+  The standard envelope: `data` is `{ active, claims? }`. The API key
+  scopes the call; the body carries only the token.
+
+  Costs a network round trip, and answers what offline verification
+  cannot: whether the session is live *now*. Re-resolves entitlements
+  through the organization context, so it can never disagree downward
+  with the token it just validated.
+
+  `ent` here is the full list, not capped at 64, so `ent_truncated` is
+  never set. If the list cannot be read the answer is a 500, not a
+  shorter list.
+}

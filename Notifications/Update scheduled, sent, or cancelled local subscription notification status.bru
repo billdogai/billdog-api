@@ -1,0 +1,50 @@
+meta {
+  name: Update scheduled, sent, or cancelled local subscription notification status
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/update-subscription-notification
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "subscription_id": "00000000-0000-0000-0000-000000000000",
+    "customer_id": "00000000-0000-0000-0000-000000000000",
+    "notification_scheduled_at": "string",
+    "notification_sent_at": "string",
+    "notification_cancelled_at": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/update-subscription-notification/index.ts`.
+  Records a subscription's local trial-reminder lifecycle on the
+  `subscriptions` row and its latest `notification_history` row.
+
+  AUTHORITY (`_shared/customer-authority.ts`): the row is named by
+  `subscription_id`; who may touch it comes from the caller's PROOF. A
+  session may update only a subscription of its own customer; a device key
+  only a subscription of its own anonymous customer, even after `logIn` (no
+  label is read, and nothing is created: an unknown device is 401
+  `PROOF_INVALID`); the
+  project secret key any subscription of its project and environment. A
+  body `customer_id` must be the session's or device's own customer (403
+  `ACCESS_DENIED`, `target_mismatch`); the secret key's `customer_id` is not
+  checked. A public key alone is 403 `PROOF_REQUIRED`. A subscription that
+  is not the caller's (another customer's, project's or environment's, or
+  none) is 404 `NOT_FOUND`. An invalid proof, or a static `identity_hash`,
+  is 401 `PROOF_INVALID`. The key is read from the `X-BillDog-API-Key`
+  header, then the body `api_key`.
+}

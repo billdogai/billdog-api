@@ -1,0 +1,32 @@
+meta {
+  name: Fetch renderer version info for SDK updates
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/sdk-renderer-version
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "platform": "android"
+  }
+}
+
+docs {
+  Source: `supabase/functions/sdk-renderer-version/index.ts`. Public; no
+  key is read. Reads `manifest.json` from the renderer bucket and returns
+  the immutable versioned bundle URL
+  (`https://renderers.billdog.io/<platform>/paywall-renderer-<version>.html`
+  unless the manifest records one). With no manifest it returns a default
+  (`currentVersion` `1.0.0`, the `-latest` URL, empty `sha256`,
+  `sizeBytes` 0). An unknown or missing `platform` is 400
+  `INVALID_REQUEST`.
+}

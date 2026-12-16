@@ -1,0 +1,37 @@
+meta {
+  name: Delete a sandbox test user's Test Store purchase rows
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/sdk-clear-purchases
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "test_user_id": "default_test_user"
+  }
+}
+
+docs {
+  Source: `supabase/functions/sdk-clear-purchases/index.ts`. Called by
+  `@billdog.io/sandbox-testing` (`clearPurchases`). A test key in the
+  `X-BillDog-API-Key` header only (missing: 400 `MISSING_REQUIRED_FIELD`;
+  live: 401 `UNAUTHORIZED`), no customer proof.
+
+  Deletes the test user's Test Store rows and sets their clock back to now
+  (the test user's other custom attributes are cleared with it). It does
+  NOT undo what those purchases recorded: the sandbox customer's
+  transactions, subscriptions and entitlements stay. For a clean slate, use
+  a new `test_user_id`. `test_user_id` defaults to `default_test_user`; a test
+  user that does not exist is answered 200 with `deleted_count: 0` and a
+  `message`.
+}

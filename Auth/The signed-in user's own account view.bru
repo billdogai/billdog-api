@@ -1,0 +1,31 @@
+meta {
+  name: The signed-in user's own account view
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/auth-account
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "refresh_token": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/auth-account/index.ts`. Identifiers,
+  enrolled factors, passkeys and active organization for an account
+  screen, plus `given_name` / `family_name` — the identity provider's
+  name fields from the first social or SSO sign-in (or SCIM), null when
+  none was given. This endpoint only reads: the signed-in user erases
+  their own account with `/auth-account-delete`.
+}

@@ -1,0 +1,58 @@
+meta {
+  name: Record one captured exception, grouped into an issue
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/errors
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "error_name": "string",
+    "message": "string",
+    "stack_trace": [],
+    "release": "",
+    "environment": "string",
+    "properties": {},
+    "device_info": {},
+    "timestamp": "2026-01-01T00:00:00Z"
+  }
+}
+
+docs {
+  Source: `supabase/functions/errors/index.ts`. Called by the SDKs'
+  exception capture (iOS `captureException`, Android, `@billdog.io/analytics`
+  `ExceptionTracker`); the server SDKs' `captureException` reaches the same
+  store through `/ingest-events`. Any project key works, read from `X-BillDog-API-Key`
+  or body `api_key`; a missing or refused key (unknown,
+  revoked, expired, disabled project) is 401 `UNAUTHORIZED`;
+  a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry). No customer
+  proof is read: the error is attributed to `properties.distinct_id`, else
+  `properties.customer_id`, else `anonymous`.
+
+  Grouping: the issue is the SHA-256 of `error_name` plus the first three
+  trimmed `stack_trace` lines (the `message` when there is no stack), per
+  project and key environment. A new issue is opened `open` with the
+  message trimmed to 1,000 characters; a known one gets its `last_seen`
+  moved, and a `resolved` one is opened again (an `ignored` one stays
+  ignored). The occurrence itself (full message, stack, properties,
+  device_info) goes to the analytics store; if that write fails the answer
+  is 503 `SERVICE_UNAVAILABLE`: retry it. The stored environment is the key's; a body
+  `environment` is ignored. Send the same `release` you upload source maps
+  under (`/upload-sourcemap`) to get readable stacks in the dashboard.
+
+  A test key whose monthly sandbox error allowance is used up is answered
+  200 with `{success: true, quota_limited: ["errors"], quota: {scope,
+  metric, cap}, message}` (no `data`) and nothing is stored. A production
+  key on an account whose spend limit is enforced is 402
+  `BILLING_LIMIT_REACHED`.
+}

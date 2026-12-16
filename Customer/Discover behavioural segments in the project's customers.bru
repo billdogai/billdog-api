@@ -1,0 +1,37 @@
+meta {
+  name: Discover behavioural segments in the project's customers
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/discover-segments
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "project_id": "00000000-0000-0000-0000-000000000000",
+    "force_refresh": false
+  }
+}
+
+docs {
+  Source: `supabase/functions/discover-segments/index.ts`
+  (`authenticateTargetingRequest` in `_shared/targeting-auth.ts`).
+  A dashboard JWT in `Authorization: Bearer` with `project_id`, or the
+  project's live secret key (`X-BillDog-API-Key` or body `api_key`). A
+  public or test key, or a body `project_id` other than the key's, is 403
+  `INSUFFICIENT_PERMISSIONS`.
+  Discovery runs at most once a day: unless `force_refresh` is true, a run
+  less than 24 hours old is answered from the stored segments with
+  `cached: true` and `next_refresh_hours`. A fresh run replaces the
+  project's stored auto-discovered segments and answers
+  `analyzed_customers`.
+}

@@ -1,0 +1,33 @@
+meta {
+  name: A customer's transaction history (JSON body, as the SDKs send it)
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/virtual-currency/transactions/history
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "customer_id": "00000000-0000-0000-0000-000000000000",
+    "app_user_id": "string",
+    "currency_id": "string",
+    "limit": 50
+  }
+}
+
+docs {
+  Source: `supabase/functions/virtual-currency/index.ts` (`handleGetTransactionHistory`).
+  The same read as `GET /virtual-currency/transactions/history`, with the fields in the body.
+}

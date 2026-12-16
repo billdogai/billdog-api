@@ -1,0 +1,47 @@
+meta {
+  name: Begin a sign-up
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/auth-sign-up
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "identifier": "string",
+    "identifier_kind": "email",
+    "password": "string",
+    "invitation_token": "string",
+    "captcha_token": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/auth-sign-up/index.ts` (refusals and the write
+  in `_shared/auth-signup.ts`). **Never issues a session.** A code is sent
+  (email or SMS by `identifier_kind`; a `username` gets none) and
+  `auth-attempt` completes the flow — an unverified identifier must not
+  become a live account.
+
+  The response is identical whether or not the identifier was already
+  registered. Telling those apart is an account-enumeration oracle.
+
+  A phone number outside the project's SMS country allowlist is 400
+  `VALIDATION_ERROR` with `details.reason: sms_region_not_allowed`,
+  before any account is created (the same rule as `auth-prepare`).
+
+  Password length is not validated by this schema, deliberately: the
+  configurable policy owns it and names the requirement that was missed
+  (400 `VALIDATION_ERROR`), rather than answering "request validation
+  failed". A breached password is refused the same way when the policy
+  rejects breached passwords.
+}

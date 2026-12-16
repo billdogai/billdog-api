@@ -1,0 +1,96 @@
+meta {
+  name: Batch ingest multiple analytics and paywall events
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/ingest-events
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "events": [
+      {
+        "event_name": "string",
+        "name": "string",
+        "event_timestamp": "string",
+        "timestamp": "string",
+        "properties": {},
+        "session_id": "string"
+      }
+    ],
+    "meta": {},
+    "sent_at": "string",
+    "platform": "string",
+    "sdk_version": "string",
+    "consent": {}
+  }
+}
+
+docs {
+  Source: `supabase/functions/ingest-events/index.ts` (+ `./identity.ts`).
+  Any project key with the `events:write` scope (a scoped key without it
+  is 403 `INSUFFICIENT_PERMISSIONS`), from the `X-BillDog-API-Key` header
+  or the body `api_key`. A body may be gzip (`Content-Encoding: gzip`); an
+  uncompressed body whose `Content-Length` is over 64 KB is 413
+  `INVALID_REQUEST`, and a gzip body may be up to 8 MB once unzipped (else
+  413). 1–2,000 events per batch (none is
+  400 `VALIDATION_ERROR`, more than 2,000 is 400). An event needs
+  `event_name` (or `name`), at most 256 KB (6 MB for a `$snapshot`), must
+  not use a reserved server-only name, and an `$insert_id` (if sent) is
+  1–36 of `[A-Za-z0-9_-]`; an event that fails is counted in `invalid`
+  with a line in `errors`, and the rest of the batch is stored. Without an
+  `$insert_id`, the same person's event with the same name, second and
+  properties is stored once; an event with no id at all is always stored.
+
+  A secret key's server SDK events also write the store they describe:
+  `$identify` sets its `$set` / `$set_once` on the person's profile,
+  `$groupidentify` with `$group_set` replaces the group's properties (as
+  `/groups`, under the same plan rule), and `$exception` with
+  `$exception_list` records the error (as `/errors`, within the same sandbox
+  allowance). If the error cannot be stored the batch is 503: retry it.
+
+  AUTHORITY (`./identity.ts`, one decision per batch): a public key alone
+  is ACCEPTED and its events are attributed to no customer. A session's
+  events are attributed to its customer when they carry one of its own
+  ids, or when they name only the device in `X-BillDog-Device` (sent with
+  its key) and their `timestamp` is not before the sign-in. A device
+  key's events are attributed to its anonymous customer when they carry the
+  device id, or, for a logged-in (non-anonymous) `$distinct_id` label, to
+  the customer that label already names (read-only: nothing is aliased or
+  created; a BillDog Auth person's label needs the session). The device's
+  own customer row is created only when the batch would have seeded it.
+  A UUID-shaped label resolves only when the device's own customer holds
+  it. The project secret key resolves each event's ids and may create person
+  customers; an unknown UUID-shaped id creates nobody unless the event's
+  `properties.$process_person_profile` is `true`. An invalid proof, or a
+  static `identity_hash`, is 401
+  `PROOF_INVALID`.
+
+  When the project requires consent (EU projects by default), an event
+  whose purpose the `consent` envelope does not grant is dropped, for every
+  key, the secret key included; no envelope grants nothing. Purchase,
+  subscription and entitlement events are kept. No counter reports the drop.
+
+  Client (non-secret-key) events with server-fact names (`experiment_*`,
+  the project's server-only events) are dropped and counted in
+  `server_fact_dropped`. A project with `sdk_config.analytics.enabled:
+  false` answers 200 `{ rejected: true, reason: 'analytics_disabled',
+  processed: 0, duplicates: 0, invalid: 0 }`. A project rate limit
+  (`sdk_config.rate_limits`, unlimited by default) is 429 `RATE_LIMITED`
+  with `Retry-After` and `details.retry_after`. An exhausted sandbox or
+  free-plan allowance answers 200 `{ success: true, quota_limited:
+  ['events'], quota, message }` (nothing stored); an account spend limit
+  is 402 `BILLING_LIMIT_REACHED`.
+}

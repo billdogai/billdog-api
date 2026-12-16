@@ -1,0 +1,30 @@
+meta {
+  name: List directory groups
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/scim-v2/Groups
+  body: none
+  auth: none
+}
+
+params:query {
+  ~startIndex: 1
+  ~count: 200
+  ~filter: string
+}
+
+headers {
+  Authorization: Bearer {{scimToken}}
+}
+
+docs {
+  Groups are mirrored whether or not they are mapped to a role. A group
+  that maps to nothing is inert — a directory should not grant authority
+  in a merchant's organization merely by existing. Supports
+  `startIndex`, `count` (clamped to 200) and the filters
+  `displayName eq "…"` and `externalId eq "…"`; any other filter returns
+  an empty list.
+}

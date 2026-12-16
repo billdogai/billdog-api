@@ -1,0 +1,42 @@
+meta {
+  name: List, upsert, delete or preview the extra claims a session token carries
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/manage-jwt-templates
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{secretKey}}
+}
+
+body:json {
+  {
+    "action": "list",
+    "name": "string",
+    "claims": {},
+    "ttl_seconds": 1
+  }
+}
+
+docs {
+  Source: `supabase/functions/manage-jwt-templates/index.ts`. Takes the
+  PROJECT's secret key (`owner_kind` project, `permissions.write`); a
+  public key, or a secret key the project does not own, is refused with
+  403 `PROOF_REQUIRED` before the body is read (`requireProjectSecretKey`).
+  The key is read from the `X-BillDog-API-Key` header only — not from the
+  body, `Authorization: Bearer` or the query. The environment is the
+  key's (`bd_secret_test_…` edits sandbox templates). The project must
+  have BillDog Auth enabled (403 `ACCESS_DENIED` otherwise).
+
+  `name` is required for upsert, delete and preview (400
+  `MISSING_REQUIRED_FIELD`). Templates are validated at save and preview
+  by `_shared/jwt-templates.ts` (reserved claims are refused with 400
+  `VALIDATION_ERROR`). `ttl_seconds` is at most 3600: a template's TTL
+  bounds how long a stolen access token stays a session proof.
+}

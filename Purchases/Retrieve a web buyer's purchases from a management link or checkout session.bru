@@ -1,0 +1,36 @@
+meta {
+  name: Retrieve a web buyer's purchases from a management link or checkout session
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/get-customer-subscriptions
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "token": "string",
+    "session_id": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/get-customer-subscriptions/index.ts`. Takes
+  NO API key and names no customer: it is authorised by an unguessable
+  bearer bound to one purchase. `session_id` (the Stripe Checkout session
+  on the success page) wins when sent: it returns only that checkout's
+  redemption token, and only while the token can be redeemed (null before
+  the payment is linked, after a refund or failed payment, or when no
+  token exists yet). `token` (the emailed management link) returns that
+  buyer's web purchases in the token's project, with Stripe billing-portal
+  links when the project has Stripe connected. Neither is 400
+  `MISSING_REQUIRED_FIELD`; an unknown management token is 401
+  `UNAUTHORIZED`, an expired one 401 `KEY_EXPIRED`.
+}

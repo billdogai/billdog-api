@@ -1,0 +1,70 @@
+meta {
+  name: Securely execute server-side tap actions
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/execute-paywall-action
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "app_user_id": "string",
+    "paywall_id": "00000000-0000-0000-0000-000000000000",
+    "component_id": "string",
+    "action_type": "grant_currency",
+    "idempotency_key": "string",
+    "metadata": {}
+  }
+}
+
+docs {
+  Source: `supabase/functions/execute-paywall-action/index.ts`. Runs the
+  server action of type `action_type` configured on component
+  `component_id` of wall `paywall_id`. Only POST is accepted (other methods
+  → 400 `INVALID_REQUEST`). The action's parameters (currency and amount,
+  property, segment, webhook endpoint, template) come only from the wall's
+  config, never from the body. Under a live key only an active wall's
+  PUBLISHED config is searched; a sandbox key searches the draft, else the
+  published config. A wall that is not the project's, or a matching action
+  that is not on it, is 404 `NOT_FOUND`. A body without `paywall_id`,
+  `component_id` or `action_type`, or with a malformed one, is 400
+  `VALIDATION_ERROR` naming the field, before any key is claimed.
+
+  A `grant_currency` reward is once per customer (or once per UTC day for
+  `repeat: 'daily'`, unbounded for `'unlimited'`); a repeat answers
+  `already_granted: true` with `amount: 0`. `idempotency_key` only collapses
+  a retry of the same request for the same customer: a completed one
+  replays its stored result. A key whose request is still running, that was
+  used for a different wall, component or action, or that another customer
+  holds is 409 `ALREADY_EXISTS`. Use a new key per tap. A refused or failed
+  request gives its key back, so the same key can be retried.
+
+  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  caller's PROOF, never from a body selector alone. A session acts on its own
+  customer (an anonymous `app_user_id` is ignored; a person-scoped one must be
+  its own, else 403 `ACCESS_DENIED`, `target_mismatch`). A device key acts on
+  its own anonymous customer (created on first sight), or on the person a
+  logged-in (non-anonymous) `app_user_id` names: a customer already holding
+  that label (403 `PROOF_REQUIRED` `session_required` if it is a BillDog Auth
+  sign-in subject), else the label is added to the device's customer (or a
+  new customer is created if the device already carries another person's
+  label); an anonymous label is ignored. The project secret key acts on the
+  customer `app_user_id` names, creating a person-scoped one it does not know
+  (an unknown anonymous-format label is 404 `CUSTOMER_NOT_FOUND`). An
+  organization or end-user secret key is 403 `PROOF_REQUIRED`
+  (`key_not_project_owned`). A public key alone is 403 `PROOF_REQUIRED`. An
+  invalid proof, or a static `identity_hash`, is 401 `PROOF_INVALID`. A
+  missing API key is 401 `UNAUTHORIZED`.
+}

@@ -1,0 +1,36 @@
+meta {
+  name: Complete a redirect sign-in
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/auth-oauth-callback
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "code": "string",
+    "state": "string",
+    "client_verifier": "string",
+    "invitation_token": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/auth-oauth-callback/index.ts`. Redeems the
+  code server-to-server and verifies the returned ID token (Facebook:
+  resolves the identity from the Graph API). A replayed callback finds
+  `state` already spent (401). The request must come from the same user
+  agent that began the flow, and `client_verifier` must match the
+  `client_challenge` sent to `/auth-oauth-start`; either mismatch is 403
+  `ACCESS_DENIED`. The result is a session or an `mfa_required` demand,
+  as for `/auth-oauth-verify`. Limited to 3 per IP per 10 s.
+}

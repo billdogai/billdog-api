@@ -1,0 +1,44 @@
+meta {
+  name: Create a Stripe customer billing portal session link
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/create-stripe-portal-session
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "customer_id": "string",
+    "return_url": "https://example.com",
+    "project_id": "00000000-0000-0000-0000-000000000000"
+  }
+}
+
+docs {
+  Source: `supabase/functions/create-stripe-portal-session/index.ts`.
+
+  SERVER-ONLY: requires the PROJECT's own secret key
+  (`requireProjectSecretKey`), checked before the body is validated. No key is
+  401 `UNAUTHORIZED`; a public key, and a `bd_secret_` key owned by an end user,
+  organization or auth connection, are 403 `PROOF_REQUIRED` (`details.reason`
+  `secret_key_required` / `key_not_project_owned`); a session or device proof
+  does not help. A body
+  `project_id` other than the key's is 403 `ACCESS_DENIED`.
+
+  `customer_id` names the customer in the key's project and environment (a
+  UUID as the customer id, anything else as an `app_user_id`; merges followed;
+  nothing created): unknown is 404 `CUSTOMER_NOT_FOUND`. Its Stripe customer is
+  its `stripe_customer` alias, else the newest web purchase's
+  `stripe_customer_id`; none is 404 `NOT_FOUND`. A project without Stripe
+  connected is 500 `EXTERNAL_SERVICE_ERROR`. The session is created on the
+  project's connected Stripe account.
+}

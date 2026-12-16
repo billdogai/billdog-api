@@ -1,0 +1,78 @@
+meta {
+  name: Project auth settings, SSO connections, SCIM tokens and signing keys
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/manage-auth-settings
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{bearerToken}}
+}
+
+body:json {
+  {
+    "project_id": "00000000-0000-0000-0000-000000000000",
+    "action": "get",
+    "environment": "sandbox",
+    "connection_id": "00000000-0000-0000-0000-000000000000",
+    "connection": {
+      "name": "string",
+      "kind": "oidc",
+      "id": "00000000-0000-0000-0000-000000000000",
+      "enabled": true,
+      "allow_idp_initiated": true,
+      "organization_id": "00000000-0000-0000-0000-000000000000",
+      "sso_return_origin": "string",
+      "oidc_issuer": "string"
+    },
+    "key_id": "00000000-0000-0000-0000-000000000000",
+    "hosted_label": "string",
+    "force_rename": true
+  }
+}
+
+docs {
+  Source: `supabase/functions/manage-auth-settings/index.ts`. The merchant
+  door, authenticated by a dashboard session (Supabase JWT in
+  `Authorization: Bearer`) whose project role is owner or admin (403
+  `ACCESS_DENIED` otherwise; the demo project is refused). Thirty-one
+  actions. The body is validated before the session is checked.
+
+  Connection, SCIM, domain and organization actions (`list_connections`,
+  `save_connection`, `delete_connection`, `list_idp_groups`,
+  `map_group_role`, `mint_scim_token`, `list_scim_tokens`,
+  `revoke_scim_token`, `link_connection_domain`, `list_organizations`,
+  `add_org_domain`, `verify_org_domain`, `list_org_domains`) and the four
+  JWT-template actions **require `environment`** (400 without it) — a
+  connection or template belongs to exactly one, and defaulting it would
+  attach an enterprise IdP to the wrong set of identities.
+
+  `create_invitation` takes the environment as `environment` or
+  `invitation.is_sandbox` (400 `VALIDATION_ERROR` when the two disagree);
+  with neither, the invitation is for production. Sign-up redeems an
+  invitation only in its own environment, so a sandbox app needs a
+  sandbox invitation. The response
+  includes `is_sandbox`. `list_invitations` with `environment` lists that
+  environment's invitations; without it, both.
+
+  `mint_scim_token` returns the secret **once** (`token`, `key`,
+  `shown_once: true`); only its hash is stored. The prefix
+  (`bd_scim_live` / `bd_scim_test`) follows the connection's environment,
+  because `validate-api-key` derives the environment from the prefix
+  before any lookup. It can be refused by the plan (402
+  `PLAN_ALLOWANCE_REACHED`).
+
+  `oidc_client_secret` is write-only: an update that omits it **keeps**
+  the stored value, so renaming a connection cannot erase its credential.
+
+  Enabling auth (`update_settings` with `settings.auth_enabled: true`)
+  needs an active email provider, and is refused on a project outside
+  the **US** data region — credentials are US-resident whatever region
+  was selected (both 400 `VALIDATION_ERROR`).
+}

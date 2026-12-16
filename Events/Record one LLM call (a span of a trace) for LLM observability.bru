@@ -1,0 +1,42 @@
+meta {
+  name: Record one LLM call (a span of a trace) for LLM observability
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/llm/trace
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "traceId": "string",
+    "spanId": "string",
+    "model": "string",
+    "inputText": "string",
+    "outputText": "string",
+    "parentSpanId": "",
+    "promptTokens": 0,
+    "completionTokens": 0,
+    "durationMs": 0,
+    "costUsd": 0,
+    "properties": {}
+  }
+}
+
+docs {
+  Source: `supabase/functions/llm/index.ts` (route `trace`). Called by the
+  SDKs' `traceLLM` and the Node SDK. Any project key works, read from
+  `X-BillDog-API-Key` or body `api_key`; a missing or refused key
+  is 401 `UNAUTHORIZED`; a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry). Fields are camelCase. Stored per project
+  and key environment; `totalTokens` is computed from the two token counts.
+  `costUsd` and `durationMs` are what you report: BillDog has no price
+  table. A failed write is 500 `INTERNAL_ERROR`; retry it.
+}

@@ -1,0 +1,80 @@
+meta {
+  name: The one placement / offering delivery endpoint (hosted and headless)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/get-wall-for-placement
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "platform": "ios",
+    "placement_identifier": "string",
+    "render_mode": "hosted",
+    "customer_id": "00000000-0000-0000-0000-000000000000",
+    "app_user_id": "string",
+    "country": "string",
+    "app_version": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/get-wall-for-placement/index.ts`.
+
+  `render_mode: "hosted"` (default): `placement_identifier` is required;
+  `paywall` carries the device-category `configurations`, complete — the
+  same answer `fetch-paywall` builds (`buildHostedWallAnswer`), with
+  `resources` beside it — so a client renders it as returned and never
+  fetches the wall again; an unknown
+  placement is created on first sighting (`source: 'sdk_autocreated'`);
+  a gated placement whose content is withheld for this caller is
+  403 `PLACEMENT_ACCESS_WITHHELD`. Supports `If-None-Match` / `ETag`,
+  except for an answer resolved for this caller alone (a paywall with
+  audience rules, or a web caller's free-trial eligibility): that one is
+  `Cache-Control: private, no-store` with no `ETag`.
+
+  `render_mode: "headless"` (bring your own UI): `placement_identifier`
+  is optional. Omitted → the project's offering for this caller (an
+  offering audience rule that matches, else the `is_default` offering,
+  else the `is_current` one); `placements` is not read. Given → what that
+  placement resolves to (campaign, then the placement's own offering).
+  A headless read never reads or returns a wall (`paywall` is always
+  null) and never writes a placement row. An unknown placement is
+  404 `PLACEMENT_NOT_FOUND`, never the default. Holdout / gated /
+  withheld outcomes are HTTP 200 with `offering: null` and the reason in
+  `presentation`. `offering` is THE selection: in `offerings`,
+  `is_current` is true on exactly that one. `entitlements` is the
+  project's entitlement catalogue, not the caller's grants. Clients
+  never send the literal placement `default`.
+
+  Caller identity (`resolveCallerCustomer`,
+  `_shared/experiments/caller-customer.ts`): WHO the placement is
+  resolved for comes from the proof. A device key acts on its own
+  anonymous customer (created here if new), or on the person a logged-in
+  (non-anonymous) `app_user_id` names when a customer already holds that
+  label (403 `PROOF_REQUIRED` `session_required` if that customer is a
+  BillDog Auth sign-in subject); an anonymous label, or a label no
+  customer holds, is ignored and nothing is created; a `customer_id` must
+  be its own. A session is its own customer (a person-scoped label must
+  be one of its own labels; an anonymous label is ignored). A project
+  secret key names a customer with `customer_id` (a customers.id UUID;
+  unknown → 404 `CUSTOMER_NOT_FOUND`) or `app_user_id` (a label; an
+  unknown label is bucketed as-is without creating anything); with
+  neither it resolves for nobody. An organization or end-user secret key
+  is 403 `PROOF_REQUIRED` (`key_not_project_owned`). A public key alone
+  resolves for nobody: targeting and bucketing run anonymously, and no
+  body field can name another customer. A selector naming someone else
+  is 403 `ACCESS_DENIED` (`target_mismatch`).
+}

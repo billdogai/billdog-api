@@ -1,0 +1,37 @@
+meta {
+  name: Check if paywall has updates
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/check-wall-version
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "paywall_identifier": "string",
+    "current_version": 9.99
+  }
+}
+
+docs {
+  Source: `supabase/functions/check-wall-version/index.ts`. Looks up the
+  active wall of the key's project whose identifier is
+  `paywall_identifier` (trimmed, interior whitespace collapsed); none is 404
+  `PAYWALL_NOT_FOUND`. `has_update` is `version > current_version`, and false
+  when `current_version` is absent or 0; the version moves when a changed
+  design is published. `etag` is `fetch-wall`'s, never `fetch-paywall`'s. The response carries
+  `Cache-Control: no-cache`.
+
+  AUTHORITY: any valid project API key (public, secret or SCIM; test or live),
+  from the `X-BillDog-API-Key` header or the body `api_key`. No customer
+  proof is read.
+}

@@ -1,0 +1,62 @@
+meta {
+  name: Evaluate active feature flags for a user
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/feature-flags/evaluate
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "customer_id": "string",
+    "anonymous_id": "string",
+    "country": "string",
+    "platform": "string",
+    "app_version": "string",
+    "sdk_version": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/feature-flags/index.ts` (the only route it
+  serves; any other method or path is 404 `INVALID_REQUEST`). Evaluates
+  every standalone flag (experiment backing flags excluded) for one
+  customer.
+
+  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  caller's PROOF, never from a body selector alone. The selector is
+  `customer_id`, else `anonymous_id`: a UUID that is one of the
+  project's customers.id means that customer; anything else is an app user id. A session acts on its own customer (a
+  selector naming another is 403 `ACCESS_DENIED`, `target_mismatch`); a
+  device key on its own anonymous customer (created on first sight), or on
+  the person a logged-in (non-anonymous) label names (an anonymous label is
+  ignored; an unknown one leaves the device's own customer; a label held by
+  a BillDog Auth sign-in subject is 403 `PROOF_REQUIRED`,
+  `session_required`); the project secret key on the customer the selector
+  names (one is required: 400 `MISSING_REQUIRED_FIELD`). A secret key naming
+  an unknown label is evaluated on the request attributes and the rollout
+  hash alone. A public key alone
+  is 403 `PROOF_REQUIRED`, as for `/experiment-config`. An invalid proof, or
+  a static `identity_hash`, is 401 `PROOF_INVALID`. A missing or invalid key
+  is 401 `UNAUTHORIZED`; a key that could not be checked is 503
+  `SERVICE_UNAVAILABLE` (retry). The key is read from the `X-BillDog-API-Key` header,
+  then the body `api_key`.
+
+  The customer's stored attributes are layered over the request
+  `attributes`. `country` defaults to the country the request comes from.
+  With a secret key there is no default (it would be your server's
+  country): send the customer's. Each live-key call counts as one flag
+  request.
+}

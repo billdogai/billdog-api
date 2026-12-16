@@ -1,0 +1,21 @@
+meta {
+  name: Mirror a directory group
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/scim-v2/Groups
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{scimToken}}
+}
+
+docs {
+  `displayName` is required (400 `invalidValue`); `externalId` defaults to
+  it. `members` (user ids, or `{ value }` objects) are added at once. A
+  group that already exists answers 409 with the EXISTING group.
+}

@@ -1,0 +1,46 @@
+meta {
+  name: List all offerings for a project
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/list-offerings
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "limit": 20,
+    "offset": 0,
+    "is_current": true,
+    "is_default": true,
+    "identifier": "string",
+    "expand": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/list-offerings/index.ts`. Lists the key's
+  project's offerings (columns `id, identifier, display_name, description,
+  notes, is_current, is_default, metadata, created_at, updated_at`),
+  sorted and paginated. `current_offering` is the first offering in the
+  returned PAGE with `is_current`, else the first with `is_default`, else
+  null (paywalls read `is_default` first, then `is_current`). `notes` are
+  returned to the secret key only; for any other key the field is absent. `all_offerings` maps each returned offering's identifier to it.
+
+  Don't send `expand`: `packages`, `products` and `paywall` are each 500
+  `DATABASE_ERROR`, and unknown values are ignored. For an offering with its
+  packages and products, call `/get-wall-for-placement` with
+  `render_mode: "headless"`.
+
+  AUTHORITY: any valid project API key (public, secret or SCIM; test or
+  live), from the `X-BillDog-API-Key` header or the body `api_key`. A
+  missing key is 400 `VALIDATION_ERROR` (`path: api_key`). No customer proof is read.
+}

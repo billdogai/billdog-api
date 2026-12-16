@@ -1,0 +1,39 @@
+meta {
+  name: Move several currencies for one customer, atomically
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/virtual-currency/adjustments
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "legs": [
+      {
+        "currency_id": "string",
+        "amount": 1
+      }
+    ],
+    "customer_id": "00000000-0000-0000-0000-000000000000",
+    "app_user_id": "string",
+    "reason": "string",
+    "metadata": {},
+    "idempotency_key": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/virtual-currency/index.ts` (`handleAdjustments`).
+  Same write rule as `POST /virtual-currency/transactions`. Each leg names a
+  currency (id or code) and a signed whole number (negative debits). All
+  legs apply together or none do. BillDog holds no exchange rate.
+}

@@ -1,0 +1,43 @@
+meta {
+  name: Move a sandbox test user's clock forward, renewing or expiring their test purchases
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/sdk-advance-time
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "duration_seconds": 9.99,
+    "test_user_id": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/sdk-advance-time/index.ts`. Called by
+  `@billdog.io/sandbox-testing` (`advanceTime`, `advanceDays`, …). Sandbox
+  only: a test key (`bd_public_test_…` / `bd_secret_test_…`) in the
+  `X-BillDog-API-Key` header only (no body key); without the header, 400
+  `MISSING_REQUIRED_FIELD`; a live key is 401 `UNAUTHORIZED`. No customer
+  proof is read: `test_user_id` names any test user of the key's project.
+  The read-only demo project is 403 `ACCESS_DENIED`.
+
+  Each named test user's clock moves on by `duration_seconds`, and their
+  Test Store purchases move with it exactly as dashboard Time Travel moves
+  them: every renewal, trial conversion, grace period, billing retry and
+  expiry in between is recorded as a sandbox store event, so the
+  subscription, the entitlement and the events follow. A purchase made
+  before the Test Store recorded to the ledger is only marked expired once
+  the clock passes its expiry. Without `test_user_id`, EVERY test user of the
+  project is moved. An unknown `test_user_id` (or a project with no test
+  users) is 404 `NOT_FOUND`.
+}

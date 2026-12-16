@@ -1,0 +1,63 @@
+meta {
+  name: Set a customer's messaging channel preferences (and, server-side, contact profile)
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/sync-subscriber
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "external_id": "string",
+    "email": "string",
+    "phone_number": "string",
+    "display_name": "string",
+    "tags": [
+      "string"
+    ],
+    "custom_attributes": {},
+    "push_subscribed": true
+  }
+}
+
+docs {
+  Source: `supabase/functions/sync-subscriber/index.ts`. The SDKs call this to
+  record push opt-in / opt-out.
+
+  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  caller's PROOF, never from the body alone. A project secret key names any
+  customer by `external_id` (a person-scoped id is created if unknown, with a
+  verified alias; an anonymous-device id is only looked up, else 404
+  `CUSTOMER_NOT_FOUND`). A session acts on its own customer; a person-scoped
+  `external_id` must be one of its own labels, else 403 `ACCESS_DENIED`
+  (`target_mismatch`). A device key acts on its own anonymous customer (created
+  here if new), or on the existing customer a logged-in (non-anonymous)
+  `external_id` names (an anonymous `external_id` is ignored; an unknown one
+  leaves the device's own customer, nothing is aliased or created; a label held
+  by a BillDog Auth sign-in subject is 403 `PROOF_REQUIRED`,
+  `session_required`). A public key alone is 403 `PROOF_REQUIRED`.
+
+  Only the secret key may write `email`, `phone_number`, `display_name`, `tags`
+  and `custom_attributes`; a session or device sending any of them is 403
+  `PROOF_REQUIRED` (`details.reason: secret_key_required`, `details.fields`) and
+  nothing is written. The response shows `email` and `phone_number` only to the
+  secret key.
+
+  Channel flags go to the customer's `subscribers` row (update, not upsert);
+  profile fields and `last_seen_at` to `customers`. The two writes are not
+  atomic. No suppression, consent or event records are written. The body is
+  validated before the key, and unknown fields are accepted and ignored.
+  Methods other than POST are 405 `METHOD_NOT_ALLOWED`.
+}

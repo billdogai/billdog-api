@@ -1,0 +1,24 @@
+meta {
+  name: Deprovision a user
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/scim-v2/Users/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: string
+}
+
+headers {
+  Authorization: Bearer {{scimToken}}
+}
+
+docs {
+  Ends every session, then deprovisions. Answers 204 also when the user
+  does not exist (already gone).
+}

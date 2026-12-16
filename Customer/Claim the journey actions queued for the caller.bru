@@ -1,0 +1,52 @@
+meta {
+  name: Claim the journey actions queued for the caller
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/check-pending-actions
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "customer_id": "00000000-0000-0000-0000-000000000000",
+    "app_user_id": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/check-pending-actions/index.ts`. The SDK's
+  poll for the actions a journey queued for the CALLER (`present_paywall`,
+  `present_survey`, `custom_action`). Every action returned is claimed
+  (`pending` → `delivered`) in the same statement, so it is handed to
+  exactly one poll; at most 10 per poll, oldest first. A claim is a
+  10-minute lease: an action delivered and never reported is returned
+  again on a later poll. WHO: a secret key names the customer
+  (`customer_id` or `app_user_id`; one is required, 400
+  `MISSING_REQUIRED_FIELD` otherwise), a session is its own customer (a
+  selector may only name it), a device key its own anonymous customer
+  (created on its first poll, key bound), or the person a logged-in
+  (non-anonymous) `app_user_id` names (an anonymous label is ignored; an
+  unknown one leaves the device's own customer; a label held by a BillDog
+  Auth sign-in subject is 403 `PROOF_REQUIRED`, `session_required`); a
+  public key alone is 403 `PROOF_REQUIRED`. A selector naming another
+  customer is 403 `ACCESS_DENIED` (`target_mismatch`).
+
+  The body must be JSON (send `{}` with no selectors); an empty or
+  non-JSON body is 400 `INVALID_REQUEST`. The key is read from the
+  `X-BillDog-API-Key` header, then the body `api_key`.
+
+  The standard envelope: success is `{ success: true, data: { actions: [...] }, meta }`;
+  errors are `{ success: false, error: { code, message } }`.
+}

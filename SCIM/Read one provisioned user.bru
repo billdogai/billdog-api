@@ -1,0 +1,24 @@
+meta {
+  name: Read one provisioned user
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/scim-v2/Users/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: string
+}
+
+headers {
+  Authorization: Bearer {{scimToken}}
+}
+
+docs {
+  Source: `supabase/functions/scim-v2/index.ts`. A user this token's
+  connection provisioned, with its email.
+}

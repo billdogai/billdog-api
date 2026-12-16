@@ -1,0 +1,46 @@
+meta {
+  name: Begin a redirect sign-in (PKCE)
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/auth-oauth-start
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "provider": "google",
+    "client_challenge": "string",
+    "redirect_uri": "https://example.com",
+    "native_return_uri": "string",
+    "jwt_template": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/auth-oauth-start/index.ts`. **google, apple
+  and facebook.** Send exactly one of `redirect_uri` (browser) or
+  `native_return_uri` (native; 400 for both or neither). A browser
+  `redirect_uri` must be https on one of the project's verified domains
+  (localhost is allowed for sandbox keys only); an unvalidated redirect
+  is how an authorization code reaches somebody else's server. A native
+  `native_return_uri` must be `billdog://<application id>/oauth`; the
+  provider then returns to the BillDog bounce, which forwards to the app.
+  For Apple in a browser the provider also returns via the bounce, which
+  303s to `redirect_uri`. The provider-leg PKCE verifier never leaves the
+  server and `state` is single-use; the flow expires after 10 minutes.
+
+  `client_challenge` is REQUIRED (400 without it): the S256 challenge of
+  a verifier only the client that begins the flow holds (the browser
+  tab, or the app). The callback requires that verifier, so a callback
+  link produced by anyone else cannot sign this client in (login CSRF).
+  Limited to 5 per IP per 10 s.
+}

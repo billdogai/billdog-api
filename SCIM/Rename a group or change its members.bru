@@ -1,0 +1,26 @@
+meta {
+  name: Rename a group or change its members
+  type: http
+  seq: 11
+}
+
+patch {
+  url: {{baseUrl}}/scim-v2/Groups/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: string
+}
+
+headers {
+  Authorization: Bearer {{scimToken}}
+}
+
+docs {
+  Applies `displayName` / `externalId` changes and member `add`,
+  `remove` and `replace` operations. A `remove` of `members` with no
+  value empties the group. Roles the group granted are reconciled for
+  everyone who left it.
+}

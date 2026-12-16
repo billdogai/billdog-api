@@ -1,0 +1,49 @@
+meta {
+  name: Report the outcome of a queued journey action
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/complete-pending-action
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "action_id": "00000000-0000-0000-0000-000000000000",
+    "result": "string",
+    "metadata": {},
+    "customer_id": "00000000-0000-0000-0000-000000000000",
+    "app_user_id": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/complete-pending-action/index.ts`. Completes
+  the action and resumes the journey it belongs to. A session completes
+  only an action queued for ITS customer; a device key only one queued for
+  its own anonymous customer, or for the person a logged-in
+  (non-anonymous) `app_user_id` names (an anonymous label is ignored;
+  nothing is created, so an unknown device is 401 `PROOF_INVALID`); a
+  project secret key any action of a customer in its project and
+  environment (a selector, when sent, must name the action's customer).
+  An action that is not the target's, or that a client may not complete
+  (`goal_check`, `wait_for_event`), is 404: existence is never revealed. A
+  public key alone is 403 `PROOF_REQUIRED`. The completion is atomic: of
+  two concurrent completions exactly one wins. A `result` of `dismissed`,
+  `cancelled` or `skipped` (or an object whose `outcome` / `status` is
+  one) ends the journey instead of advancing it. The key is read from the
+  `X-BillDog-API-Key` header, then the body `api_key`.
+
+  The standard envelope: `data` is `{ action_id, status: 'completed' }`.
+}
