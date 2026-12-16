@@ -1,0 +1,64 @@
+meta {
+  name: Set attribution and campaign mapping details for a customer
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/set-customer-attribution
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "app_user_id": "string",
+    "attribution": {
+      "network": "string",
+      "campaign": "string",
+      "media_source": "string",
+      "mediaSource": "string",
+      "adGroup": "string",
+      "creative": "string"
+    }
+  }
+}
+
+docs {
+  Source: `supabase/functions/set-customer-attribution/index.ts`.
+
+  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  caller's PROOF, never from a body selector. A session acts on its own customer
+  (a person label naming another is 403 `ACCESS_DENIED`, `target_mismatch`); a
+  device key on its own anonymous customer (a fresh device's customer is
+  created, key bound), or on the person a logged-in (non-anonymous)
+  `app_user_id` names (an anonymous label is ignored; an unknown person label is
+  added to the device's customer, or gets a new customer when the device already
+  carries another person's label); the project secret key on the customer
+  `app_user_id` names (an unknown person label is created). A public key alone
+  is 403 `PROOF_REQUIRED` and nothing is written. An invalid proof, or a static
+  `identity_hash`, is 401 `PROOF_INVALID`.
+
+  `attribution` keys are the SDKs' camelCase names, each also accepted with a
+  leading `$`. `network`, `campaign` and `media_source` / `mediaSource` go to the
+  customer's `attribution_source`, `first_touch_campaign` and
+  `first_touch_medium` (strings, cut to 1,024 characters). The provider ids
+  (`_shared/attribution-providers.json`: `adjustId`, `appsflyerId`, `branchId`,
+  `firebaseAppInstanceId`, `mixpanelDistinctId`, `onesignalId`,
+  `airshipChannelId`, `cleverTapId`, `iterableId`, `tenjinId`, `kochavaId`,
+  `mparticleId`, `fbAnonymousId`, `segmentId`, `singularId`,
+  `moEngageAnonymousId`, `amplitudeUserId`, `posthogDistinctId`, `brazeId`,
+  `airbridgeId`), `adGroup`, `creative` and `pushToken` are merged into
+  `attribution_data`. Other keys are ignored; a body with none of these answers
+  200 "No attribution data to update". A null value clears its key, except
+  that a plain null `network`, `campaign` or `mediaSource` changes nothing:
+  send `$network`, `$campaign` or `$mediaSource` as null.
+}

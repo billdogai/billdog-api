@@ -1,0 +1,62 @@
+meta {
+  name: Import existing App Store and Google Play subscribers from your server
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{baseUrl}}/import-store-subscribers
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "subscribers": [
+      {
+        "app_user_id": "string",
+        "store": "app_store",
+        "original_transaction_id": "string",
+        "transaction_id": "string",
+        "purchase_token": "string",
+        "order_id": "string",
+        "product_id": "string"
+      }
+    ]
+  }
+}
+
+docs {
+  Source: `supabase/functions/import-store-subscribers/index.ts`. Moves
+  existing subscribers onto BillDog from any previous system: your server
+  names each subscriber's app user id and what the store can be asked
+  about. Each one is verified with Apple (App Store Server API) or Google
+  (Play Developer API) and recorded by the ledger: the store's expiry and
+  renewal state, the entitlements, and live updates afterwards (store
+  notifications and polling). Historic periods fire no webhooks, journeys
+  or virtual currency grants. A purchase that already belongs to another
+  customer is never moved. Posting the same subscriber again answers
+  `already_imported`, so a failed batch can be resent.
+
+  KEY: the PROJECT's secret key in the `X-BillDog-API-Key` header only (the
+  body is never read for it); a public key, or a secret key the project
+  does not own, is 403 `INSUFFICIENT_PERMISSIONS`. A test key imports into
+  sandbox, a live key into production. Customers are created from
+  `app_user_id` where new. The read-only demo project is 403
+  `ACCESS_DENIED`. The body is validated (strict) before the key.
+
+  Store lookups get about 100 seconds per request; subscribers not reached
+  in time come back `pending` and are finished automatically.
+  `pending` is also the answer when the store must be retried later (no
+  Play service account for an order id, the verification limit), when the
+  product is not in the catalogue (`PRODUCT_UNMAPPED`), and at first when
+  Apple does not know the id (`STORE_NOT_FOUND`). `pending` and `skipped`
+  rows carry a `reason`; a `skipped` one is for example `OWNED_BY_OTHER`.
+  Send a row skipped with `NOT_ATTEMPTED` or `IMPORT_FAILED: …` again. 503
+  `SERVICE_UNAVAILABLE` means retry the batch.
+}

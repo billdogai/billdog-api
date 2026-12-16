@@ -1,0 +1,41 @@
+meta {
+  name: Act as a user, for support
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/auth-impersonate
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{bearerToken}}
+}
+
+body:json {
+  {
+    "project_id": "00000000-0000-0000-0000-000000000000",
+    "user_id": "00000000-0000-0000-0000-000000000000",
+    "reason": "string",
+    "environment": "sandbox"
+  }
+}
+
+docs {
+  Source: `supabase/functions/auth-impersonate/index.ts`. Authenticated by
+  a dashboard session of the project's owner or an active owner/admin
+  member (403 `FORBIDDEN` otherwise). Issues a 15-minute session token
+  whose `act` claim names who is really driving — `sub` stays the person
+  being acted as, which is what makes impersonation useful for
+  reproducing a problem. There is no refresh token and no session row,
+  and the customer-authority layer treats an impersonation token as no
+  proof at all. The start is audit-logged before the token is minted.
+
+  `reason` is mandatory with a minimum length (after trimming), because
+  an audit trail of "reason: test" is one nobody can use six months
+  later. An unknown user in that project and environment is 404; a
+  project with no signing key is 400.
+}

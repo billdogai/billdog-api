@@ -1,0 +1,78 @@
+meta {
+  name: Record a store purchase (v1; maps onto the store-evidence ledger)
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/process-purchase
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "app_user_id": "string",
+    "platform": "ios",
+    "receipt": "string",
+    "product_identifier": "string",
+    "currency": "string",
+    "source": "INTERNAL",
+    "app_account_token": "string",
+    "presented_offering_id": "string",
+    "presented_placement_id": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/process-purchase/index.ts`. The v1 endpoint shipped
+  SDKs post one receipt to. The body becomes one evidence item for the same intake
+  `record-store-evidence` runs (channel `sdk_v1`): the same authority, possession,
+  store verification, ownership rules and single writer (`record_store_facts`).
+  Webhooks, integrations, journey goals and currency are delivered by the purchase
+  outbox, not inline.
+
+  WHO (`_shared/ledger/authorized_intake.ts`): a device key on its own anonymous
+  customer, or on the person a logged-in (non-anonymous) `app_user_id` names (an
+  anonymous label is ignored; an unknown person label is added to the device's
+  customer, or gets a new customer when the device already carries another
+  person's label; a label held by a BillDog Auth sign-in subject is 403
+  `PROOF_REQUIRED`, `session_required`). A fresh device's customer is created only
+  after the store verified the purchase. A session acts on its own customer (a
+  person label it does not own is 403 `ACCESS_DENIED`, `target_mismatch`); the
+  project secret key on the customer `app_user_id` names (created if needed). A
+  public key alone is 403 `PROOF_REQUIRED` before any store call; a key that is not
+  a project public or secret key is 403 `INSUFFICIENT_PERMISSIONS`.
+
+  Possession (iOS): a session or device caller must post the StoreKit 2 signed
+  transaction (`jwsRepresentation`) as `receipt`. A bare transaction id from such a
+  caller is 403 `PROOF_REQUIRED` (`details.reason: store_signed_transaction_required`);
+  a signed transaction that fails Apple's chain or names another app, or a JWS with
+  no `transactionId`, is 401 `PROOF_INVALID` (`details.proof: store_transaction`).
+  Only the secret key may name a purchase by transaction id alone.
+
+  Facts come only from the store: `country`, `ownership_type`, money fields, offer
+  fields, `renewal_info`, `external_updated_at`, `app_account_token`, `user_id`,
+  `receipt_original_json`, `receipt_signature` and `web_order_line_item_id` are
+  accepted and ignored. `product_identifier` is required for every platform except
+  `ios`. `amazon` / `roku` answer 501 `STORE_NOT_SUPPORTED`; `web` answers 400
+  `INVALID_FIELD_VALUE`.
+
+  A purchase not recorded for this customer (parked until the store app is proven,
+  awaiting the store, recorded unowned, and most Android refusals, a token Google
+  does not know included) answers 200 `{processing: true, entitlements_granted: [],
+  customer_info}`. Keep the receipt and post it again later, until the entitlement
+  appears.
+
+  Only the entitlement in `entitlements_granted` proves access; a 200 does not.
+  BillDog never acknowledges, consumes or finishes the store transaction: the app
+  does, and never acknowledges a Play purchase that is still `PENDING`.
+}

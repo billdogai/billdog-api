@@ -1,0 +1,54 @@
+meta {
+  name: Track conversion funnel metrics for marketing campaigns
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/record-campaign-event
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "campaignId": "00000000-0000-0000-0000-000000000000",
+    "eventType": "impression",
+    "customerId": "string",
+    "revenueUsd": 9.99,
+    "metadata": {}
+  }
+}
+
+docs {
+  Source: `supabase/functions/record-campaign-event/index.ts`. Increments the
+  campaign's daily counter (and goal counters); the counters are per
+  campaign, not per customer.
+  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  caller's PROOF, never from a body selector (`customerId`: a
+  `customers.id`, or the app's own user id, which may be a UUID). A session acts on its own
+  customer (naming another is 403 `ACCESS_DENIED`, `target_mismatch`); a
+  device key on its own anonymous customer (created on first sight), or on
+  the person a logged-in (non-anonymous) `customerId` label names (an
+  anonymous label is ignored);
+  the project secret key on any customer of its project (404 otherwise). A
+  public key alone that names a customer is 403 `PROOF_REQUIRED`; without
+  one the event counts for nobody. A client `revenueUsd` is honoured only
+  for the secret key, and only on a `conversion`. An invalid proof, or a
+  static `identity_hash`, is 401 `PROOF_INVALID`.
+
+  There is no idempotency key: every accepted call adds to the totals, so
+  a retry after a lost answer can count a conversion and its revenue twice.
+
+  A campaign of another project is 403 `ACCESS_DENIED`; an unknown one 404
+  `NOT_FOUND`. Rate limit: 1,000 requests per minute per key (429
+  `RATE_LIMITED`).
+}

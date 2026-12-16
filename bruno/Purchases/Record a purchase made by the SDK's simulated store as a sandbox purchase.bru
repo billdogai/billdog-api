@@ -1,0 +1,54 @@
+meta {
+  name: Record a purchase made by the SDK's simulated store as a sandbox purchase
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/record-simulated-purchase
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "product_id": "string",
+    "store": "app_store",
+    "app_user_id": "string",
+    "simulation_id": "00000000-0000-0000-0000-000000000000",
+    "country": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/record-simulated-purchase/index.ts`. Posted by
+  the native SDKs when the app runs with the opt-in simulated store
+  (`BillDogConfig.simulatedPurchases`), which charges nothing and asks no
+  store. The purchase is recorded through the ledger's writer as a sandbox
+  purchase (`verified_by = simulated`, ids in a `sim:` namespace), so the
+  customer's subscription and entitlements match what the app was told. It
+  never grants virtual currency and is left out of experiment conversion.
+
+  KEY: a project TEST key (public or secret) in the `X-BillDog-API-Key` header
+  only; a live key is 403 `FORBIDDEN` (`details.reason: SANDBOX_ONLY`), another
+  kind of key 403 `INSUFFICIENT_PERMISSIONS`. WHO: the proven customer, as
+  `/record-store-evidence` (session, device key, or the secret key naming
+  `app_user_id`); a public key alone is 403 `PROOF_REQUIRED`. The body is
+  validated before the key.
+
+  `product_id` is matched as the store SKU on `store` first, then the
+  product's identifier, then its id (404 `PRODUCT_NOT_FOUND` otherwise). A
+  subscription runs for the product's duration (weekly 7 days, monthly 30,
+  2-month 60, 3-month 90, 6-month 180, yearly 365) and then lapses: it is
+  marked as auto-renewing, but nothing renews it. A consumable is completed.
+  Resending the same `simulation_id` lands on the same purchase; without one,
+  every call books another.
+}

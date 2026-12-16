@@ -1,0 +1,39 @@
+meta {
+  name: Provision or rotate signing keys
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/auth-provision-keys
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{bearerToken}}
+}
+
+body:json {
+  {
+    "project_id": "00000000-0000-0000-0000-000000000000",
+    "action": "provision",
+    "environment": "sandbox"
+  }
+}
+
+docs {
+  Source: `supabase/functions/auth-provision-keys/index.ts`. Authenticated
+  by a dashboard session of the project's OWNER (403 for any other role),
+  or by the platform service-role key. Both actions act on the ONE
+  `environment` named, which is required: a default would silently mint a
+  production key for someone rotating sandbox, and the failure would
+  surface far away as sandbox tokens no verifier accepts.
+
+  `provision` mints a key for that environment only if it has none
+  (`minted: false` and the existing `kid` otherwise). `rotate` mints a new
+  key and retires the old ones. Rotation never invalidates a live token:
+  a retired key keeps verifying for the project's maximum session
+  lifetime (`verifying_until_seconds`).
+}

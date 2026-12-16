@@ -1,0 +1,57 @@
+meta {
+  name: Track exposure or conversion for experiment
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/experiment-event
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "experiment_id": "00000000-0000-0000-0000-000000000000",
+    "variant_id": "00000000-0000-0000-0000-000000000000",
+    "user_id": "string",
+    "event_type": "impression",
+    "value": 9.99,
+    "metadata": {}
+  }
+}
+
+docs {
+  Source: `supabase/functions/experiment-event/index.ts`.
+  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  caller's PROOF, never from the body `user_id` (a
+  `customers.id`, or the app's own user id, which may be a UUID). A session acts on its own
+  customer (naming another is 403 `ACCESS_DENIED`, `target_mismatch`); a
+  device key on its own anonymous customer, or on the person a logged-in
+  (non-anonymous) `user_id` names (an anonymous label is ignored); nothing
+  is created, so an unknown device is 401 `PROOF_INVALID`. The project
+  secret key acts on the customer `user_id` names. A public key alone is
+  403 `PROOF_REQUIRED`. An invalid proof, or a static `identity_hash`, is
+  401 `PROOF_INVALID`. A missing or refused key is 401
+  `INVALID_API_KEY`; a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry). An
+  experiment of another project is 404 `NOT_FOUND`.
+
+  An event counts only for the target's OWN stored arm; otherwise 200
+  `{ recorded: false, counted: false, reason }` and nothing is written.
+  Only `targeting` and `mvt` experiments are client-countable: for every
+  other type (including `notification`, and NULL = paywall) any proof but
+  the project secret key gets `reason` `server_only`, and a conversion
+  counts only when the customer was exposed. A conversion counts once per
+  customer. A client `value` is revenue only for the secret key. A counted
+  event is billed as one analytics event (spend limit 402
+  `BILLING_LIMIT_REACHED`; an exhausted free-plan allowance answers the
+  200 `quota_limited` body).
+}

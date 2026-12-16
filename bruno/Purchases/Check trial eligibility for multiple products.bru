@@ -1,0 +1,45 @@
+meta {
+  name: Check trial eligibility for multiple products
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/check-trial-eligibility-batch
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "product_ids": [
+      "string"
+    ],
+    "app_user_id": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/check-trial-eligibility-batch/index.ts`. The
+  same rules as `check-trial-eligibility`, for up to 1,000 products.
+
+  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  caller's PROOF, never from a body selector. A session acts on its own customer
+  (a person label naming another is 403 `ACCESS_DENIED`, `target_mismatch`); a
+  device key on its own anonymous customer (created on first launch), or on the
+  existing person a logged-in (non-anonymous) `app_user_id` names (an anonymous
+  label is ignored; an unknown person label falls back to the device's own
+  customer); the project secret key on the customer `app_user_id` names (an
+  unknown id is a new user: eligible). A public key with `app_user_id` is 403
+  `PROOF_REQUIRED` and no purchase history is read; a public key (or a secret
+  key) naming nobody gets the catalogue's generic answer. An invalid proof, or a
+  static `identity_hash`, is 401 `PROOF_INVALID`.
+}

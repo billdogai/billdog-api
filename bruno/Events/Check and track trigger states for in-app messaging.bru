@@ -1,0 +1,57 @@
+meta {
+  name: Check and track trigger states for in-app messaging
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/trigger-inapp-message
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "action": "check",
+    "user_profile_id": "string",
+    "trigger_id": "string",
+    "event_name": "string",
+    "event_properties": {},
+    "screen_name": "string",
+    "session_id": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/trigger-inapp-message/index.ts`. A key
+  (header or body `api_key`) is required, except for an internal
+  service-role caller, which may only `queue` and must send `project_id`.
+  AUTHORITY (`_shared/customer-authority.ts`): every keyed call needs a
+  proof (a public key alone is 403 `PROOF_REQUIRED`, for `check`, `track`
+  and `queue`). For `check` and `track` the viewer comes from the PROOF,
+  never from the body `user_profile_id`: a session acts on its own
+  customer (a label naming another is 403 `ACCESS_DENIED`,
+  `target_mismatch`); a device key on its own anonymous customer (created
+  on first sight), or on the person a logged-in (non-anonymous)
+  `user_profile_id` names (an anonymous label is ignored); the project
+  secret key on the customer `user_profile_id` names. `queue` needs the
+  PROJECT's secret key (403 `PROOF_REQUIRED` `secret_key_required`
+  otherwise) and reaches a customer of the key's environment only (404
+  `CUSTOMER_NOT_FOUND`). An invalid proof, or a static `identity_hash`, is 401
+  `PROOF_INVALID`.
+
+  A queued message has no expiry or display limit: later checks return it
+  again, and each impression is counted. Every `check` also considers
+  messages queued for the customer and messages set to show on app open,
+  whatever `trigger_id` it sends; the highest priority is returned. Each
+  `track` `impression` counts as one display (a retry counts again);
+  `dismiss` is accepted but not stored.
+}

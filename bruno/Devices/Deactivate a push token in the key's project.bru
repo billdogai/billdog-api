@@ -1,0 +1,40 @@
+meta {
+  name: Deactivate a push token in the key's project
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/unregister-device-token
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "token": "string",
+    "platform": "ios"
+  }
+}
+
+docs {
+  Source: `supabase/functions/unregister-device-token/index.ts`. Sets every
+  ACTIVE `device_tokens` row in the key's project whose `token` equals the body
+  `token` (narrowed to one `platform` when given) to `is_active: false`. Rows
+  are never deleted. The SDKs call this on push opt-out.
+
+  AUTHORITY: the project only. Unlike `/register-device-token`, no customer
+  proof is read: any valid key for the project (a public key is enough) can
+  deactivate any active token in that project by its value; session and
+  device headers are ignored. Idempotent: an unknown, already-inactive or
+  other-platform token is a 200 with `deactivated: 0`.
+
+  The key may also be sent as the body field `api_key` (the camelCase `apiKey`
+  is stripped by validation and not read). Any method other than OPTIONS is
+  handled the same way (no 405).
+}

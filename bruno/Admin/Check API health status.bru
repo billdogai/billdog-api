@@ -1,0 +1,18 @@
+meta {
+  name: Check API health status
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/health-check
+  body: none
+  auth: none
+}
+
+docs {
+  Source: `supabase/functions/health-check/index.ts`. Public; no key. Checks
+  the database and storage. `data.status` is `healthy`, `degraded`
+  (storage unreachable: still 200) or `unhealthy` (database unreachable:
+  503, with the same body). The function answers any method.
+}

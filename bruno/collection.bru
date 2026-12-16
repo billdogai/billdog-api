@@ -1,0 +1,18 @@
+headers {
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+docs {
+  # BillDog API Collection
+
+  Official Bruno collection for the BillDog REST API (`https://api.billdog.io/v1`).
+
+  ## Authentication
+  Select either the **Production** or **Sandbox** environment and fill in your key:
+  - `apiKey`: Project public key (`bd_public_live_...` or `bd_public_test_...`)
+  - `secretKey`: Project secret key (`bd_secret_live_...` or `bd_secret_test_...`) for server/admin endpoints
+  - `sessionToken`: BillDog Auth session JWT (`X-BillDog-Session`)
+  - `deviceId` / `deviceKey`: Anonymous device proof headers
+  - `analyticsKey`: MCP / Analytics key (`bd_mcp_...`) for `/public-analytics-api`
+  - `scimToken`: SCIM bearer token for `/scim-v2`
+}

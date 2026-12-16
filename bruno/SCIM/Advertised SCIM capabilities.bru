@@ -1,0 +1,15 @@
+meta {
+  name: Advertised SCIM capabilities
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/scim-v2/ServiceProviderConfig
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{scimToken}}
+}

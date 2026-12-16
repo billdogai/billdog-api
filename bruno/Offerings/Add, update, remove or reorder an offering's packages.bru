@@ -1,0 +1,62 @@
+meta {
+  name: Add, update, remove or reorder an offering's packages
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/manage-offering-packages
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "offering_id": "00000000-0000-0000-0000-000000000000",
+    "action": "add",
+    "package_id": "00000000-0000-0000-0000-000000000000",
+    "product_id": "00000000-0000-0000-0000-000000000000",
+    "package_identifier": "string",
+    "position": 9.99,
+    "metadata": {},
+    "app_store_promo_offer_id": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/manage-offering-packages/index.ts`. A project
+  secret key (write permission); a public key, or an organization /
+  end-user secret key, is 403 `INSUFFICIENT_PERMISSIONS`, and the
+  read-only demo project is 403 `ACCESS_DENIED`. The key is read from the
+  `X-BillDog-API-Key` header or the body `api_key`. The offering must
+  belong to the key's project, or the request is 404 `OFFERING_NOT_FOUND`.
+
+  - `add`: needs `product_id` and `package_identifier` (else 400
+    `MISSING_REQUIRED_FIELD`); the product must be the project's (404
+    `PRODUCT_NOT_FOUND`). `position` defaults to one past the highest.
+    The package gets its `package_type` from the product.
+    Returns `{action: 'added', package}`.
+  - `update`: needs `package_id`; writes only the sent `position`,
+    `metadata`, `package_identifier`, `app_store_promo_offer_id`,
+    `play_offer_id` (none sent → 400 `INVALID_REQUEST`). Returns
+    `{action: 'updated', package}`.
+  - `remove`: needs `package_id`; deletes it. Returns `{action: 'removed',
+    package_id}`.
+  - `reorder`: needs `packages_order`; sets each listed package's
+    `position`. Returns `{action: 'reordered', packages_count}`.
+
+  Every `package_id` (`update`, `remove`, each of `packages_order`) is
+  checked against this offering before anything is written: one that is
+  unknown or another offering's is 404 `NOT_FOUND` with
+  `details.missing_packages`, and nothing changes. A `package_identifier`
+  the offering already has (`add`, or an `update` rename) is refused with
+  500 `DATABASE_ERROR`; a retry gets the same answer.
+
+  For the store offer overrides, `null` or a blank string clears the
+  override and an absent field leaves it unchanged.
+}

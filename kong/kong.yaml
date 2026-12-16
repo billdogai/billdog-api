@@ -1,0 +1,1156 @@
+_format_version: '3.0'
+_info:
+  select_tags:
+  - billdog
+services:
+- name: billdog-api
+  url: https://api.billdog.io/v1
+  tags:
+  - billdog
+  - public-edge
+  routes:
+  - name: billdog-auth-config
+    methods:
+    - POST
+    paths:
+    - /auth-config
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-sign-up
+    methods:
+    - POST
+    paths:
+    - /auth-sign-up
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-prepare
+    methods:
+    - POST
+    paths:
+    - /auth-prepare
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-attempt
+    methods:
+    - POST
+    paths:
+    - /auth-attempt
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-token
+    methods:
+    - POST
+    paths:
+    - /auth-token
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-revoke
+    methods:
+    - POST
+    paths:
+    - /auth-revoke
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-sessions
+    methods:
+    - POST
+    paths:
+    - /auth-sessions
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-introspect
+    methods:
+    - POST
+    paths:
+    - /auth-introspect
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-jwks
+    methods:
+    - GET
+    paths:
+    - /auth-jwks
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-set-password
+    methods:
+    - POST
+    paths:
+    - /auth-set-password
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-account
+    methods:
+    - POST
+    paths:
+    - /auth-account
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-user-factors
+    methods:
+    - POST
+    paths:
+    - /auth-user-factors
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-passkey
+    methods:
+    - POST
+    paths:
+    - /auth-passkey
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-org
+    methods:
+    - POST
+    paths:
+    - /auth-org
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-oauth-verify
+    methods:
+    - POST
+    paths:
+    - /auth-oauth-verify
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-oauth-start
+    methods:
+    - POST
+    paths:
+    - /auth-oauth-start
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-oauth-callback
+    methods:
+    - POST
+    paths:
+    - /auth-oauth-callback
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-sso-start
+    methods:
+    - POST
+    paths:
+    - /auth-sso-start
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-sso-callback
+    methods:
+    - POST
+    paths:
+    - /auth-sso-callback
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-sso-acs-connection-id
+    methods:
+    - POST
+    paths:
+    - ~^/auth-sso-acs/[^/]+$
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-auth-sso-acs-connection-id-metadata
+    methods:
+    - GET
+    paths:
+    - ~^/auth-sso-acs/[^/]+/metadata$
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-manage-auth-settings
+    methods:
+    - POST
+    paths:
+    - /manage-auth-settings
+    strip_path: false
+    tags:
+    - billdog
+    - auth-admin
+  - name: billdog-manage-jwt-templates
+    methods:
+    - POST
+    paths:
+    - /manage-jwt-templates
+    strip_path: false
+    tags:
+    - billdog
+    - auth-admin
+  - name: billdog-auth-provision-keys
+    methods:
+    - POST
+    paths:
+    - /auth-provision-keys
+    strip_path: false
+    tags:
+    - billdog
+    - auth-admin
+  - name: billdog-auth-import
+    methods:
+    - POST
+    paths:
+    - /auth-import
+    strip_path: false
+    tags:
+    - billdog
+    - auth-admin
+  - name: billdog-auth-impersonate
+    methods:
+    - POST
+    paths:
+    - /auth-impersonate
+    strip_path: false
+    tags:
+    - billdog
+    - auth-admin
+  - name: billdog-scim-v2-users
+    methods:
+    - GET
+    - POST
+    paths:
+    - /scim-v2/Users
+    strip_path: false
+    tags:
+    - billdog
+    - scim
+  - name: billdog-scim-v2-users-id
+    methods:
+    - GET
+    - PUT
+    - PATCH
+    - DELETE
+    paths:
+    - ~^/scim-v2/Users/[^/]+$
+    strip_path: false
+    tags:
+    - billdog
+    - scim
+  - name: billdog-scim-v2-groups
+    methods:
+    - GET
+    - POST
+    paths:
+    - /scim-v2/Groups
+    strip_path: false
+    tags:
+    - billdog
+    - scim
+  - name: billdog-scim-v2-groups-id
+    methods:
+    - GET
+    - PUT
+    - PATCH
+    - DELETE
+    paths:
+    - ~^/scim-v2/Groups/[^/]+$
+    strip_path: false
+    tags:
+    - billdog
+    - scim
+  - name: billdog-scim-v2-resourcetypes
+    methods:
+    - GET
+    paths:
+    - /scim-v2/ResourceTypes
+    strip_path: false
+    tags:
+    - billdog
+    - scim
+  - name: billdog-scim-v2-schemas
+    methods:
+    - GET
+    paths:
+    - /scim-v2/Schemas
+    strip_path: false
+    tags:
+    - billdog
+    - scim
+  - name: billdog-scim-v2-serviceproviderconfig
+    methods:
+    - GET
+    paths:
+    - /scim-v2/ServiceProviderConfig
+    strip_path: false
+    tags:
+    - billdog
+    - scim
+  - name: billdog-sdk-config
+    methods:
+    - POST
+    paths:
+    - /sdk-config
+    strip_path: false
+    tags:
+    - billdog
+    - admin
+  - name: billdog-sdk-renderer-version
+    methods:
+    - POST
+    paths:
+    - /sdk-renderer-version
+    strip_path: false
+    tags:
+    - billdog
+    - admin
+  - name: billdog-ingest-events
+    methods:
+    - POST
+    paths:
+    - /ingest-events
+    strip_path: false
+    tags:
+    - billdog
+    - events
+  - name: billdog-list-walls
+    methods:
+    - POST
+    paths:
+    - /list-walls
+    strip_path: false
+    tags:
+    - billdog
+    - paywalls
+  - name: billdog-fetch-wall
+    methods:
+    - POST
+    paths:
+    - /fetch-wall
+    strip_path: false
+    tags:
+    - billdog
+    - paywalls
+  - name: billdog-feedback
+    methods:
+    - POST
+    paths:
+    - /feedback
+    strip_path: false
+    tags:
+    - billdog
+    - feedback
+  - name: billdog-errors
+    methods:
+    - POST
+    paths:
+    - /errors
+    strip_path: false
+    tags:
+    - billdog
+    - events
+  - name: billdog-upload-sourcemap
+    methods:
+    - POST
+    paths:
+    - /upload-sourcemap
+    strip_path: false
+    tags:
+    - billdog
+    - events
+  - name: billdog-groups
+    methods:
+    - POST
+    paths:
+    - /groups
+    strip_path: false
+    tags:
+    - billdog
+    - events
+  - name: billdog-llm-trace
+    methods:
+    - POST
+    paths:
+    - /llm/trace
+    strip_path: false
+    tags:
+    - billdog
+    - events
+  - name: billdog-llm-prompts-name
+    methods:
+    - GET
+    paths:
+    - ~^/llm/prompts/[^/]+$
+    strip_path: false
+    tags:
+    - billdog
+    - events
+  - name: billdog-update-subscription-notification
+    methods:
+    - POST
+    paths:
+    - /update-subscription-notification
+    strip_path: false
+    tags:
+    - billdog
+    - notifications
+  - name: billdog-create-stripe-portal-session
+    methods:
+    - POST
+    paths:
+    - /create-stripe-portal-session
+    strip_path: false
+    tags:
+    - billdog
+    - billing
+  - name: billdog-public-analytics-api
+    methods:
+    - POST
+    paths:
+    - /public-analytics-api
+    strip_path: false
+    tags:
+    - billdog
+    - analytics
+  - name: billdog-promote-entitlement
+    methods:
+    - POST
+    paths:
+    - /promote-entitlement
+    strip_path: false
+    tags:
+    - billdog
+    - customer
+  - name: billdog-compute-entitlements
+    methods:
+    - POST
+    paths:
+    - /compute-entitlements
+    strip_path: false
+    tags:
+    - billdog
+    - customer
+  - name: billdog-experiment-config
+    methods:
+    - POST
+    paths:
+    - /experiment-config
+    strip_path: false
+    tags:
+    - billdog
+    - experiments
+  - name: billdog-experiment-event
+    methods:
+    - POST
+    paths:
+    - /experiment-event
+    strip_path: false
+    tags:
+    - billdog
+    - experiments
+  - name: billdog-feature-flag-definitions
+    methods:
+    - POST
+    paths:
+    - /feature-flag-definitions
+    strip_path: false
+    tags:
+    - billdog
+    - feature-flags
+  - name: billdog-record-campaign-event
+    methods:
+    - POST
+    paths:
+    - /record-campaign-event
+    strip_path: false
+    tags:
+    - billdog
+    - events
+  - name: billdog-redeem-purchase
+    methods:
+    - POST
+    paths:
+    - /redeem-purchase
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-web-checkout-status
+    methods:
+    - POST
+    paths:
+    - /web-checkout-status
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-generate-offer-signature
+    methods:
+    - POST
+    paths:
+    - /generate-offer-signature
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-sdk-create-test-purchase
+    methods:
+    - POST
+    paths:
+    - /sdk-create-test-purchase
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-sdk-advance-time
+    methods:
+    - POST
+    paths:
+    - /sdk-advance-time
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-sdk-reset-time
+    methods:
+    - POST
+    paths:
+    - /sdk-reset-time
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-sdk-get-test-user
+    methods:
+    - POST
+    paths:
+    - /sdk-get-test-user
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-sdk-clear-purchases
+    methods:
+    - POST
+    paths:
+    - /sdk-clear-purchases
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-record-simulated-purchase
+    methods:
+    - POST
+    paths:
+    - /record-simulated-purchase
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-set-customer-attributes
+    methods:
+    - POST
+    paths:
+    - /set-customer-attributes
+    strip_path: false
+    tags:
+    - billdog
+    - customer
+  - name: billdog-get-subscriptions
+    methods:
+    - POST
+    paths:
+    - /get-subscriptions
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-validate-api-key
+    methods:
+    - POST
+    paths:
+    - /validate-api-key
+    strip_path: false
+    tags:
+    - billdog
+    - admin
+  - name: billdog-list-offerings
+    methods:
+    - POST
+    paths:
+    - /list-offerings
+    strip_path: false
+    tags:
+    - billdog
+    - offerings
+  - name: billdog-create-offering
+    methods:
+    - POST
+    paths:
+    - /create-offering
+    strip_path: false
+    tags:
+    - billdog
+    - offerings
+  - name: billdog-update-offering
+    methods:
+    - POST
+    paths:
+    - /update-offering
+    strip_path: false
+    tags:
+    - billdog
+    - offerings
+  - name: billdog-delete-offering
+    methods:
+    - POST
+    paths:
+    - /delete-offering
+    strip_path: false
+    tags:
+    - billdog
+    - offerings
+  - name: billdog-list-offering-packages
+    methods:
+    - POST
+    paths:
+    - /list-offering-packages
+    strip_path: false
+    tags:
+    - billdog
+    - offerings
+  - name: billdog-manage-offering-packages
+    methods:
+    - POST
+    paths:
+    - /manage-offering-packages
+    strip_path: false
+    tags:
+    - billdog
+    - offerings
+  - name: billdog-fetch-paywall
+    methods:
+    - POST
+    paths:
+    - /fetch-paywall
+    strip_path: false
+    tags:
+    - billdog
+    - paywalls
+  - name: billdog-fetch-paywall-draft
+    methods:
+    - POST
+    paths:
+    - /fetch-paywall-draft
+    strip_path: false
+    tags:
+    - billdog
+    - paywalls
+  - name: billdog-list-paywalls
+    methods:
+    - POST
+    paths:
+    - /list-paywalls
+    strip_path: false
+    tags:
+    - billdog
+    - paywalls
+  - name: billdog-get-preview-paywall
+    methods:
+    - GET
+    - POST
+    paths:
+    - /get-preview-paywall
+    strip_path: false
+    tags:
+    - billdog
+    - paywalls
+  - name: billdog-check-wall-version
+    methods:
+    - POST
+    paths:
+    - /check-wall-version
+    strip_path: false
+    tags:
+    - billdog
+    - paywalls
+  - name: billdog-check-offering-version
+    methods:
+    - POST
+    paths:
+    - /check-offering-version
+    strip_path: false
+    tags:
+    - billdog
+    - offerings
+  - name: billdog-list-placements
+    methods:
+    - POST
+    paths:
+    - /list-placements
+    strip_path: false
+    tags:
+    - billdog
+    - offerings
+  - name: billdog-manage-placement
+    methods:
+    - POST
+    paths:
+    - /manage-placement
+    strip_path: false
+    tags:
+    - billdog
+    - offerings
+  - name: billdog-get-customer-info
+    methods:
+    - POST
+    paths:
+    - /get-customer-info
+    strip_path: false
+    tags:
+    - billdog
+    - customer
+  - name: billdog-check-entitlement
+    methods:
+    - POST
+    paths:
+    - /check-entitlement
+    strip_path: false
+    tags:
+    - billdog
+    - customer
+  - name: billdog-process-purchase
+    methods:
+    - POST
+    paths:
+    - /process-purchase
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-record-store-evidence
+    methods:
+    - POST
+    paths:
+    - /record-store-evidence
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-restore-purchases
+    methods:
+    - POST
+    paths:
+    - /restore-purchases
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-health-check
+    methods:
+    - GET
+    paths:
+    - /health-check
+    strip_path: false
+    tags:
+    - billdog
+    - admin
+  - name: billdog-check-trial-eligibility
+    methods:
+    - POST
+    paths:
+    - /check-trial-eligibility
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-check-trial-eligibility-batch
+    methods:
+    - POST
+    paths:
+    - /check-trial-eligibility-batch
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-check-upgrade-eligibility
+    methods:
+    - POST
+    paths:
+    - /check-upgrade-eligibility
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-create-web-checkout
+    methods:
+    - POST
+    paths:
+    - /create-web-checkout
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-external-purchase-tokens
+    methods:
+    - POST
+    paths:
+    - /external-purchase-tokens
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-get-customer-subscriptions
+    methods:
+    - POST
+    paths:
+    - /get-customer-subscriptions
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-register-device-token
+    methods:
+    - POST
+    paths:
+    - /register-device-token
+    strip_path: false
+    tags:
+    - billdog
+    - devices
+  - name: billdog-unregister-device-token
+    methods:
+    - POST
+    paths:
+    - /unregister-device-token
+    strip_path: false
+    tags:
+    - billdog
+    - devices
+  - name: billdog-check-pending-actions
+    methods:
+    - POST
+    paths:
+    - /check-pending-actions
+    strip_path: false
+    tags:
+    - billdog
+    - customer
+  - name: billdog-complete-pending-action
+    methods:
+    - POST
+    paths:
+    - /complete-pending-action
+    strip_path: false
+    tags:
+    - billdog
+    - customer
+  - name: billdog-revoke-device-key
+    methods:
+    - POST
+    paths:
+    - /revoke-device-key
+    strip_path: false
+    tags:
+    - billdog
+    - devices
+  - name: billdog-set-customer-attribution
+    methods:
+    - POST
+    paths:
+    - /set-customer-attribution
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-set-device-identifiers
+    methods:
+    - POST
+    paths:
+    - /set-device-identifiers
+    strip_path: false
+    tags:
+    - billdog
+    - devices
+  - name: billdog-upgrade-subscription
+    methods:
+    - POST
+    paths:
+    - /upgrade-subscription
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-user-properties
+    methods:
+    - POST
+    paths:
+    - /user-properties
+    strip_path: false
+    tags:
+    - billdog
+    - customers
+  - name: billdog-discover-segments
+    methods:
+    - POST
+    paths:
+    - /discover-segments
+    strip_path: false
+    tags:
+    - billdog
+    - customer
+  - name: billdog-virtual-currency
+    methods:
+    - POST
+    paths:
+    - /virtual-currency
+    strip_path: false
+    tags:
+    - billdog
+    - customer
+  - name: billdog-virtual-currency-currencies
+    methods:
+    - GET
+    paths:
+    - /virtual-currency/currencies
+    strip_path: false
+    tags:
+    - billdog
+    - customer
+  - name: billdog-virtual-currency-currencies-id
+    methods:
+    - GET
+    paths:
+    - ~^/virtual-currency/currencies/[^/]+$
+    strip_path: false
+    tags:
+    - billdog
+    - customer
+  - name: billdog-virtual-currency-balances
+    methods:
+    - GET
+    - POST
+    paths:
+    - /virtual-currency/balances
+    strip_path: false
+    tags:
+    - billdog
+    - customer
+  - name: billdog-virtual-currency-transactions
+    methods:
+    - POST
+    paths:
+    - /virtual-currency/transactions
+    strip_path: false
+    tags:
+    - billdog
+    - customer
+  - name: billdog-virtual-currency-transactions-history
+    methods:
+    - GET
+    - POST
+    paths:
+    - /virtual-currency/transactions/history
+    strip_path: false
+    tags:
+    - billdog
+    - customer
+  - name: billdog-virtual-currency-adjustments
+    methods:
+    - POST
+    paths:
+    - /virtual-currency/adjustments
+    strip_path: false
+    tags:
+    - billdog
+    - customer
+  - name: billdog-redeem-with-currency
+    methods:
+    - POST
+    paths:
+    - /redeem-with-currency
+    strip_path: false
+    tags:
+    - billdog
+    - customer
+  - name: billdog-bdsurvey-fetch
+    methods:
+    - POST
+    paths:
+    - /bdsurvey-fetch
+    strip_path: false
+    tags:
+    - billdog
+    - surveys
+  - name: billdog-bdsurvey-submit
+    methods:
+    - POST
+    paths:
+    - /bdsurvey-submit
+    strip_path: false
+    tags:
+    - billdog
+    - surveys
+  - name: billdog-bdsurvey-list
+    methods:
+    - POST
+    paths:
+    - /bdsurvey-list
+    strip_path: false
+    tags:
+    - billdog
+    - surveys
+  - name: billdog-bdsurvey-manifest
+    methods:
+    - POST
+    paths:
+    - /bdsurvey-manifest
+    strip_path: false
+    tags:
+    - billdog
+    - surveys
+  - name: billdog-get-wall-for-placement
+    methods:
+    - POST
+    paths:
+    - /get-wall-for-placement
+    strip_path: false
+    tags:
+    - billdog
+    - placements
+  - name: billdog-auth-account-delete
+    methods:
+    - POST
+    paths:
+    - /auth-account-delete
+    strip_path: false
+    tags:
+    - billdog
+    - auth
+  - name: billdog-check-user-access
+    methods:
+    - POST
+    paths:
+    - /check-user-access
+    strip_path: false
+    tags:
+    - billdog
+    - customers
+  - name: billdog-sync-subscriber
+    methods:
+    - POST
+    paths:
+    - /sync-subscriber
+    strip_path: false
+    tags:
+    - billdog
+    - customer
+  - name: billdog-restrict-user-access
+    methods:
+    - POST
+    paths:
+    - /restrict-user-access
+    strip_path: false
+    tags:
+    - billdog
+    - customer
+  - name: billdog-execute-paywall-action
+    methods:
+    - POST
+    paths:
+    - /execute-paywall-action
+    strip_path: false
+    tags:
+    - billdog
+    - paywalls
+  - name: billdog-feature-flags-evaluate
+    methods:
+    - POST
+    paths:
+    - /feature-flags/evaluate
+    strip_path: false
+    tags:
+    - billdog
+    - customers
+  - name: billdog-record-external-event
+    methods:
+    - POST
+    paths:
+    - /record-external-event
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-record-external-purchase
+    methods:
+    - POST
+    paths:
+    - /record-external-purchase
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-import-store-subscribers
+    methods:
+    - POST
+    paths:
+    - /import-store-subscribers
+    strip_path: false
+    tags:
+    - billdog
+    - purchases
+  - name: billdog-record-session-replay
+    methods:
+    - POST
+    paths:
+    - /record-session-replay
+    strip_path: false
+    tags:
+    - billdog
+    - events
+  - name: billdog-track-paywall-action
+    methods:
+    - POST
+    paths:
+    - /track-paywall-action
+    strip_path: false
+    tags:
+    - billdog
+    - events
+  - name: billdog-trigger-inapp-message
+    methods:
+    - POST
+    paths:
+    - /trigger-inapp-message
+    strip_path: false
+    tags:
+    - billdog
+    - events

@@ -1,0 +1,95 @@
+meta {
+  name: Post store purchase evidence (v2 purchase intake, up to 25 items)
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/record-store-evidence
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "schema_version": 1,
+    "app_user_id": "string",
+    "sdk": {
+      "platform": "ios",
+      "version": "string"
+    },
+    "items": [
+      {
+        "client_entry_id": "00000000-0000-0000-0000-000000000000",
+        "evidence": {
+          "store": {},
+          "transaction_id": {},
+          "original_transaction_id": {},
+          "product_id": {},
+          "signed_transaction": {},
+          "app_transaction": {},
+          "quantity": {}
+        },
+        "intent": "purchase",
+        "source": "INTERNAL",
+        "trigger": "purchase",
+        "finalization_owner": "billdog",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "previous_app_user_id": "string",
+        "attribution": {
+          "presented_offering_id": "string",
+          "presented_paywall_id": "string",
+          "presented_placement_id": "string",
+          "experiment_id": "string",
+          "variant_id": "string"
+        }
+      }
+    ]
+  }
+}
+
+docs {
+  Source: `supabase/functions/record-store-evidence/index.ts`, schema
+  `supabase/functions/_shared/ledger/wire.ts`. The purchase intake the native
+  SDKs post to; `/process-purchase` (v1) maps one receipt onto the same
+  intake. The body carries store EVIDENCE (an App Store signed transaction
+  or transaction id, a Play purchase token), never facts: each item is
+  verified with Apple or Google and recorded by the ledger's single writer.
+  The schema is strict (unknown fields are 400). Posting the same
+  evidence again is safe, so a whole batch may be resent.
+
+  Only the entitlement in `customer_info.entitlements` proves access; no
+  `disposition` does, and neither does `finalize`. The app finishes,
+  acknowledges or consumes the store transaction; BillDog never does.
+
+  KEY: a project public or secret key in the `X-BillDog-API-Key` header only
+  (the body is never read for it); another kind of key is 403
+  `INSUFFICIENT_PERMISSIONS`. WHO, as `/process-purchase`: a device key acts on
+  its own anonymous customer (created only after a store verdict) or on the
+  person a logged-in `app_user_id` names; a session on its own customer; the
+  secret key on the customer `app_user_id` names (created if needed). A
+  public key alone is 403 `PROOF_REQUIRED` before any store call; a failed
+  proof is 401 `PROOF_INVALID`; a session naming someone else is 403
+  `ACCESS_DENIED` (`target_mismatch`).
+
+  Every item gets its own answer; refusals are dispositions, not HTTP
+  errors. Possession: a session or device caller must post Apple's
+  `signed_transaction`, or a bare `transaction_id` with the device's
+  `app_transaction` from the same Apple account; otherwise the item is
+  `rejected` with `SIGNED_TRANSACTION_REQUIRED` or `APP_TRANSACTION_MISMATCH`.
+  Only the secret key may name an App Store purchase by bare id.
+
+  Limits: 120 requests per minute per client network, and 600 store-verified
+  items per minute per project and environment (429 `RATE_LIMITED`, charged
+  before any side effect). Amazon and Roku evidence is 501
+  `STORE_NOT_SUPPORTED`. 503 `SERVICE_UNAVAILABLE` means nothing was half
+  applied: resend the batch.
+}

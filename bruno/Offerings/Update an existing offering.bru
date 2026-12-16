@@ -1,0 +1,47 @@
+meta {
+  name: Update an existing offering
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/update-offering
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "offering_id": "00000000-0000-0000-0000-000000000000",
+    "display_name": "string",
+    "description": "string",
+    "notes": "string",
+    "metadata": {},
+    "is_current": true,
+    "is_default": true
+  }
+}
+
+docs {
+  Source: `supabase/functions/update-offering/index.ts`. A project secret
+  key (write permission); a public key, or an organization / end-user
+  secret key, is 403 `INSUFFICIENT_PERMISSIONS`, and the read-only demo
+  project is 403 `ACCESS_DENIED`. The key is read from the
+  `X-BillDog-API-Key` header or the body `api_key`. The offering and
+  `wall_id` / `paywall_id` must belong to the key's project, or the
+  request is 404 (`OFFERING_NOT_FOUND` / `PAYWALL_NOT_FOUND`) and nothing
+  is changed. Only the fields sent are written. Setting `is_current` or
+  `is_default` to true moves that flag from every other offering of the
+  project to this one; set both to switch offerings (paywalls read
+  `is_default` first). `wall_id` chooses the offering's default paywall
+  (the one a placement whose default is this offering shows) among the
+  paywalls that already sell it; a paywall that sells another offering,
+  or none, is 409 `OFFERING_WALL_CONFLICT` and nothing is changed. A null
+  `wall_id` clears the default paywall. Paywalls keep the offering they
+  sell either way: it is set on the paywall.
+}

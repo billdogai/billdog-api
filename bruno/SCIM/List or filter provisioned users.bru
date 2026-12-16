@@ -1,0 +1,31 @@
+meta {
+  name: List or filter provisioned users
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/scim-v2/Users
+  body: none
+  auth: none
+}
+
+params:query {
+  ~startIndex: 1
+  ~count: 200
+  ~filter: string
+}
+
+headers {
+  Authorization: Bearer {{scimToken}}
+}
+
+docs {
+  Source: `supabase/functions/scim-v2/index.ts`. The users this token's
+  connection provisioned. Supports `startIndex`, `count` and the filters
+  `userName eq "…"` (case-insensitive) and `externalId eq "…"` — what
+  Okta and Entra use before deciding to create, update or deactivate.
+  Any other filter returns an empty list, not an error. `count` above 200
+  is clamped to 200; `count=0` returns only `totalResults`. Responses
+  are `application/scim+json`.
+}

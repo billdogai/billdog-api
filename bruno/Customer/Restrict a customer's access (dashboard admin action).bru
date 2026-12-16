@@ -1,0 +1,56 @@
+meta {
+  name: Restrict a customer's access (dashboard admin action)
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/restrict-user-access
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{bearerToken}}
+}
+
+body:json {
+  {
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "reason": "fraud_detected",
+    "confirmedNotLegitimate": true,
+    "confirmedDeleteMetadata": true,
+    "appUserId": "string",
+    "customerId": "00000000-0000-0000-0000-000000000000",
+    "isSandbox": true,
+    "notes": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/restrict-user-access/index.ts`.
+
+  AUTHORITY: dashboard only. The gateway (`verify_jwt = true`) refuses any
+  request without a valid Supabase JWT in `Authorization: Bearer` before the
+  function runs; the function then resolves it to a signed-in dashboard user
+  (the anon key is refused with 401), who must have access to `projectId` and
+  be its owner or an `admin` (403 otherwise). No BillDog API key and no
+  customer proof is read, so no SDK call can succeed. The read-only demo
+  project is refused with 403. Un-restricting is `/unrestrict-user-access`.
+
+  The customer: `customerId` names one row; otherwise `appUserId` within the
+  project, narrowed by `isSandbox`. A label that exists in both sandbox and
+  production with no `isSandbox` is 400 (`details.reason: ambiguous_environment`,
+  `details.customers` lists both ids); it is never guessed.
+
+  Effects: inserts a `restricted_users` row (platforms fixed to ios, android,
+  web), sets `customers.is_access_restricted`, sets every `active`, `trial`,
+  `grace_period` and `billing_retry` subscription to `access_restricted` and
+  revokes the entitlements it grants, and writes an
+  `access_restriction_audit_log` row.
+
+  Responses use the standard envelope: success is `{ success: true, data, meta }`,
+  errors `{ success: false, error: { code, message, details? }, meta }`. A 401
+  from the gateway itself has the gateway's body.
+}

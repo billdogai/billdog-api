@@ -1,0 +1,49 @@
+meta {
+  name: Organizations, members, invitations and domains
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/auth-org
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "action": "create",
+    "refresh_token": "string",
+    "organization_id": "00000000-0000-0000-0000-000000000000",
+    "name": "string",
+    "slug": "string",
+    "logo_url": "https://example.com",
+    "metadata": {},
+    "user_id": "00000000-0000-0000-0000-000000000000"
+  }
+}
+
+docs {
+  Source: `supabase/functions/auth-org/index.ts`. Eighteen actions on one
+  endpoint, each needing the caller's `refresh_token`. `set-active`
+  (null `organization_id` clears it) answers `applies_from:
+  next_refresh` — the token in hand keeps its old claims — so call
+  `auth-token` after it if the UI must reflect the switch immediately.
+
+  Roles are `org:admin` and `org:member` only. A role that came from the
+  identity provider cannot be changed or removed here (409
+  `ALREADY_EXISTS`). `create` is limited to 10 per user per hour,
+  `request-join` to 10, `invite` to 50 (429), and `create` can be refused
+  by the plan's organization allowance (402 `PLAN_ALLOWANCE_REACHED`).
+  A slug, an open invitation for the same address, or a domain already
+  claimed is 409. An organization the caller cannot see is 404; an action
+  their role does not permit is 403 `FORBIDDEN`.
+
+  An organization has a customer record of its own, so a member's `ent`
+  is the union of personal and organization entitlements.
+}

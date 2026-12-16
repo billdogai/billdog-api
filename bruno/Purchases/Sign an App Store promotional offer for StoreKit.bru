@@ -1,0 +1,48 @@
+meta {
+  name: Sign an App Store promotional offer for StoreKit
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/generate-offer-signature
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "product_id": "string",
+    "offer_id": "string",
+    "application_username": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/generate-offer-signature/index.ts`.
+
+  AUTHORITY: a project API key only, read from the `X-BillDog-API-Key`
+  header first, then the JSON body `api_key` (`?api_key=` and
+  `Authorization: Bearer` are not read). Any valid key class is accepted
+  (public or secret; test or live). No customer proof is read or required,
+  and nothing binds the signature to a customer. The only authority check is
+  the tenant boundary: `product_id` must match a product's
+  `app_store_product_id` in the key's project, else 404 `PRODUCT_NOT_FOUND`.
+  `offer_id` is not checked against any table; Apple validates it at purchase.
+
+  Signing uses the project's App Store In-App Purchase key
+  (`platform_credentials` for platform `apple`: `iap_private_key`, `iap_key_id`)
+  and `bundle_id`; any of those missing is 500 `CONFIGURATION_ERROR`. The signed
+  payload is `bundle_id`, `key_id`, the product's App Store SKU, `offer_id`,
+  `application_username`, `nonce` and `timestamp` joined with U+2063 (ECDSA
+  P-256 / SHA-256, DER, base64). `application_username` must byte-match the
+  `appAccountToken` passed to StoreKit (a lowercase UUID), or be `""` when none
+  is passed; there is no server-side derivation. Signatures are returned with
+  `Cache-Control: no-store`. Any method other than OPTIONS is handled the same
+  way (no 405).
+}

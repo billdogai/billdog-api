@@ -1,0 +1,33 @@
+meta {
+  name: Read a sandbox test user and their Test Store purchases
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/sdk-get-test-user
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "test_user_id": "default_test_user"
+  }
+}
+
+docs {
+  Source: `supabase/functions/sdk-get-test-user/index.ts`. Called by
+  `@billdog.io/sandbox-testing` (`getPurchaseHistory`). A test key in the
+  `X-BillDog-API-Key` header only; without it, 401 `UNAUTHORIZED`; a live key
+  is 403 (`error.code` `UNAUTHORIZED`). No customer proof is read.
+
+  `test_user_id` defaults to `default_test_user`. A test user that does not
+  exist yet is created (clock at now), so this never answers 404. Purchases
+  are the user's Test Store rows, newest first.
+}

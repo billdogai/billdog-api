@@ -1,0 +1,70 @@
+meta {
+  name: Apply operations to one person's profile properties
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/user-properties
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "distinct_id": "string",
+    "operations": [
+      {
+        "operation": "$set",
+        "key": "string",
+        "value": "string",
+        "keys": [
+          "string"
+        ]
+      }
+    ],
+    "project_id": "00000000-0000-0000-0000-000000000000"
+  }
+}
+
+docs {
+  Source: `supabase/functions/user-properties/index.ts`.
+
+  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  caller's PROOF, never from a body selector alone. A session acts on its own
+  customer (a person-scoped `distinct_id` naming another is 403
+  `ACCESS_DENIED`, `target_mismatch`; an anonymous one is ignored); a device
+  key on its own anonymous customer (created on first sight), or on the person
+  a logged-in (non-anonymous) `distinct_id` names (an anonymous label is
+  ignored; an unknown one leaves the device's own customer; nothing is aliased
+  or created; a label held by a BillDog Auth sign-in subject is 403
+  `PROOF_REQUIRED`, `session_required`). The project secret key acts on the
+  customer `distinct_id` names, or, for a person BillDog does not know, on
+  the document keyed by `distinct_id` itself. A known customer's properties
+  are written to its one document (keyed by its own app_user_id). A public key
+  alone is 403 `PROOF_REQUIRED` and nothing is written. An invalid proof, or
+  a static `identity_hash`, is 401 `PROOF_INVALID`. The key is read from the
+  `X-BillDog-API-Key` header, then the body `api_key`.
+
+  `project_id` is optional; when sent it must be the key's project (403
+  `ACCESS_DENIED`). For a session or device, operations on the project's
+  server-only property prefixes are dropped.
+
+  When the project requires consent (EU projects by default), the base64
+  JSON `x-billdog-consent` header must carry `purposes.analytics: true`,
+  for a secret key too; otherwise the answer is 200 with nothing written.
+  A body `consent` is not read. When the project does not require
+  consent, every call is written.
+
+  Requests for the same person at the same time are all kept. A call sent
+  again adds again (`$add`, `$append`). Test and live people are separate,
+  even with the same id. The whole body is at most 64 KB (413).
+}

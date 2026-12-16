@@ -1,0 +1,25 @@
+meta {
+  name: One currency, with its circulation stats
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/virtual-currency/currencies/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: string
+}
+
+headers {
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+docs {
+  Source: `supabase/functions/virtual-currency/index.ts` (`handleGetCurrency`).
+  `id` is the currency's UUID or its code. 404 `NOT_FOUND` when the project
+  has no such currency.
+}

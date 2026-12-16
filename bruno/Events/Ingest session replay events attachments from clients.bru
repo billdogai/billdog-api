@@ -1,0 +1,80 @@
+meta {
+  name: Ingest session replay events/attachments from clients
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/record-session-replay
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "session_token": "string",
+    "platform": "web",
+    "started_at": "string",
+    "ended_at": "string",
+    "event_count": 1,
+    "events": [
+      {}
+    ],
+    "project_id": "string",
+    "customer_id": "string",
+    "anonymous_id": "string",
+    "sdk_version": "string",
+    "user_agent": "string",
+    "chunk_index": 1
+  }
+}
+
+docs {
+  Source: `supabase/functions/record-session-replay/index.ts`. POST only
+  (else 405). The key is read from the `X-BillDog-API-Key` header ONLY (a
+  body `api_key` is ignored); a missing or refused key is 401
+  `UNAUTHORIZED`; a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry). The
+  key decides the project; a body `project_id` is only a cross-check (a
+  mismatch is 403). Two wire formats: a JSON body (below), or
+  `multipart/form-data` with a `metadata` part (the same JSON) and an
+  optional `video` part (MP4, at most 25 MB). At most 500 events per chunk
+  (touch moves are thinned first; then 400), events JSON at most 5 MB
+  (413), and a recording stops taking chunks past 250 MB (413).
+  `chunk_index`, when sent, is an integer in [0, 100000); when absent the
+  server assigns the next one. A repeated `idempotency_key` is answered as
+  stored (`duplicate: true`) and not stored again.
+
+  AUTHORITY (`_shared/customer-authority.ts`): attribution comes from the
+  caller's PROOF, never from the body (`customer_id`: a
+  `customers.id`, or the app's own user id, which may be a UUID). A public key alone is ACCEPTED
+  and the recording is attributed to no customer (body `customer_id` /
+  `anonymous_id` ignored). A session attributes to its own customer (a
+  selector naming another is 403 `ACCESS_DENIED`, `target_mismatch`); a
+  device key to its own anonymous customer (created on first sight), or to
+  the person a logged-in (non-anonymous) `customer_id` label names (an
+  anonymous label is ignored), with `anonymous_id` = the proven device id;
+  the project secret key to the customer it names (404 otherwise) and the
+  `anonymous_id` it sends. An invalid proof, or a static `identity_hash`,
+  is 401 `PROOF_INVALID`. The first chunk decides the attribution; proof
+  sent with a later chunk does not change it.
+
+  Consent is not checked here: where the project requires it, record only
+  after the user has agreed. `platform`, `started_at`, `ended_at` and
+  `event_count` are needed on every chunk; a missing or unreadable one is
+  400 `VALIDATION_ERROR` naming the field, and a body (or `metadata` part)
+  that is not JSON is 400 `INVALID_REQUEST`. Nothing is stored; don't retry.
+
+  A new recording is billed once (per session, not per chunk): an
+  exhausted sandbox replay cap answers 200 `{ success: true,
+  quota_limited: ['replays'], quota, message }`; a free plan over its
+  recording allowance is 402 `PLAN_ALLOWANCE_REACHED`; an account spend
+  limit, checked on every chunk, is 402 `BILLING_LIMIT_REACHED`.
+}

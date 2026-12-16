@@ -1,0 +1,50 @@
+meta {
+  name: Ingest status logs for paywall user interactions
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/track-paywall-action
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "project_id": "00000000-0000-0000-0000-000000000000",
+    "action_type": "string",
+    "action_config": "string",
+    "status": "started",
+    "paywall_id": "00000000-0000-0000-0000-000000000000",
+    "survey_id": "00000000-0000-0000-0000-000000000000",
+    "user_id": "string",
+    "error": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/track-paywall-action/index.ts`. POST only
+  (else 405). `project_id` must be the key's project (else 403
+  `ACCESS_DENIED`). Rate limit: 1,000 requests per minute per key (429
+  `RATE_LIMITED`).
+  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  caller's PROOF, never from a body selector (`user_id`: a
+  `customers.id`, or the app's own user id, which may be a UUID). A session acts on its own
+  customer (a selector naming another is 403 `ACCESS_DENIED`,
+  `target_mismatch`); a device key on its own anonymous customer (created
+  on first sight), or on the person a logged-in (non-anonymous) `user_id`
+  label names (an anonymous label is ignored); the project secret key on
+  any customer of its project (404 otherwise). A public key alone that
+  names a user is 403 `PROOF_REQUIRED`; without one the action is logged
+  for nobody (`user_id` `anonymous`). An invalid proof, or a static
+  `identity_hash`, is 401 `PROOF_INVALID`.
+}

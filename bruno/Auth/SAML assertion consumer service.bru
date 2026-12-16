@@ -1,0 +1,34 @@
+meta {
+  name: SAML assertion consumer service
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/auth-sso-acs/:connection_id
+  body: none
+  auth: none
+}
+
+params:path {
+  connection_id: 00000000-0000-0000-0000-000000000000
+}
+
+docs {
+  Source: `supabase/functions/auth-sso-acs/index.ts`. Called by the
+  **identity provider**, not by your app, with a form-encoded
+  `SAMLResponse`. Intentionally unauthenticated by API key: the
+  credential is the signed assertion itself. Every answer is an HTML
+  page, not JSON.
+
+  Refuses a response carrying more than one `ds:Signature` — the raw
+  material of a wrapping attack, and also what Okta's "Response and
+  Assertion" and Entra's "Sign SAML response and assertion" emit by
+  default. Configure the IdP to sign **one** of the two.
+
+  Also checks: audience and issuer, in-window conditions, unseen assertion
+  id (replay), and that the email is inside the routed verified domain.
+  An assertion answering one of our AuthnRequests must come from the user
+  agent that started it; an unsolicited (IdP-initiated) assertion is
+  accepted only when the connection has `allow_idp_initiated` on.
+}

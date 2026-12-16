@@ -1,0 +1,42 @@
+meta {
+  name: Does this customer hold this entitlement
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/check-entitlement
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "entitlement_identifier": "string",
+    "app_user_id": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/check-entitlement/index.ts`. Source of
+  truth is `customer_entitlements` (materialized grants). The caller must
+  PROVE whose status it asks for: a session (its own customer; a
+  person-scoped `app_user_id` must be its own label), a device key (its own
+  anonymous customer, or the person a logged-in (non-anonymous)
+  `app_user_id` names; an anonymous label is ignored and an unknown one
+  leaves the device's own customer), or a secret key (the customer
+  `app_user_id` names; unknown → `has_access: false`). A public key alone
+  is 403 `PROOF_REQUIRED`. A fresh device's anonymous customer is created
+  on its first call (key hash bound), so a first launch is answered. The
+  key needs the `entitlements:read` scope (403 `INSUFFICIENT_PERMISSIONS`).
+  The key is read from the `X-BillDog-API-Key` header, then the body
+  `api_key`.
+}

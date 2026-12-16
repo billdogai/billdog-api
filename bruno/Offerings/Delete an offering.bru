@@ -1,0 +1,37 @@
+meta {
+  name: Delete an offering
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/delete-offering
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "offering_id": "00000000-0000-0000-0000-000000000000"
+  }
+}
+
+docs {
+  Source: `supabase/functions/delete-offering/index.ts`. A project secret
+  key (write permission); a public key, or an organization / end-user
+  secret key, is 403 `INSUFFICIENT_PERMISSIONS`, and the read-only demo
+  project is 403 `ACCESS_DENIED`. The key is read from the
+  `X-BillDog-API-Key` header or the body `api_key`. An offering that is
+  missing or belongs to another project is 404 `OFFERING_NOT_FOUND`.
+  Deletes the offering's packages, its paywall links (`wall_offerings`),
+  its offering rule assignments and then the offering; placement links to
+  it go with it (ON DELETE CASCADE). Paywalls that sold it fall back to the
+  project default offering. An offering in use is not refused: a placement
+  whose only offering this was shows no paywall, so link a replacement with
+  `/manage-placement` first.
+}

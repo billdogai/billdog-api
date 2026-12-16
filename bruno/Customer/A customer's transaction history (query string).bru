@@ -1,0 +1,33 @@
+meta {
+  name: A customer's transaction history (query string)
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/virtual-currency/transactions/history
+  body: none
+  auth: none
+}
+
+params:query {
+  ~customer_id: 00000000-0000-0000-0000-000000000000
+  ~app_user_id: string
+  ~currency_id: string
+  ~limit: 50
+  ~project_id: 00000000-0000-0000-0000-000000000000
+}
+
+headers {
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+docs {
+  Source: `supabase/functions/virtual-currency/index.ts` (`handleGetTransactionHistory`).
+  Whose ledger follows the proof (see `/virtual-currency`). Newest first;
+  `limit` defaults to 50 and is clamped to 200. `GET /virtual-currency/transactions?customer_id=`
+  is the same read.
+}

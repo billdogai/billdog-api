@@ -1,0 +1,60 @@
+meta {
+  name: Virtual currency balances, transactions and adjustments (path-routed)
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/virtual-currency
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "customer_id": "00000000-0000-0000-0000-000000000000",
+    "app_user_id": "string",
+    "currency_id": "string",
+    "currency_code": "string",
+    "transaction_type": "grant",
+    "type": "EARN"
+  }
+}
+
+docs {
+  Source: `supabase/functions/virtual-currency/index.ts`. One function,
+  routed by the path after `/virtual-currency` (`/virtual-currency` itself is
+  not a route); each route is also declared as its own operation below:
+
+  - `GET /currencies`, `GET /currencies/{id}` — the project's currencies (API key).
+  - `POST|PUT|DELETE /currencies…` — dashboard session only (403 `INSUFFICIENT_PERMISSIONS` for an API key).
+  - `GET|POST /balances` — the customer's balance(s); `currency_id` optional.
+  - `POST /transactions/history`, `GET /transactions/history` (or `GET /transactions?customer_id=`) — the customer's ledger (`limit` default 50, clamped to 200).
+  - `POST /transactions` — record a transaction; an API key with write permission (the secret key; 403 `INSUFFICIENT_PERMISSIONS` for a public key) or a dashboard member with a write role. `amount` must be positive; `idempotency_key` makes a retry move nothing.
+  - `POST /adjustments` — signed `legs` applied atomically, with `idempotency_key`; same write rule.
+  - `POST /exchange` — retired; after the write check it answers 400 `INVALID_REQUEST` pointing at `/adjustments`.
+
+  A currency is named by its id (UUID) or its code (e.g. `COINS`), on every
+  route. Not enough balance is 400 `VALIDATION_ERROR`.
+
+  WHOSE wallet (customer authority): a session acts on its own customer
+  (`customer_id` / `app_user_id` may only name it), a device key on its own
+  anonymous customer, or on the person a logged-in (non-anonymous)
+  `app_user_id` names (an anonymous label is ignored; an unknown one leaves
+  the device's own customer; a `customer_id` may only name the target), a
+  secret key on the customer `customer_id` / `app_user_id` names. An
+  `app_user_id` may also come from the `?app_user_id=` query. A public key
+  alone is 403 `PROOF_REQUIRED`. A wallet read or spend never creates a
+  customer: an unknown device is 401 `PROOF_INVALID`. The key is read from
+  the `X-BillDog-API-Key` header, then the JSON body `api_key`; without one,
+  `Authorization: Bearer <dashboard JWT>` with `?project_id=` is a dashboard
+  call (a project member, `customer_id` required).
+}

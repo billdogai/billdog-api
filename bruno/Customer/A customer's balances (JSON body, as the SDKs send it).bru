@@ -1,0 +1,32 @@
+meta {
+  name: A customer's balances (JSON body, as the SDKs send it)
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/virtual-currency/balances
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "customer_id": "00000000-0000-0000-0000-000000000000",
+    "app_user_id": "string",
+    "currency_id": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/virtual-currency/index.ts` (`handleGetBalance`).
+  The same read as `GET /virtual-currency/balances`, with the fields in the body.
+}

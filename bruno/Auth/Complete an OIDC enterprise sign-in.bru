@@ -1,0 +1,33 @@
+meta {
+  name: Complete an OIDC enterprise sign-in
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/auth-sso-callback
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "code": "string",
+    "state": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/auth-sso-callback/index.ts`. Redeems
+  server-to-server and verifies the ID token against the issuer's own
+  JWKS. The asserted address must sit inside the one verified domain
+  routed to that connection — **subdomains are refused**. The request
+  must come from the user agent that began the flow (403
+  `ACCESS_DENIED`); every other refusal is the opaque 401. The result is
+  a session or an `mfa_required` demand. Limited to 3 per IP per 10 s.
+}

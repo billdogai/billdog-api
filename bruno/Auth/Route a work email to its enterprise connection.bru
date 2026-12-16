@@ -1,0 +1,39 @@
+meta {
+  name: Route a work email to its enterprise connection
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/auth-sso-start
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "email": "user@example.com",
+    "redirect_uri": "https://example.com",
+    "jwt_template": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/auth-sso-start/index.ts`. Resolves the
+  address's verified domain to an enabled SSO connection. No connection
+  (or an OIDC connection without issuer and client id) answers `sso:
+  false`. A **SAML** connection returns an SP-initiated AuthnRequest URL
+  (`kind: saml`, `flow: sp_initiated`); an **OIDC** connection discovers
+  the provider and returns its authorization URL with PKCE plus a nonce
+  — the nonce is required because issuer and audience alone do not
+  distinguish two sign-ins within one IdP client.
+
+  `redirect_uri` must sit under the connection's configured return
+  origin (400 otherwise). An unreachable IdP is 502. Limited to 3 per IP
+  per 10 s.
+}

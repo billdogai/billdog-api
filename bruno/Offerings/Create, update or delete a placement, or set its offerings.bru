@@ -1,0 +1,63 @@
+meta {
+  name: Create, update or delete a placement, or set its offerings
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/manage-placement
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "action": "create",
+    "placement_id": "00000000-0000-0000-0000-000000000000",
+    "identifier": "string",
+    "display_name": "string",
+    "description": "string",
+    "metadata": {},
+    "offering_ids": [
+      "00000000-0000-0000-0000-000000000000"
+    ]
+  }
+}
+
+docs {
+  Source: `supabase/functions/manage-placement/index.ts`. A project secret
+  key (write permission); a public key, or an organization / end-user
+  secret key, is 403 `INSUFFICIENT_PERMISSIONS`, and the read-only demo
+  project is 403 `ACCESS_DENIED`. The key is read from the
+  `X-BillDog-API-Key` header or the body `api_key`. Only POST is accepted
+  (other methods → 400 `INVALID_REQUEST`). A missing field an action needs
+  is 400 `MISSING_REQUIRED_FIELD`.
+
+  Ownership: every action that takes `placement_id` (`update`, `delete`,
+  `link_offering`, `unlink_offering`) checks it, and `create` /
+  `link_offering` check every one of `offering_ids`, against the key's
+  project before writing; one that is missing or belongs to another
+  project is 404 (`PLACEMENT_NOT_FOUND` / `OFFERING_NOT_FOUND`) and nothing
+  is written.
+
+  `offering_ids` is ordered, highest priority first: with no
+  `default_offering_id`, the placement serves the FIRST offering listed. Only
+  that one is served; the others are not fallbacks. List each id once. A
+  `default_offering_id` must be one of `offering_ids` (on `create` and
+  `link_offering`), else 400 `INVALID_FIELD_VALUE` with `details.field`
+  `default_offering_id` and nothing is written.
+  `link_offering` replaces the placement's links in one step: after a 500
+  the placement keeps the links it had.
+  `unlink_offering` removes all of them. A `delete` of a placement a live
+  journey uses is 409 `PLACEMENT_IN_USE`; the message names the journey to
+  pause. A `create` whose offering links cannot be written fails and
+  leaves no placement. An `identifier` the project already has (`create`,
+  or an `update` rename) is 409 `ALREADY_EXISTS` with `details.field`
+  `identifier` (unique per project). `update` writes only the fields
+  sent (an empty `identifier` / `display_name` is ignored).
+}

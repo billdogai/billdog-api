@@ -1,0 +1,62 @@
+meta {
+  name: Record non-revenue custom subscription state changes
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{baseUrl}}/record-external-event
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "user_id": "string",
+    "original_transaction_id": "string",
+    "event_type": "refund",
+    "project_id": "00000000-0000-0000-0000-000000000000",
+    "event_date": "string",
+    "grace_period_expires_at": "string",
+    "refunded_usd": 9.99
+  }
+}
+
+docs {
+  Source: `supabase/functions/record-external-event/index.ts`.
+
+  SERVER-ONLY: requires the PROJECT's own secret key
+  (`requireProjectSecretKey`). A public key, and a `bd_secret_` key owned by an
+  end user, organization or auth connection, are 403 `PROOF_REQUIRED`
+  (`details.reason` `secret_key_required` / `key_not_project_owned`); a session
+  or device proof does not help. No key is 401 `INVALID_API_KEY`; a body
+  `project_id` other than the key's is 403 `ACCESS_DENIED`. Limited to 1,000
+  requests per minute per key (429 `RATE_LIMITED`).
+
+  The customer is resolved as `/record-external-purchase` resolves it, in the
+  key's project and environment: `user_id` may be the customer's own
+  `app_user_id` or an `app_user_id` alias, and a customer merged into another
+  resolves to the one it was merged into. None is 404 `UNKNOWN_USER`;
+  the subscription is that customer's with `store_subscription_id` =
+  `original_transaction_id`, else 404 `UNKNOWN_SUBSCRIPTION`. `refund` marks the
+  transaction refunded, expires the subscription now and revokes its
+  entitlements; `expire` expires it and revokes; `cancel` / `auto_renew_off` turn
+  auto-renew off (access lasts to the period end); `uncancel` / `auto_renew_on`
+  turn it back on; `grace_period` records a billing issue and keeps access until
+  the grace end. Events take effect at `event_date` (default now). One dated before
+  the subscription's latest payment is late and changes nothing the customer has
+  now; a late `refund` takes the payment of its own period off revenue. Without
+  `event_date`, an old `refund` or `expire` ends a subscription that has since
+  renewed.
+
+  No money moves at the provider. A `refund` ends access even for a partial
+  `refunded_usd`. A one-time purchase takes `refund` only, with its
+  `transaction_id` as `original_transaction_id` (`subscription_id` is then null);
+  any other event is 404 `UNKNOWN_SUBSCRIPTION`. An App Store or Play subscription
+  is 400 `INVALID_REQUEST` (`details.reason: store_managed`).
+}

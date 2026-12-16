@@ -1,0 +1,39 @@
+meta {
+  name: Get remote project-level configuration for SDKs
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/sdk-config
+  body: none
+  auth: none
+}
+
+headers {
+  X-BillDog-API-Key: {{secretKey}}
+}
+
+docs {
+  Source: `supabase/functions/sdk-config/index.ts`. Any project key (public
+  or secret), read from the `X-BillDog-API-Key` header ONLY: there is no
+  request body and a body `api_key` is never read (a request without the
+  header is 401 `MISSING_API_KEY`). The function answers any method; the iOS
+  SDK uses GET. No customer proof is needed.
+
+  `data` is the project's stored `sdk_config` deep-merged over the defaults
+  (`_shared/sdk-config-defaults.json`: `analytics`, `auto_track`, `privacy`,
+  `persistence`, `network`, `rate_limits`, `identity`, `autocapture`,
+  `heatmaps`, `web_vitals`, `session_replay`, `error_tracking`), plus three
+  server-derived blocks a stored config can never set: `purchases` (per
+  store, `status` `ready` / `credentials_missing` / `ownership_unproven` and
+  `app_identifier`; omitted when it cannot be read), `web_push`
+  (`{ enabled, vapid_public_key }`, only when push is on and a VAPID key is
+  active) and `web_checkout.external_purchase` (the policy
+  `create-web-checkout` enforces). `meta` is `{ project_id, api_version,
+  timestamp }`. Cached `private, max-age=300`, `Vary: x-billdog-api-key`.
+
+  Ten requests without a key from one IP in 5 minutes are 429
+  `RATE_LIMITED` with `Retry-After`; a bad key is also throttled by the
+  shared key validator.
+}

@@ -1,0 +1,35 @@
+meta {
+  name: Fetch a prompt template from the dashboard's prompt store
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/llm/prompts/:name
+  body: none
+  auth: none
+}
+
+params:query {
+  ~version: 1
+}
+
+params:path {
+  name: string
+}
+
+headers {
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+docs {
+  Source: `supabase/functions/llm/index.ts` (route `prompts/<name>`). Called
+  by the SDKs' `fetchPrompt`. Any project key works, in the
+  `X-BillDog-API-Key` header (a GET has no body); a missing or refused
+  key is 401 `UNAUTHORIZED`; a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry). Prompts are written in the
+  dashboard's Prompts tab, where every save is a new version. Without
+  `version` the highest version is returned. Prompts are per project, not
+  per environment: test and live keys read the same ones. An unknown name
+  or version is 404 `NOT_FOUND`; any other method or path under `/llm` is
+  404 `INVALID_REQUEST`.
+}

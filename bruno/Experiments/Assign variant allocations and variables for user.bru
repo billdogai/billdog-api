@@ -1,0 +1,60 @@
+meta {
+  name: Assign variant allocations and variables for user
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/experiment-config
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "user_id": "string",
+    "attributes": {},
+    "groups": {},
+    "country": "string",
+    "platform": "string",
+    "app_version": "string",
+    "sdk_version": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/experiment-config/index.ts`.
+  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  caller's PROOF, never from the body `user_id`. A session acts on its own
+  customer (`user_id` must be its own label, or a device-scoped id, which
+  is ignored; another is 403 `ACCESS_DENIED`, `target_mismatch`); a device
+  key on its own anonymous customer (created on first sight), or on the
+  person a logged-in (non-anonymous) `user_id` names (an anonymous label is
+  ignored; an unknown label falls back to the device's customer; a BillDog
+  Auth person's label is 403 `PROOF_REQUIRED` `session_required`); the
+  project secret key on the customer `user_id` names, and an id it has no
+  customer for is answered for nobody (a hash-only arm, request attributes
+  only, no `customer`, nothing stored). A public key alone is 403
+  `PROOF_REQUIRED`. An invalid proof, or a static `identity_hash`, is 401
+  `PROOF_INVALID`. A missing or invalid key is 401 `INVALID_API_KEY`; a key
+  that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry).
+
+  A known customer is assigned to every running experiment they qualify
+  for, and the assignment is stored: call this only for people who will
+  see the result.
+
+  Flags and experiment audiences are evaluated against the request
+  `attributes` with the customer's stored attributes layered over them.
+  `country` defaults to the country the request comes from. With a secret
+  key there is no default (it would be your server's country): send the
+  customer's. A live-key call that serves a flag or a non-paywall
+  experiment counts as one flag request.
+}

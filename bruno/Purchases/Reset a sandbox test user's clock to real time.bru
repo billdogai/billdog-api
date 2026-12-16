@@ -1,0 +1,35 @@
+meta {
+  name: Reset a sandbox test user's clock to real time
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/sdk-reset-time
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "test_user_id": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/sdk-reset-time/index.ts`. Called by
+  `@billdog.io/sandbox-testing` (`resetTime`). Key rules as
+  `/sdk-advance-time`: a test key in the `X-BillDog-API-Key` header only
+  (missing: 400 `MISSING_REQUIRED_FIELD`; live: 401 `UNAUTHORIZED`), no
+  customer proof.
+
+  Clears the test user's own clock. Purchases they already have keep their
+  own clock, so the next `/sdk-advance-time` moves them on from where they
+  were; renewals and expiries already recorded stay. Without `test_user_id`, every test user of the project is reset.
+  An unknown `test_user_id` is 404 `NOT_FOUND`.
+}

@@ -1,0 +1,56 @@
+meta {
+  name: Redeem the token of a completed web checkout and grant its entitlements
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/redeem-purchase
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "token": "string",
+    "app_user_id": "string",
+    "device_id": "string",
+    "platform": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/redeem-purchase/index.ts`. The token says
+  WHICH purchase; it never says WHO. The purchase is bound to the customer
+  the caller PROVED: a session (its own customer; a person `app_user_id`
+  must be its own label), a device key on its own anonymous customer
+  (created here if the device is new), or on the person a logged-in
+  (non-anonymous) `app_user_id` names (an anonymous label is ignored; an
+  unknown person label is added to the device's customer, or gets a new
+  customer when the device already carries another person's label), or a
+  secret key (the customer `app_user_id` names, created if needed). A
+  public key alone is 403 `PROOF_REQUIRED` and the token is not consumed.
+  A checkout started for a label (`redemption_tokens.app_user_id`) is
+  redeemed only by a customer that owns that label (else 403
+  `ACCESS_DENIED`, no `details`); a purchase already bound to a customer
+  only by that customer (403 `ACCESS_DENIED`, `target_mismatch`,
+  `selector: token`). The key's environment must be the one the purchase
+  was paid in (sandbox key for a Stripe test-mode purchase), else 403
+  `ACCESS_DENIED` (`details.reason: environment_mismatch`) and the token is
+  not consumed. A token is redeemed once (409 `ALREADY_EXISTS` on replay),
+  and it is used up only after the grant: after a 500, send the same token
+  again for the same customer. 400 `INVALID_REQUEST` when the token has
+  expired, when the checkout has not been paid yet, or when the purchase
+  was refunded, is disputed or its payment failed (`details.reason:
+  purchase_not_standing`; a dispute you win makes the token redeemable
+  again until it expires); 404 `NOT_FOUND` for an unknown token or a
+  purchase not in the key's project.
+}

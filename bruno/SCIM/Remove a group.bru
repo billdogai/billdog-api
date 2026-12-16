@@ -1,0 +1,25 @@
+meta {
+  name: Remove a group
+  type: http
+  seq: 12
+}
+
+delete {
+  url: {{baseUrl}}/scim-v2/Groups/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: string
+}
+
+headers {
+  Authorization: Bearer {{scimToken}}
+}
+
+docs {
+  Deletes the mirrored group and removes the roles it granted, keeping
+  those another mapped group still justifies. Answers 204 also when the
+  group does not exist.
+}

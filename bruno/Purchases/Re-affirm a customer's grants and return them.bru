@@ -1,0 +1,43 @@
+meta {
+  name: Re-affirm a customer's grants and return them
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/restore-purchases
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "app_user_id": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/restore-purchases/index.ts`. Returns the
+  customer's current subscriptions, and grants those the store ledger does
+  not keep (a web subscription) again if their entitlements are missing. It
+  reads no store receipt and lists no one-time purchases, and its answer is
+  not proof of access: read `/get-customer-info`. The caller must PROVE whose: a session (its
+  own customer; a person `app_user_id` must be its own label, else 403
+  `ACCESS_DENIED` `target_mismatch`), a device key on its own anonymous
+  customer, or on the person a logged-in (non-anonymous) `app_user_id`
+  names when that person exists (an anonymous label is ignored; an unknown
+  person label falls back to the device's own customer), or a secret key
+  (the customer the body names). A public key alone is 403
+  `PROOF_REQUIRED`. Nothing is created: an unknown device is 401, an
+  unknown secret-key target 404. Restore moves no purchase between
+  customers; a purchase recorded under another customer is taken back by
+  posting its store receipt to `process-purchase`.
+}

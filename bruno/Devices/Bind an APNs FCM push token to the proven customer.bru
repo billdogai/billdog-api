@@ -1,0 +1,60 @@
+meta {
+  name: Bind an APNs / FCM push token to the proven customer
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/register-device-token
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "userId": "string",
+    "token": "string",
+    "platform": "ios",
+    "web_push_keys": {
+      "p256dh": "string",
+      "auth": "string",
+      "vapid": "string"
+    }
+  }
+}
+
+docs {
+  Source: `supabase/functions/register-device-token/index.ts`. A push
+  token decides whose notifications land on a screen, so the customer
+  comes from the caller's PROOF, never from the body `userId` alone: a
+  session (its own customer; a person-scoped `userId` must be its own
+  label), a device key (its own anonymous customer, created here if new,
+  or the person a logged-in (non-anonymous) `userId` names; an anonymous
+  label is ignored; an unknown person label becomes an alias on the
+  device's customer, or a new customer when the device already carries
+  another person's label; a label held by a BillDog Auth sign-in subject
+  is 403 `PROOF_REQUIRED`, `session_required`), or a secret key (the
+  customer `userId` names, created if it is an unknown person id). A
+  public key alone is 403 `PROOF_REQUIRED`. The key is read from the
+  `X-BillDog-API-Key` header, then the body `api_key`.
+
+  Seize rule: a token has one active holder. A holder whose own
+  `app_user_id` is anonymous (a guest, also one who later logged in with
+  a new id) is released and the token moves. Any other holder is moved
+  only for a session or the secret key; a device key gets 403
+  `PROOF_REQUIRED` with `details.reason: 'token_held_by_person'`. When the
+  user of a device changes, call `/unregister-device-token` first: an
+  inactive row holds nothing.
+
+  `token_type` is `apns` for iOS, `webpush` for a web row sent with
+  `web_push_keys` (then `token` is the subscription endpoint, a public
+  https URL), else `fcm`.
+}

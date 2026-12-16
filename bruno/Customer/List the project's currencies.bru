@@ -1,0 +1,22 @@
+meta {
+  name: List the project's currencies
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/virtual-currency/currencies
+  body: none
+  auth: none
+}
+
+headers {
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+docs {
+  Source: `supabase/functions/virtual-currency/index.ts` (`handleListCurrencies`).
+  Any project key or a dashboard member. Each currency row carries its
+  `virtual_currency_products` links. Creating, changing or deleting a
+  currency is dashboard-only (403 `INSUFFICIENT_PERMISSIONS` for an API key).
+}

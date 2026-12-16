@@ -1,0 +1,930 @@
+#!/usr/bin/env python3
+"""
+Generate all BillDog API client collections & specifications from openapi.yaml:
+  - openapi/    : Clean OpenAPI 3.1.0 and 3.0.3 (YAML + JSON), public edge only
+  - bruno/      : Native Bruno (.bru) collection + environments
+  - apidog/     : Apidog-ready OpenAPI 3.1.0 spec + setup guide
+  - hoppscotch/ : Native Hoppscotch Collection JSON (v11) + Environment JSON
+  - insomnia/   : Native Insomnia Export v4 JSON (workspace, envs, folders, requests)
+  - kong/       : Kong decK declarative config (kong.yaml) + Konnect portal spec
+  - curl/       : Complete cURL API reference (README.md) + runnable per-tag bash scripts
+"""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+PUBLIC_SERVER_URL = "https://api.billdog.io/v1"
+PUBLIC_SERVER_DESC = "BillDog Public Edge API"
+
+HTTP_METHODS = ("get", "post", "put", "patch", "delete")
+
+
+def slugify(text: str) -> str:
+    s = re.sub(r"[^a-zA-Z0-9]+", "-", text.strip().lower()).strip("-")
+    return s or "item"
+
+
+def safe_filename(text: str) -> str:
+    s = re.sub(r'[<>:"/\\|?*]+', " ", text.strip())
+    s = re.sub(r"\s+", " ", s).strip()
+    return s[:90] or "request"
+
+
+def stable_id(prefix: str, key: str) -> str:
+    h = hashlib.sha256(key.encode("utf-8")).hexdigest()[:24]
+    return f"{prefix}_{h}"
+
+
+def resolve_ref(spec: dict, obj: Any, seen: set[str] | None = None) -> Any:
+    if seen is None:
+        seen = set()
+    if not isinstance(obj, dict):
+        return obj
+    if "$ref" in obj:
+        ref = obj["$ref"]
+        if ref in seen or not ref.startswith("#/"):
+            return {}
+        seen = seen | {ref}
+        cur: Any = spec
+        for part in ref[2:].split("/"):
+            part = part.replace("~1", "/").replace("~0", "~")
+            if isinstance(cur, dict) and part in cur:
+                cur = cur[part]
+            else:
+                return {}
+        merged = copy.deepcopy(cur) if isinstance(cur, dict) else cur
+        if isinstance(merged, dict):
+            for k, v in obj.items():
+                if k != "$ref" and k not in merged:
+                    merged[k] = v
+        return resolve_ref(spec, merged, seen)
+    return obj
+
+
+def synthesize_example(spec: dict, schema: Any, depth: int = 0, seen: set[str] | None = None) -> Any:
+    if depth > 4:
+        return {}
+    if seen is None:
+        seen = set()
+    if not isinstance(schema, dict):
+        return None
+    if "$ref" in schema:
+        ref = schema["$ref"]
+        if ref in seen:
+            return {}
+        schema = resolve_ref(spec, schema, seen)
+        seen = seen | {ref}
+
+    if "example" in schema:
+        return schema["example"]
+    if "examples" in schema and isinstance(schema["examples"], list) and schema["examples"]:
+        return schema["examples"][0]
+    if "default" in schema:
+        return schema["default"]
+    if "enum" in schema and isinstance(schema["enum"], list) and schema["enum"]:
+        return schema["enum"][0]
+
+    if "allOf" in schema and isinstance(schema["allOf"], list):
+        merged: dict[str, Any] = {}
+        for part in schema["allOf"]:
+            val = synthesize_example(spec, part, depth + 1, seen)
+            if isinstance(val, dict):
+                merged.update(val)
+        return merged
+
+    for combiner in ("oneOf", "anyOf"):
+        if combiner in schema and isinstance(schema[combiner], list) and schema[combiner]:
+            return synthesize_example(spec, schema[combiner][0], depth + 1, seen)
+
+    t = schema.get("type")
+    if isinstance(t, list):
+        non_null = [x for x in t if x != "null"]
+        t = non_null[0] if non_null else "string"
+
+    if t == "object" or "properties" in schema:
+        props = schema.get("properties", {})
+        required = set(schema.get("required", []))
+        out: dict[str, Any] = {}
+        # Include required fields + up to first 6 optional fields (skip legacy api_key body field since header is preferred)
+        optional_added = 0
+        for prop_name, prop_schema in props.items():
+            if prop_name == "api_key":
+                continue
+            if prop_name in required:
+                out[prop_name] = synthesize_example(spec, prop_schema, depth + 1, seen)
+        for prop_name, prop_schema in props.items():
+            if prop_name == "api_key" or prop_name in out:
+                continue
+            if optional_added >= 6:
+                break
+            out[prop_name] = synthesize_example(spec, prop_schema, depth + 1, seen)
+            optional_added += 1
+        return out
+
+    if t == "array":
+        items = schema.get("items", {})
+        return [synthesize_example(spec, items, depth + 1, seen)]
+
+    if t == "boolean":
+        return True
+    if t == "integer":
+        return 1
+    if t == "number":
+        return 9.99
+
+    fmt = schema.get("format", "")
+    if fmt == "email":
+        return "user@example.com"
+    if fmt == "uuid":
+        return "00000000-0000-0000-0000-000000000000"
+    if fmt == "uri" or fmt == "url":
+        return "https://example.com"
+    if fmt == "date-time":
+        return "2026-01-01T00:00:00Z"
+    if fmt == "date":
+        return "2026-01-01"
+    return "string"
+
+
+def downgrade_31_to_30(node: Any) -> Any:
+    """Convert OpenAPI 3.1.0 schema constructs into strict OpenAPI 3.0.3."""
+    if isinstance(node, list):
+        return [downgrade_31_to_30(x) for x in node]
+    if not isinstance(node, dict):
+        return node
+    out: dict[str, Any] = {}
+    for k, v in node.items():
+        if k == "openapi":
+            out[k] = "3.0.3"
+            continue
+        if k == "type" and isinstance(v, list):
+            non_null = [t for t in v if t != "null"]
+            if len(non_null) == 1:
+                out["type"] = non_null[0]
+                if "null" in v:
+                    out["nullable"] = True
+            elif len(non_null) > 1:
+                out["oneOf"] = [{"type": t} for t in non_null]
+                if "null" in v:
+                    out["nullable"] = True
+            else:
+                out["type"] = "string"
+                out["nullable"] = True
+            continue
+        if k == "examples" and isinstance(v, list) and v and "example" not in node:
+            out["example"] = downgrade_31_to_30(v[0])
+            continue
+        if k == "exclusiveMinimum" and isinstance(v, (int, float)):
+            out["minimum"] = v
+            out["exclusiveMinimum"] = True
+            continue
+        if k == "exclusiveMaximum" and isinstance(v, (int, float)):
+            out["maximum"] = v
+            out["exclusiveMaximum"] = True
+            continue
+        if k == "const":
+            out["enum"] = [v]
+            continue
+        out[k] = downgrade_31_to_30(v)
+    return out
+
+
+def extract_operations(spec: dict) -> list[dict[str, Any]]:
+    ops: list[dict[str, Any]] = []
+    default_security = spec.get("security", [{"apiKey": []}])
+
+    for path, path_item in spec.get("paths", {}).items():
+        if not isinstance(path_item, dict):
+            continue
+        path_params = path_item.get("parameters", [])
+        for method in HTTP_METHODS:
+            if method not in path_item:
+                continue
+            op = path_item[method]
+            if not isinstance(op, dict):
+                continue
+            tags = op.get("tags") or ["General"]
+            tag = tags[0]
+            op_id = op.get("operationId") or f"{method}_{slugify(path)}"
+            summary = (op.get("summary") or op_id).strip()
+            description = (op.get("description") or "").strip()
+
+            # Parameters
+            all_params = [resolve_ref(spec, p) for p in (path_params + op.get("parameters", []))]
+            query_params = []
+            path_vars = []
+            header_params = []
+            for p in all_params:
+                if not isinstance(p, dict) or not p.get("name"):
+                    continue
+                p_in = p.get("in")
+                p_schema = resolve_ref(spec, p.get("schema", {}))
+                p_example = p.get("example")
+                if p_example is None:
+                    p_example = synthesize_example(spec, p_schema)
+                item = {
+                    "name": p["name"],
+                    "required": bool(p.get("required", False)),
+                    "description": (p.get("description") or "").strip(),
+                    "example": str(p_example) if p_example is not None else "",
+                }
+                if p_in == "query":
+                    query_params.append(item)
+                elif p_in == "path":
+                    path_vars.append(item)
+                elif p_in == "header":
+                    header_params.append(item)
+
+            # Security -> headers
+            op_security = op.get("security")
+            if op_security is None:
+                op_security = default_security
+            sec_names: set[str] = set()
+            for req in op_security:
+                if isinstance(req, dict):
+                    sec_names.update(req.keys())
+
+            headers: list[dict[str, Any]] = []
+            has_body = False
+            body_json: Any = None
+            req_body = resolve_ref(spec, op.get("requestBody")) if op.get("requestBody") else None
+            if isinstance(req_body, dict):
+                content = req_body.get("content", {})
+                if "application/json" in content:
+                    has_body = True
+                    media = content["application/json"]
+                    if "example" in media:
+                        body_json = media["example"]
+                    elif "examples" in media and isinstance(media["examples"], dict) and media["examples"]:
+                        first_ex = next(iter(media["examples"].values()))
+                        first_ex = resolve_ref(spec, first_ex)
+                        body_json = first_ex.get("value") if isinstance(first_ex, dict) else None
+                    if body_json is None:
+                        body_json = synthesize_example(spec, media.get("schema", {}))
+
+            if has_body:
+                headers.append({"name": "Content-Type", "value": "application/json", "enabled": True})
+
+            # Auth headers derived from security schemes
+            if "analyticsApiKey" in sec_names:
+                headers.append({"name": "Authorization", "value": "Bearer {{analyticsKey}}", "enabled": True, "env_var": "BILLDOG_ANALYTICS_KEY", "bearer": True})
+            elif "scimToken" in sec_names:
+                headers.append({"name": "Authorization", "value": "Bearer {{scimToken}}", "enabled": True, "env_var": "BILLDOG_SCIM_TOKEN", "bearer": True})
+            elif "apiKey" in sec_names or "billdogApiKey" in sec_names:
+                is_admin = tag in ("Admin", "Auth Admin")
+                var = "{{secretKey}}" if is_admin else "{{apiKey}}"
+                env_var = "BILLDOG_SECRET_KEY" if is_admin else "BILLDOG_API_KEY"
+                headers.append({"name": "X-BillDog-API-Key", "value": var, "enabled": True, "env_var": env_var})
+            elif "bearerAuth" in sec_names:
+                headers.append({"name": "Authorization", "value": "Bearer {{bearerToken}}", "enabled": True, "env_var": "BILLDOG_BEARER_TOKEN", "bearer": True})
+
+            if "billdogSession" in sec_names:
+                headers.append({"name": "X-BillDog-Session", "value": "{{sessionToken}}", "enabled": False, "env_var": "BILLDOG_SESSION_TOKEN"})
+            if "billdogDevice" in sec_names:
+                headers.append({"name": "X-BillDog-Device", "value": "{{deviceId}}", "enabled": False, "env_var": "BILLDOG_DEVICE_ID"})
+                headers.append({"name": "X-BillDog-Device-Key", "value": "{{deviceKey}}", "enabled": False, "env_var": "BILLDOG_DEVICE_KEY"})
+
+            existing_h = {h["name"].lower() for h in headers}
+            for hp in header_params:
+                if hp["name"].lower() not in existing_h:
+                    headers.append({"name": hp["name"], "value": hp["example"], "enabled": hp["required"]})
+
+            ops.append({
+                "tag": tag,
+                "path": path,
+                "method": method.upper(),
+                "operationId": op_id,
+                "summary": summary,
+                "description": description,
+                "query_params": query_params,
+                "path_vars": path_vars,
+                "headers": headers,
+                "has_body": has_body,
+                "body_json": body_json,
+                "security": sorted(sec_names),
+            })
+    return ops
+
+
+def generate_openapi(source_spec: dict, out_dir: Path) -> tuple[dict, dict]:
+    spec_31 = copy.deepcopy(source_spec)
+    spec_31["servers"] = [
+        {"url": PUBLIC_SERVER_URL, "description": PUBLIC_SERVER_DESC}
+    ]
+    spec_30 = downgrade_31_to_30(spec_31)
+
+    for folder in (out_dir / "openapi", out_dir / "apidog"):
+        folder.mkdir(parents=True, exist_ok=True)
+
+    with open(out_dir / "openapi" / "openapi.yaml", "w", encoding="utf-8") as f:
+        yaml.safe_dump(spec_31, f, sort_keys=False, allow_unicode=True, width=120)
+    with open(out_dir / "openapi" / "openapi.json", "w", encoding="utf-8") as f:
+        json.dump(spec_31, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    with open(out_dir / "openapi" / "openapi-3.0.yaml", "w", encoding="utf-8") as f:
+        yaml.safe_dump(spec_30, f, sort_keys=False, allow_unicode=True, width=120)
+    with open(out_dir / "openapi" / "openapi-3.0.json", "w", encoding="utf-8") as f:
+        json.dump(spec_30, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+    # Apidog directory gets the canonical 3.1.0 spec + guide
+    shutil.copyfile(out_dir / "openapi" / "openapi.yaml", out_dir / "apidog" / "openapi.yaml")
+    shutil.copyfile(out_dir / "openapi" / "openapi.json", out_dir / "apidog" / "openapi.json")
+
+    return spec_31, spec_30
+
+
+def escape_bru_block(text: str) -> str:
+    return "\n".join("  " + line if line else "" for line in text.splitlines())
+
+
+def generate_bruno(ops: list[dict], out_dir: Path) -> None:
+    bruno_dir = out_dir / "bruno"
+    if bruno_dir.exists():
+        shutil.rmtree(bruno_dir)
+    (bruno_dir / "environments").mkdir(parents=True, exist_ok=True)
+
+    bruno_json = {
+        "version": "1",
+        "name": "BillDog API",
+        "type": "collection",
+        "ignore": ["node_modules", ".git"],
+    }
+    (bruno_dir / "bruno.json").write_text(json.dumps(bruno_json, indent=2) + "\n", encoding="utf-8")
+
+    collection_bru = """headers {
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+docs {
+  # BillDog API Collection
+
+  Official Bruno collection for the BillDog REST API (`https://api.billdog.io/v1`).
+
+  ## Authentication
+  Select either the **Production** or **Sandbox** environment and fill in your key:
+  - `apiKey`: Project public key (`bd_public_live_...` or `bd_public_test_...`)
+  - `secretKey`: Project secret key (`bd_secret_live_...` or `bd_secret_test_...`) for server/admin endpoints
+  - `sessionToken`: BillDog Auth session JWT (`X-BillDog-Session`)
+  - `deviceId` / `deviceKey`: Anonymous device proof headers
+  - `analyticsKey`: MCP / Analytics key (`bd_mcp_...`) for `/public-analytics-api`
+  - `scimToken`: SCIM bearer token for `/scim-v2`
+}
+"""
+    (bruno_dir / "collection.bru").write_text(collection_bru, encoding="utf-8")
+
+    prod_env = """vars {
+  baseUrl: https://api.billdog.io/v1
+  deviceId: $BillDogAnonymousID:00000000-0000-0000-0000-000000000000
+}
+vars:secret [
+  apiKey,
+  secretKey,
+  sessionToken,
+  deviceKey,
+  analyticsKey,
+  scimToken,
+  bearerToken
+]
+"""
+    (bruno_dir / "environments" / "Production.bru").write_text(prod_env, encoding="utf-8")
+    (bruno_dir / "environments" / "Sandbox.bru").write_text(prod_env, encoding="utf-8")
+
+    by_tag: dict[str, list[dict]] = {}
+    for op in ops:
+        by_tag.setdefault(op["tag"], []).append(op)
+
+    for tag_idx, (tag, tag_ops) in enumerate(by_tag.items(), start=1):
+        tag_dir = bruno_dir / safe_filename(tag)
+        tag_dir.mkdir(parents=True, exist_ok=True)
+        (tag_dir / "folder.bru").write_text(f"meta {{\n  name: {tag}\n  seq: {tag_idx}\n}}\n", encoding="utf-8")
+
+        used_names: set[str] = set()
+        for seq, op in enumerate(tag_ops, start=1):
+            base_name = safe_filename(op["summary"])
+            fname = base_name
+            suffix = 2
+            while fname.lower() in used_names:
+                fname = f"{base_name} ({suffix})"
+                suffix += 1
+            used_names.add(fname.lower())
+
+            # Bruno uses :param for path variables
+            bru_path = re.sub(r"\{([^}]+)\}", r":\1", op["path"])
+            method_l = op["method"].lower()
+            body_type = "json" if op["has_body"] else "none"
+
+            lines = [
+                "meta {",
+                f"  name: {op['summary']}",
+                "  type: http",
+                f"  seq: {seq}",
+                "}",
+                "",
+                f"{method_l} {{",
+                f"  url: {{{{baseUrl}}}}{bru_path}",
+                f"  body: {body_type}",
+                "  auth: none",
+                "}",
+            ]
+
+            if op["query_params"]:
+                lines += ["", "params:query {"]
+                for qp in op["query_params"]:
+                    prefix = "" if qp["required"] else "~"
+                    lines.append(f"  {prefix}{qp['name']}: {qp['example']}")
+                lines.append("}")
+
+            if op["path_vars"]:
+                lines += ["", "params:path {"]
+                for pv in op["path_vars"]:
+                    lines.append(f"  {pv['name']}: {pv['example']}")
+                lines.append("}")
+
+            if op["headers"]:
+                lines += ["", "headers {"]
+                for h in op["headers"]:
+                    prefix = "" if h["enabled"] else "~"
+                    lines.append(f"  {prefix}{h['name']}: {h['value']}")
+                lines.append("}")
+
+            if op["has_body"]:
+                pretty = json.dumps(op["body_json"] if op["body_json"] is not None else {}, indent=2, ensure_ascii=False)
+                lines += ["", "body:json {", escape_bru_block(pretty), "}"]
+
+            if op["description"]:
+                # Avoid closing brace collisions in docs block
+                safe_doc = op["description"].replace("\n}", "\n }")
+                lines += ["", "docs {", escape_bru_block(safe_doc), "}"]
+
+            (tag_dir / f"{fname}.bru").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def generate_hoppscotch(ops: list[dict], out_dir: Path) -> None:
+    hopp_dir = out_dir / "hoppscotch"
+    hopp_dir.mkdir(parents=True, exist_ok=True)
+
+    by_tag: dict[str, list[dict]] = {}
+    for op in ops:
+        by_tag.setdefault(op["tag"], []).append(op)
+
+    folders = []
+    for tag, tag_ops in by_tag.items():
+        reqs = []
+        for op in tag_ops:
+            # Hoppscotch uses <<baseUrl>> for environment variables
+            endpoint = f"<<baseUrl>>{op['path']}"
+            headers = []
+            for h in op["headers"]:
+                val = h["value"].replace("{{", "<<").replace("}}", ">>")
+                headers.append({
+                    "key": h["name"],
+                    "value": val,
+                    "active": bool(h["enabled"]),
+                    "description": "",
+                })
+            params = [
+                {
+                    "key": qp["name"],
+                    "value": qp["example"],
+                    "active": bool(qp["required"]),
+                    "description": qp["description"],
+                }
+                for qp in op["query_params"]
+            ]
+            if op["has_body"]:
+                body = {
+                    "contentType": "application/json",
+                    "body": json.dumps(op["body_json"] if op["body_json"] is not None else {}, indent=2, ensure_ascii=False),
+                }
+            else:
+                body = {"contentType": None, "body": None}
+
+            reqs.append({
+                "v": "15",
+                "name": op["summary"],
+                "method": op["method"],
+                "endpoint": endpoint,
+                "params": params,
+                "headers": headers,
+                "preRequestScript": "",
+                "testScript": "",
+                "auth": {"authType": "inherit", "authActive": True},
+                "body": body,
+                "requestVariables": [
+                    {"key": pv["name"], "value": pv["example"], "active": True}
+                    for pv in op["path_vars"]
+                ],
+                "responses": {},
+                "description": op["description"] or None,
+            })
+
+        folders.append({
+            "v": 11,
+            "name": tag,
+            "folders": [],
+            "requests": reqs,
+            "auth": {"authType": "inherit", "authActive": True},
+            "headers": [],
+            "variables": [],
+            "description": None,
+        })
+
+    collection = {
+        "v": 11,
+        "name": "BillDog API",
+        "folders": folders,
+        "requests": [],
+        "auth": {"authType": "none", "authActive": True},
+        "headers": [
+            {"key": "X-BillDog-API-Key", "value": "<<apiKey>>", "active": True, "description": "BillDog project API key"}
+        ],
+        "variables": [
+            {"key": "baseUrl", "initialValue": PUBLIC_SERVER_URL, "currentValue": PUBLIC_SERVER_URL, "secret": False},
+            {"key": "apiKey", "initialValue": "bd_public_test_your_key_here", "currentValue": "", "secret": True},
+            {"key": "secretKey", "initialValue": "bd_secret_test_your_key_here", "currentValue": "", "secret": True},
+            {"key": "sessionToken", "initialValue": "", "currentValue": "", "secret": True},
+            {"key": "deviceId", "initialValue": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000", "currentValue": "", "secret": False},
+            {"key": "deviceKey", "initialValue": "", "currentValue": "", "secret": True},
+            {"key": "analyticsKey", "initialValue": "bd_mcp_your_key_here", "currentValue": "", "secret": True},
+            {"key": "scimToken", "initialValue": "", "currentValue": "", "secret": True},
+            {"key": "bearerToken", "initialValue": "", "currentValue": "", "secret": True},
+        ],
+        "description": "Official BillDog REST API collection (https://api.billdog.io/v1) for paywalls, subscriptions, offerings, experiments, analytics, messaging, surveys, and BillDog Auth.",
+    }
+
+    (hopp_dir / "billdog-api.hoppscotch.json").write_text(
+        json.dumps(collection, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
+    env = [
+        {
+            "v": 2,
+            "id": "billdog-production",
+            "name": "BillDog Production",
+            "variables": [
+                {"key": "baseUrl", "initialValue": PUBLIC_SERVER_URL, "currentValue": PUBLIC_SERVER_URL, "secret": False},
+                {"key": "apiKey", "initialValue": "bd_public_live_your_key_here", "currentValue": "", "secret": True},
+                {"key": "secretKey", "initialValue": "bd_secret_live_your_key_here", "currentValue": "", "secret": True},
+                {"key": "sessionToken", "initialValue": "", "currentValue": "", "secret": True},
+                {"key": "deviceId", "initialValue": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000", "currentValue": "", "secret": False},
+                {"key": "deviceKey", "initialValue": "", "currentValue": "", "secret": True},
+                {"key": "analyticsKey", "initialValue": "bd_mcp_your_key_here", "currentValue": "", "secret": True},
+                {"key": "scimToken", "initialValue": "", "currentValue": "", "secret": True},
+                {"key": "bearerToken", "initialValue": "", "currentValue": "", "secret": True},
+            ],
+        }
+    ]
+    (hopp_dir / "billdog-production.env.json").write_text(
+        json.dumps(env, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
+
+def generate_insomnia(ops: list[dict], out_dir: Path) -> None:
+    ins_dir = out_dir / "insomnia"
+    ins_dir.mkdir(parents=True, exist_ok=True)
+
+    wrk_id = stable_id("wrk", "billdog-api-workspace")
+    env_base_id = stable_id("env", "billdog-base-env")
+    env_prod_id = stable_id("env", "billdog-prod-env")
+    env_sand_id = stable_id("env", "billdog-sandbox-env")
+
+    resources: list[dict[str, Any]] = [
+        {
+            "_id": wrk_id,
+            "parentId": None,
+            "name": "BillDog API",
+            "description": "Official BillDog REST API collection (https://api.billdog.io/v1).",
+            "scope": "collection",
+            "_type": "workspace",
+        },
+        {
+            "_id": env_base_id,
+            "parentId": wrk_id,
+            "name": "Base Environment",
+            "data": {
+                "baseUrl": PUBLIC_SERVER_URL,
+                "apiKey": "bd_public_test_your_key_here",
+                "secretKey": "bd_secret_test_your_key_here",
+                "sessionToken": "",
+                "deviceId": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000",
+                "deviceKey": "",
+                "analyticsKey": "bd_mcp_your_key_here",
+                "scimToken": "",
+                "bearerToken": "",
+            },
+            "isPrivate": False,
+            "_type": "environment",
+        },
+        {
+            "_id": env_prod_id,
+            "parentId": env_base_id,
+            "name": "Production",
+            "data": {
+                "baseUrl": PUBLIC_SERVER_URL,
+                "apiKey": "bd_public_live_your_key_here",
+                "secretKey": "bd_secret_live_your_key_here",
+            },
+            "isPrivate": False,
+            "_type": "environment",
+        },
+        {
+            "_id": env_sand_id,
+            "parentId": env_base_id,
+            "name": "Sandbox",
+            "data": {
+                "baseUrl": PUBLIC_SERVER_URL,
+                "apiKey": "bd_public_test_your_key_here",
+                "secretKey": "bd_secret_test_your_key_here",
+            },
+            "isPrivate": False,
+            "_type": "environment",
+        },
+    ]
+
+    by_tag: dict[str, list[dict]] = {}
+    for op in ops:
+        by_tag.setdefault(op["tag"], []).append(op)
+
+    for tag_idx, (tag, tag_ops) in enumerate(by_tag.items()):
+        fld_id = stable_id("fld", f"tag:{tag}")
+        resources.append({
+            "_id": fld_id,
+            "parentId": wrk_id,
+            "name": tag,
+            "description": "",
+            "environment": {},
+            "metaSortKey": tag_idx * 1000,
+            "_type": "request_group",
+        })
+        for op_idx, op in enumerate(tag_ops):
+            req_id = stable_id("req", f"{op['method']}:{op['path']}")
+            # Insomnia uses {{ _.var }} syntax
+            def ins_var(val: str) -> str:
+                return re.sub(r"\{\{(\w+)\}\}", r"{{ _.\1 }}", val)
+
+            url = f"{{{{ _.baseUrl }}}}{op['path']}"
+            headers = [
+                {
+                    "name": h["name"],
+                    "value": ins_var(h["value"]),
+                    "disabled": not bool(h["enabled"]),
+                }
+                for h in op["headers"]
+            ]
+            params = [
+                {
+                    "name": qp["name"],
+                    "value": qp["example"],
+                    "description": qp["description"],
+                    "disabled": not bool(qp["required"]),
+                }
+                for qp in op["query_params"]
+            ]
+            body: dict[str, Any] = {}
+            if op["has_body"]:
+                body = {
+                    "mimeType": "application/json",
+                    "text": json.dumps(op["body_json"] if op["body_json"] is not None else {}, indent=2, ensure_ascii=False),
+                }
+            resources.append({
+                "_id": req_id,
+                "parentId": fld_id,
+                "url": url,
+                "name": op["summary"],
+                "description": op["description"],
+                "method": op["method"],
+                "body": body,
+                "parameters": params,
+                "headers": headers,
+                "authentication": {},
+                "metaSortKey": op_idx * 100,
+                "settingStoreCookies": True,
+                "settingSendCookies": True,
+                "settingFollowRedirects": "global",
+                "_type": "request",
+            })
+
+    export = {
+        "_type": "export",
+        "__export_format": 4,
+        "__export_source": "billdog-api-generator:1.0.0",
+        "resources": resources,
+    }
+    (ins_dir / "billdog-api.insomnia.json").write_text(
+        json.dumps(export, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
+
+def generate_kong(spec_30: dict, ops: list[dict], out_dir: Path) -> None:
+    kong_dir = out_dir / "kong"
+    kong_dir.mkdir(parents=True, exist_ok=True)
+
+    # Group methods per path for Kong routes
+    by_path: dict[str, dict[str, Any]] = {}
+    for op in ops:
+        entry = by_path.setdefault(op["path"], {"methods": [], "tags": set(), "op_id": op["operationId"]})
+        if op["method"] not in entry["methods"]:
+            entry["methods"].append(op["method"])
+        entry["tags"].add(slugify(op["tag"]))
+
+    routes = []
+    for path, info in by_path.items():
+        # Convert OpenAPI path params {id} into Kong regex path if present
+        if "{" in path:
+            regex_path = "~^" + re.sub(r"\{[^}]+\}", "[^/]+", path) + "$"
+            kong_paths = [regex_path]
+        else:
+            kong_paths = [path]
+        routes.append({
+            "name": f"billdog-{slugify(path)}",
+            "methods": info["methods"],
+            "paths": kong_paths,
+            "strip_path": False,
+            "tags": ["billdog"] + sorted(info["tags"]),
+        })
+
+    kong_config = {
+        "_format_version": "3.0",
+        "_info": {
+            "select_tags": ["billdog"],
+        },
+        "services": [
+            {
+                "name": "billdog-api",
+                "url": PUBLIC_SERVER_URL,
+                "tags": ["billdog", "public-edge"],
+                "routes": routes,
+            }
+        ],
+    }
+    with open(kong_dir / "kong.yaml", "w", encoding="utf-8") as f:
+        yaml.safe_dump(kong_config, f, sort_keys=False, allow_unicode=True, width=120)
+
+    # Kong Konnect Developer Portal spec (OpenAPI 3.0.3)
+    with open(kong_dir / "konnect-portal-spec.yaml", "w", encoding="utf-8") as f:
+        yaml.safe_dump(spec_30, f, sort_keys=False, allow_unicode=True, width=120)
+
+
+def format_curl_command(op: dict) -> str:
+    url_path = op["path"]
+    for pv in op["path_vars"]:
+        url_path = url_path.replace("{" + pv["name"] + "}", pv["example"])
+    req_q = [qp for qp in op["query_params"] if qp["required"]]
+    qs = ""
+    if req_q:
+        qs = "?" + "&".join(f"{qp['name']}={qp['example']}" for qp in req_q)
+
+    lines = [f'curl -sS -X {op["method"]} "${{BILLDOG_BASE_URL:-{PUBLIC_SERVER_URL}}}{url_path}{qs}" \\']
+    for h in op["headers"]:
+        if not h["enabled"]:
+            continue
+        if h.get("env_var"):
+            if h.get("bearer"):
+                val = f'Bearer ${{{h["env_var"]}}}'
+            else:
+                val = f'${{{h["env_var"]}}}'
+            lines.append(f'  -H "{h["name"]}: {val}" \\')
+        else:
+            lines.append(f'  -H "{h["name"]}: {h["value"]}" \\')
+
+    if op["has_body"]:
+        body_str = json.dumps(op["body_json"] if op["body_json"] is not None else {}, indent=2, ensure_ascii=False)
+        body_str = body_str.replace("'", "'\"'\"'")
+        lines.append(f"  -d '{body_str}'")
+    else:
+        lines[-1] = lines[-1].rstrip(" \\")
+    return "\n".join(lines)
+
+
+def generate_curl(ops: list[dict], out_dir: Path) -> None:
+    curl_dir = out_dir / "curl"
+    if curl_dir.exists():
+        shutil.rmtree(curl_dir)
+    curl_dir.mkdir(parents=True, exist_ok=True)
+
+    env_example = f"""# Copy to curl/env.sh and fill in your BillDog API keys
+export BILLDOG_BASE_URL="{PUBLIC_SERVER_URL}"
+export BILLDOG_API_KEY="bd_public_test_your_key_here"
+export BILLDOG_SECRET_KEY="bd_secret_test_your_key_here"
+export BILLDOG_SESSION_TOKEN=""
+export BILLDOG_DEVICE_ID="$BillDogAnonymousID:00000000-0000-0000-0000-000000000000"
+export BILLDOG_DEVICE_KEY=""
+export BILLDOG_ANALYTICS_KEY="bd_mcp_your_key_here"
+export BILLDOG_SCIM_TOKEN=""
+export BILLDOG_BEARER_TOKEN=""
+"""
+    (curl_dir / "env.sh.example").write_text(env_example, encoding="utf-8")
+
+    by_tag: dict[str, list[dict]] = {}
+    for op in ops:
+        by_tag.setdefault(op["tag"], []).append(op)
+
+    md_lines = [
+        "# BillDog API — cURL Reference & Shell Collection",
+        "",
+        f"Base URL: `{PUBLIC_SERVER_URL}`",
+        "",
+        "## Quick Start",
+        "",
+        "```bash",
+        "cp curl/env.sh.example curl/env.sh",
+        "# Edit curl/env.sh with your bd_public_... or bd_secret_... key",
+        "source curl/env.sh",
+        "source curl/offerings.sh",
+        "billdog_list_offerings",
+        "```",
+        "",
+        "## Endpoints by Category",
+        "",
+    ]
+    for tag in by_tag:
+        anchor = slugify(tag)
+        md_lines.append(f"- [{tag}](#{anchor}) (`curl/{anchor}.sh` — {len(by_tag[tag])} endpoints)")
+    md_lines.append("")
+
+    for tag, tag_ops in by_tag.items():
+        tag_slug = slugify(tag)
+        md_lines += [f"## {tag}", ""]
+
+        sh_lines = [
+            "#!/usr/bin/env bash",
+            f"# BillDog API — {tag} (cURL helper functions)",
+            "# Usage: source curl/env.sh && source curl/" + f"{tag_slug}.sh",
+            "",
+            f'BILLDOG_BASE_URL="${{BILLDOG_BASE_URL:-{PUBLIC_SERVER_URL}}}"',
+            "",
+        ]
+
+        used_funcs: set[str] = set()
+        for op in tag_ops:
+            cmd = format_curl_command(op)
+            fn_base = "billdog_" + re.sub(r"[^a-zA-Z0-9]+", "_", op["operationId"].lower()).strip("_")
+            fn_name = fn_base
+            i = 2
+            while fn_name in used_funcs:
+                fn_name = f"{fn_base}_{i}"
+                i += 1
+            used_funcs.add(fn_name)
+
+            md_lines += [
+                f"### `{op['method']} {op['path']}` — {op['summary']}",
+                "",
+                "```bash",
+                cmd,
+                "```",
+                "",
+            ]
+
+            sh_lines += [
+                f"# {op['method']} {op['path']} — {op['summary']}",
+                f"{fn_name}() {{",
+                "\n".join("  " + line for line in cmd.splitlines()),
+                "}",
+                "",
+            ]
+
+        sh_path = curl_dir / f"{tag_slug}.sh"
+        sh_path.write_text("\n".join(sh_lines), encoding="utf-8")
+        os.chmod(sh_path, 0o755)
+
+    (curl_dir / "README.md").write_text("\n".join(md_lines), encoding="utf-8")
+
+
+def main() -> None:
+    if len(sys.argv) < 3:
+        print("Usage: generate.py <source_openapi.yaml> <output_repo_dir>")
+        sys.exit(1)
+
+    source_path = Path(sys.argv[1]).resolve()
+    out_dir = Path(sys.argv[2]).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    with open(source_path, "r", encoding="utf-8") as f:
+        source_spec = yaml.safe_load(f)
+
+    spec_31, spec_30 = generate_openapi(source_spec, out_dir)
+    ops = extract_operations(spec_31)
+
+    generate_bruno(ops, out_dir)
+    generate_hoppscotch(ops, out_dir)
+    generate_insomnia(ops, out_dir)
+    generate_kong(spec_30, ops, out_dir)
+    generate_curl(ops, out_dir)
+
+    print(f"Generated all 6 API client packages for {len(ops)} operations across {len(spec_31.get('paths', {}))} paths in {out_dir}")
+
+
+if __name__ == "__main__":
+    main()

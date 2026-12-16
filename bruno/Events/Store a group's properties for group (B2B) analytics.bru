@@ -1,0 +1,42 @@
+meta {
+  name: Store a group's properties for group (B2B) analytics
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/groups
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "group_type": "string",
+    "group_key": "string",
+    "properties": {}
+  }
+}
+
+docs {
+  Source: `supabase/functions/groups/index.ts`. Called by the client
+  SDKs' `group` / `trackGroup`; the server SDKs' `groupIdentify` reaches the
+  same store through `/ingest-events`. Any project key works, read from
+  `X-BillDog-API-Key` or body `api_key`; a missing or refused key
+  is 401 `UNAUTHORIZED`; a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry).
+
+  The group (`group_type` + `group_key`) is stored per project and key
+  environment; `properties` replaces the group's stored properties (no
+  merge). Decide paid access from entitlements, never from a group
+  property. Group analytics is a plan feature: a production key on a plan
+  without it is 403 `FEATURE_NOT_IN_PLAN` (test keys are exempt). The
+  read-only demo project is 403 `ACCESS_DENIED`. When the project's consent
+  policy gates analytics and the `x-billdog-consent` header carries no
+  analytics consent, nothing is written and the answer is 200
+  `{dropped_for_consent: true, purpose}`.
+}

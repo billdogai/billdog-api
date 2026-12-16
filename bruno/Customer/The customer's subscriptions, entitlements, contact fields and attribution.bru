@@ -1,0 +1,43 @@
+meta {
+  name: The customer's subscriptions, entitlements, contact fields and attribution
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/get-customer-info
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+  ~X-BillDog-Device: {{deviceId}}
+  ~X-BillDog-Device-Key: {{deviceKey}}
+}
+
+body:json {
+  {
+    "app_user_id": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/get-customer-info/index.ts`. The caller must
+  PROVE whose record this is: a session (its own customer; a person-scoped
+  `app_user_id` must be its own label, else 403 `ACCESS_DENIED`
+  `target_mismatch`; an anonymous one is ignored), a device key (its own
+  anonymous customer, or the person a logged-in (non-anonymous)
+  `app_user_id` names; an anonymous label is ignored; a first call from a
+  fresh device CREATES that customer with the key hash bound; an unknown
+  person label becomes an alias on the device's customer, or a new
+  customer when the device already carries another person's label, with
+  `isNewUser: true`; a label held by a BillDog Auth sign-in subject is 403
+  `PROOF_REQUIRED`, `session_required`), or a secret key (the customer
+  `app_user_id` names, created if it is an unknown person id; an unknown
+  anonymous id is 404). A public key alone is 403 `PROOF_REQUIRED`:
+  nothing is read, created or bumped. The key is read from the
+  `X-BillDog-API-Key` header, then the body `api_key`.
+}

@@ -1,0 +1,31 @@
+meta {
+  name: Erase the signed-in user's account (Apple 5.1.1(v) & GDPR)
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{baseUrl}}/auth-account-delete
+  body: none
+  auth: none
+}
+
+headers {
+  X-BillDog-API-Key: {{apiKey}}
+  ~X-BillDog-Session: {{sessionToken}}
+}
+
+docs {
+  Source: `supabase/functions/auth-account-delete/index.ts`. The customer
+  erased is the one the session PROVED, never one the request names. A
+  secret key, a device key, a public key alone and an impersonation
+  session are all refused with 403 `PROOF_REQUIRED`. The sign-in must be
+  at most 900 s old (403 `REAUTH_REQUIRED` otherwise). Runs
+  `auth_erase_account` in one transaction: the auth user is deleted, the
+  customer's personal data is cleared and the row tombstoned, entitlement
+  grants and push tokens are deactivated. `transactions` and
+  `subscriptions` are not touched and no subscription is cancelled. The
+  customer keeps its email, phone and auth-user aliases, so a reused
+  email address gets a new, empty customer. Clients clear their local
+  session only on `deleted: true`.
+}

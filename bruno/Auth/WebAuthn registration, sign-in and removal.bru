@@ -1,0 +1,59 @@
+meta {
+  name: WebAuthn registration, sign-in and removal
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/auth-passkey
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "action": "register-begin",
+    "refresh_token": "string",
+    "credential_id": "string",
+    "attestation_object": "string",
+    "authenticator_data": "string",
+    "client_data_json": "string",
+    "signature": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/auth-passkey/index.ts`. Five actions — two
+  ceremonies plus `delete`. Each ceremony begins with a server-issued
+  challenge. The relying-party id is the project's first verified custom
+  domain; with none, every action except `delete` is 403
+  `ACCESS_DENIED`.
+
+  `register-begin` (needs `refresh_token`) → `challenge, rp_id, user_id,
+  exclude_credentials[]`. `register-finish` (`refresh_token`,
+  `attestation_object`, `client_data_json`, optional `label`) →
+  `registered: true, credential_id` (409 `ALREADY_EXISTS` if another user
+  holds the credential). `authenticate-begin` → `challenge, rp_id`.
+  `authenticate-finish` (`credential_id`, `authenticator_data`,
+  `client_data_json`, `signature`, optional `jwt_template`) → a session
+  (`session_token, refresh_token, expires_in, session_id, customer_id`);
+  limited to 3 per credential per 10 s. A passkey used with user
+  verification (PIN or biometric) counts as two factors. Without it, it
+  counts as one, like a password: a user with a verified authenticator
+  gets `mfa_required: true` and an `mfa_token` to finish at
+  `/auth-attempt`, and a user with none gets a pending session if the
+  project requires MFA. `delete` (`refresh_token`,
+  `credential_id`) → `deleted: true, credential_id`; it refuses to
+  remove the user's only sign-in method (400 `VALIDATION_ERROR`). A
+  failed ceremony is the opaque 401.
+
+  `register-begin`, `register-finish` and `delete` need a recent proof,
+  else 403 `REAUTH_REQUIRED`: with a verified authenticator, a second
+  factor proved in the last 5 minutes; without one, a sign-in in the
+  last 10 minutes.
+}

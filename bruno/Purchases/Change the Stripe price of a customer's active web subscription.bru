@@ -1,0 +1,69 @@
+meta {
+  name: Change the Stripe price of a customer's active web subscription
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/upgrade-subscription
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "new_price_id": "string",
+    "web_purchase_id": "00000000-0000-0000-0000-000000000000",
+    "customer_id": "00000000-0000-0000-0000-000000000000",
+    "app_user_id": "string",
+    "current_price_id": "string",
+    "proration_behavior": "create_prorations",
+    "billing_cycle_anchor": "unchanged"
+  }
+}
+
+docs {
+  Source: `supabase/functions/upgrade-subscription/index.ts`.
+
+  SERVER-ONLY: requires the PROJECT's own secret key
+  (`requireProjectSecretKey`). A public key, and a `bd_secret_` key owned by an
+  end user, organization or auth connection, are 403 `PROOF_REQUIRED`
+  (`details.reason` `secret_key_required` / `key_not_project_owned`); a session
+  or device proof does not help.
+  No key is 401 `INVALID_API_KEY`. Limited to 60 requests per minute per key
+  (429 `RATE_LIMITED`).
+
+  The subscription is the newest ACTIVE Stripe subscription web purchase
+  (`web_purchases`, `purchase_type: subscription`) of the key's project matching
+  ONE selector, in this order: `web_purchase_id`, else `customer_id` (the
+  purchase's customer UUID), else `app_user_id` (the label stored on the
+  purchase; not resolved through customer aliases). None is 404 `NOT_FOUND`.
+  `new_price_id` must be the Stripe price (`stripe_price_id`) of a product in
+  the key's project. This is checked before Stripe is called, previews included:
+  an unknown price, or another project's, is 404 `PRODUCT_NOT_FOUND`
+  (`details.field` `new_price_id`); a price used by two of the project's products
+  is 400 `INVALID_FIELD_VALUE` (`details.reason` `ambiguous_price`).
+  With `preview: true` nothing changes: Stripe's upcoming invoice for
+  `new_price_id` is returned (it ignores `proration_behavior` and
+  `billing_cycle_anchor`). Otherwise the Stripe subscription is moved to
+  `new_price_id` (`proration_behavior` default `create_prorations`,
+  `billing_cycle_anchor` default `unchanged`), the web purchase is re-pointed at
+  the product whose `stripe_price_id` is the new price, an upgrade (higher unit
+  amount) grants that product's entitlements at once (the old product's stay until
+  the subscription ends), and `subscription_upgraded` / `subscription_downgraded`
+  is recorded. A lower amount moves access at period end, or at once when the
+  change starts a new billing period; an equal amount is reported as `downgrade`
+  and moves access at once.
+
+  A 200 means Stripe changed the plan, not that the customer paid. Stripe is
+  changed first, so after a 500 or a timeout the change may be made: send
+  `preview: true` and compare `current_price_id` before sending it again
+  (repeating a finished change with `billing_cycle_anchor: now` starts another
+  billing period). A test key finds only test-mode subscriptions and a live key
+  only live ones; the other environment's is 404. A project without Stripe connected is 500 `EXTERNAL_SERVICE_ERROR`.
+}

@@ -1,0 +1,51 @@
+meta {
+  name: Manually grant or revoke promotional entitlements
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/promote-entitlement
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-BillDog-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "app_user_id": "string",
+    "entitlement_identifier": "string",
+    "action": "grant",
+    "expires_at": "2026-01-01T00:00:00Z",
+    "reason": "string"
+  }
+}
+
+docs {
+  Source: `supabase/functions/promote-entitlement/index.ts`.
+
+  SERVER-ONLY: requires the PROJECT's own secret key
+  (`requireProjectSecretKey`). A public key, and a `bd_secret_` key owned by an
+  end user, organization or auth connection, are 403 `PROOF_REQUIRED`
+  (`details.reason` `secret_key_required` / `key_not_project_owned`); a session
+  or device proof does not help. No key at all is 401 `INVALID_API_KEY`. The
+  key is read from the `X-BillDog-API-Key` header, then the body `api_key`.
+
+  `app_user_id` NAMES the target in the key's project and environment: a
+  person id that does not exist yet is created; an anonymous-device id is only
+  looked up (404 `CUSTOMER_NOT_FOUND` when unknown). The grant is
+  `source_type: manual` in the key's environment; an `entitlement_identifier`
+  the project does not have yet is created. `grant` with no `expires_at` is a
+  lifetime grant. A second grant only extends the first: an earlier date, or a
+  date on a lifetime grant, changes nothing (revoke, then grant again, to shorten
+  it). `revoke` ends the manual grant now; access from a purchase stays. Every call writes an
+  `audit_logs` row naming the key.
+
+  The function also answers `DELETE` (a revoke) with `app_user_id`,
+  `entitlement_identifier` and optional `reason` as query parameters or in a
+  JSON body.
+}
