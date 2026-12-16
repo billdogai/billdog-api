@@ -39,7 +39,7 @@ docs {
   URL as `bd_external_purchase_token_id`). Tokens sent with a checkout go to
   `create-web-checkout` instead.
 
-  Source: `supabase/functions/external-purchase-tokens/index.ts`. The tokens are
+  The tokens are
   checked first, before anyone is resolved or created: a token BillDog couldn't
   report is refused with nothing written: malformed (400 `INVALID_REQUEST`,
   `reason`), another app's or environment's, or a store that isn't connected (403

@@ -1,6 +1,6 @@
 # BillDog API Collections & OpenAPI Specifications
 
-Official API specifications, runnable collections, and gateway configs for the **[BillDog API](https://billdog.io/docs/api-reference)** (`https://api.billdog.io/v1`) — covering **126 paths / 137 operations** for paywalls, subscriptions, offerings, experiments, analytics, messaging, surveys, virtual currencies, SCIM, and BillDog Auth.
+Official API specifications, runnable collections, and gateway configs for the **[BillDog API](https://billdog.io/docs/api-reference)** (`https://api.billdog.io/v1`) — covering **120 paths / 130 public operations** across 18 categories for paywalls, subscriptions, offerings, experiments, analytics, messaging, surveys, virtual currencies, SCIM, and BillDog Auth.
 
 ## Quick Open / Import
 
@@ -75,7 +75,7 @@ source curl/env.sh
 source curl/offerings.sh
 billdog_listofferings
 ```
-See [`curl/README.md`](./curl/README.md) for all 137 copy-pasteable cURL examples.
+See [`curl/README.md`](./curl/README.md) for all 130 copy-pasteable cURL examples.
 
 ---
 

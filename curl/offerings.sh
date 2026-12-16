@@ -66,8 +66,8 @@ billdog_deleteoffering() {
 billdog_listofferingpackages() {
   curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/list-offering-packages" \
     -H "Content-Type: application/json" \
-    -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
+    "api_key": "'"${BILLDOG_API_KEY}"'",
     "offering_id": "00000000-0000-0000-0000-000000000000",
     "limit": 20,
     "offset": 0,

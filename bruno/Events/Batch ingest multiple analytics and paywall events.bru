@@ -39,7 +39,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/ingest-events/index.ts` (+ `./identity.ts`).
+  (+ `./identity.ts`).
   Any project key with the `events:write` scope (a scoped key without it
   is 403 `INSUFFICIENT_PERMISSIONS`), from the `X-BillDog-API-Key` header
   or the body `api_key`. A body may be gzip (`Content-Encoding: gzip`); an

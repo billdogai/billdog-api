@@ -24,8 +24,6 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/generate-offer-signature/index.ts`.
-
   AUTHORITY: a project API key only, read from the `X-BillDog-API-Key`
   header first, then the JSON body `api_key` (`?api_key=` and
   `Authorization: Bearer` are not read). Any valid key class is accepted

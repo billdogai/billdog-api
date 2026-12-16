@@ -29,7 +29,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/errors/index.ts`. Called by the SDKs'
+  Called by the SDKs'
   exception capture (iOS `captureException`, Android, `@billdog.io/analytics`
   `ExceptionTracker`); the server SDKs' `captureException` reaches the same
   store through `/ingest-events`. Any project key works, read from `X-BillDog-API-Key`

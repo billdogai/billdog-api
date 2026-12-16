@@ -26,8 +26,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/auth-sign-up/index.ts` (refusals and the write
-  in `_shared/auth-signup.ts`). **Never issues a session.** A code is sent
+  . **Never issues a session.** A code is sent
   (email or SMS by `identifier_kind`; a `username` gets none) and
   `auth-attempt` completes the flow — an unverified identifier must not
   become a live account.

@@ -1,7 +1,7 @@
 meta {
   name: List, upsert, delete or preview the extra claims a session token carries
   type: http
-  seq: 2
+  seq: 1
 }
 
 post {
@@ -25,7 +25,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/manage-jwt-templates/index.ts`. Takes the
+  Takes the
   PROJECT's secret key (`owner_kind` project, `permissions.write`); a
   public key, or a secret key the project does not own, is refused with
   403 `PROOF_REQUIRED` before the body is read (`requireProjectSecretKey`).
@@ -36,7 +36,7 @@ docs {
 
   `name` is required for upsert, delete and preview (400
   `MISSING_REQUIRED_FIELD`). Templates are validated at save and preview
-  by `_shared/jwt-templates.ts` (reserved claims are refused with 400
+  by the server handler (reserved claims are refused with 400
   `VALIDATION_ERROR`). `ttl_seconds` is at most 3600: a template's TTL
   bounds how long a stolen access token stays a session proof.
 }

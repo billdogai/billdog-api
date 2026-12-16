@@ -90,6 +90,27 @@ billdog_completependingaction() {
   }'
 }
 
+# POST /user-properties — Apply operations to one person's profile properties
+billdog_userproperties() {
+  curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/user-properties" \
+    -H "Content-Type: application/json" \
+    -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
+    -d '{
+    "distinct_id": "string",
+    "operations": [
+      {
+        "operation": "$set",
+        "key": "string",
+        "value": "string",
+        "keys": [
+          "string"
+        ]
+      }
+    ],
+    "project_id": "00000000-0000-0000-0000-000000000000"
+  }'
+}
+
 # POST /discover-segments — Discover behavioural segments in the project's customers
 billdog_discoversegments() {
   curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/discover-segments" \
@@ -214,6 +235,17 @@ billdog_redeemwithcurrency() {
   }'
 }
 
+# POST /check-user-access — Assess user access restriction status
+billdog_checkuseraccess() {
+  curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/check-user-access" \
+    -H "Content-Type: application/json" \
+    -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
+    -d '{
+    "appUserId": "string",
+    "customer_id": "string"
+  }'
+}
+
 # POST /sync-subscriber — Set a customer's messaging channel preferences (and, server-side, contact profile)
 billdog_syncsubscriber() {
   curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/sync-subscriber" \
@@ -229,22 +261,5 @@ billdog_syncsubscriber() {
     ],
     "custom_attributes": {},
     "push_subscribed": true
-  }'
-}
-
-# POST /restrict-user-access — Restrict a customer's access (dashboard admin action)
-billdog_restrictuseraccess() {
-  curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/restrict-user-access" \
-    -H "Content-Type: application/json" \
-    -H "Authorization: Bearer ${BILLDOG_BEARER_TOKEN}" \
-    -d '{
-    "projectId": "00000000-0000-0000-0000-000000000000",
-    "reason": "fraud_detected",
-    "confirmedNotLegitimate": true,
-    "confirmedDeleteMetadata": true,
-    "appUserId": "string",
-    "customerId": "00000000-0000-0000-0000-000000000000",
-    "isSandbox": true,
-    "notes": "string"
   }'
 }

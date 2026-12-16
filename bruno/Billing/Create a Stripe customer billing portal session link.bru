@@ -24,8 +24,6 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/create-stripe-portal-session/index.ts`.
-
   SERVER-ONLY: requires the PROJECT's own secret key
   (`requireProjectSecretKey`), checked before the body is validated. No key is
   401 `UNAUTHORIZED`; a public key, and a `bd_secret_` key owned by an end user,

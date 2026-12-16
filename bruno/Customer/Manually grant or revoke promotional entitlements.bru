@@ -26,8 +26,6 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/promote-entitlement/index.ts`.
-
   SERVER-ONLY: requires the PROJECT's own secret key
   (`requireProjectSecretKey`). A public key, and a `bd_secret_` key owned by an
   end user, organization or auth connection, are 403 `PROOF_REQUIRED`

@@ -1,7 +1,7 @@
 meta {
   name: Discover behavioural segments in the project's customers
   type: http
-  seq: 8
+  seq: 9
 }
 
 post {
@@ -23,8 +23,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/discover-segments/index.ts`
-  (`authenticateTargetingRequest` in `_shared/targeting-auth.ts`).
+  .
   A dashboard JWT in `Authorization: Bearer` with `project_id`, or the
   project's live secret key (`X-BillDog-API-Key` or body `api_key`). A
   public or test key, or a body `project_id` other than the key's, is 403

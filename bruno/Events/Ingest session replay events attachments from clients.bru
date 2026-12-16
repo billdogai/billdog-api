@@ -38,7 +38,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/record-session-replay/index.ts`. POST only
+  POST only
   (else 405). The key is read from the `X-BillDog-API-Key` header ONLY (a
   body `api_key` is ignored); a missing or refused key is 401
   `UNAUTHORIZED`; a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry). The
@@ -52,7 +52,7 @@ docs {
   server assigns the next one. A repeated `idempotency_key` is answered as
   stored (`duplicate: true`) and not stored again.
 
-  AUTHORITY (`_shared/customer-authority.ts`): attribution comes from the
+  AUTHORITY: attribution comes from the
   caller's PROOF, never from the body (`customer_id`: a
   `customers.id`, or the app's own user id, which may be a UUID). A public key alone is ACCEPTED
   and the recording is attributed to no customer (body `customer_id` /

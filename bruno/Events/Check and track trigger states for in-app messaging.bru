@@ -31,10 +31,10 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/trigger-inapp-message/index.ts`. A key
+  A key
   (header or body `api_key`) is required, except for an internal
   service-role caller, which may only `queue` and must send `project_id`.
-  AUTHORITY (`_shared/customer-authority.ts`): every keyed call needs a
+  AUTHORITY: every keyed call needs a
   proof (a public key alone is 403 `PROOF_REQUIRED`, for `check`, `track`
   and `queue`). For `check` and `track` the viewer comes from the PROOF,
   never from the body `user_profile_id`: a session acts on its own

@@ -11,3 +11,18 @@ billdog_getfeatureflagdefinitions() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{}'
 }
+
+# POST /feature-flags/evaluate — Evaluate active feature flags for a user
+billdog_evaluatefeatureflags() {
+  curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/feature-flags/evaluate" \
+    -H "Content-Type: application/json" \
+    -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
+    -d '{
+    "customer_id": "string",
+    "anonymous_id": "string",
+    "country": "string",
+    "platform": "string",
+    "app_version": "string",
+    "sdk_version": "string"
+  }'
+}

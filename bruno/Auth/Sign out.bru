@@ -24,7 +24,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/auth-revoke/index.ts`. Never discloses. A
+  Never discloses. A
   missing, unknown, spent or foreign `refresh_token`, an ended session,
   or an invented or foreign `session_id` all return `revoked: 0` — never
   a 401 — indistinguishable from an already-ended session. `scope:

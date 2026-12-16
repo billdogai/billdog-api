@@ -29,11 +29,10 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/update-subscription-notification/index.ts`.
   Records a subscription's local trial-reminder lifecycle on the
   `subscriptions` row and its latest `notification_history` row.
 
-  AUTHORITY (`_shared/customer-authority.ts`): the row is named by
+  AUTHORITY: the row is named by
   `subscription_id`; who may touch it comes from the caller's PROOF. A
   session may update only a subscription of its own customer; a device key
   only a subscription of its own anonymous customer, even after `logIn` (no

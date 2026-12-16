@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Generate all BillDog API client collections & specifications from openapi.yaml:
+Generate all public BillDog API client collections & specifications from openapi.yaml:
   - openapi/    : Clean OpenAPI 3.1.0 and 3.0.3 (YAML + JSON), public edge only
   - bruno/      : Native Bruno (.bru) collection + environments
-  - apidog/     : Apidog-ready OpenAPI 3.1.0 spec + setup guide
+  - apidog/     : Apidog-ready OpenAPI 3.1.0 spec
   - hoppscotch/ : Native Hoppscotch Collection JSON (v11) + Environment JSON
   - insomnia/   : Native Insomnia Export v4 JSON (workspace, envs, folders, requests)
   - kong/       : Kong decK declarative config (kong.yaml) + Konnect portal spec
@@ -25,9 +25,31 @@ from typing import Any
 import yaml
 
 PUBLIC_SERVER_URL = "https://api.billdog.io/v1"
-PUBLIC_SERVER_DESC = "BillDog Public Edge API"
+PUBLIC_SERVER_DESC = "BillDog Production API (public edge)"
 
 HTTP_METHODS = ("get", "post", "put", "patch", "delete")
+
+# Verified dashboard-only endpoints (require internal Supabase JWT / service_role, not BillDog API keys)
+DASHBOARD_ONLY_PATHS = {
+    "/manage-auth-settings",
+    "/auth-provision-keys",
+    "/auth-import",
+    "/auth-impersonate",
+    "/get-preview-paywall",
+    "/restrict-user-access",
+}
+
+# Verified exact 5 endpoints whose handlers read api_key from JSON body ONLY (not X-BillDog-API-Key header)
+BODY_ONLY_API_KEY_PATHS = {
+    "/list-walls",
+    "/fetch-wall",
+    "/validate-api-key",
+    "/list-offering-packages",
+    "/list-paywalls",
+}
+
+# Verified genuinely unused component schemas (keep ReauthRequired as it documents REAUTH_REQUIRED)
+UNUSED_PUBLIC_SCHEMAS = {"CustomEvent", "PaywallEvent", "UserContext"}
 
 
 def slugify(text: str) -> str:
@@ -44,6 +66,85 @@ def safe_filename(text: str) -> str:
 def stable_id(prefix: str, key: str) -> str:
     h = hashlib.sha256(key.encode("utf-8")).hexdigest()[:24]
     return f"{prefix}_{h}"
+
+
+def clean_public_text(text: str) -> str:
+    """Strip internal repo file paths and internal-only code citations from public descriptions."""
+    if not text:
+        return text
+    s = text
+    # Remove leading "Source: `supabase/functions/...`." or "Source: supabase/functions/...."
+    s = re.sub(r"Source:\s*`?supabase/functions/[^`\n.]+(?:\.[a-z]+)?`?\.?\s*", "", s)
+    # Remove parenthetical citations to internal repo files like (`supabase/functions/...`) or (`_shared/...`)
+    s = re.sub(r"\s*\([^)]*(?:supabase/functions/|_shared/|workers/|native-sdks/|packages/)[^)]*\)", "", s)
+    # Remove remaining inline backticked internal file paths
+    s = re.sub(r"`(?:supabase/functions/|supabase/migrations/|_shared/)[^`]+`", "the server handler", s)
+    s = re.sub(r"(?:supabase/functions/|supabase/migrations/|_shared/)[A-Za-z0-9_./:-]+", "the server handler", s)
+    # Remove stray empty parens / extra spaces left by stripping
+    s = re.sub(r"\(\s*\)", "", s)
+    s = re.sub(r"[ \t]{2,}", " ", s)
+    s = re.sub(r"\n{3,}", "\n\n", s)
+    return s.strip()
+
+
+def sanitize_public_descriptions(node: Any) -> Any:
+    if isinstance(node, list):
+        return [sanitize_public_descriptions(x) for x in node]
+    if isinstance(node, dict):
+        out = {}
+        for k, v in node.items():
+            if k == "description" and isinstance(v, str):
+                out[k] = clean_public_text(v)
+            else:
+                out[k] = sanitize_public_descriptions(v)
+        return out
+    return node
+
+
+def build_public_spec(source_spec: dict) -> dict:
+    """Produce a clean public OpenAPI 3.1.0 spec for external developers & API hubs."""
+    spec = copy.deepcopy(source_spec)
+
+    # Sole public edge server
+    spec["servers"] = [{"url": PUBLIC_SERVER_URL, "description": PUBLIC_SERVER_DESC}]
+
+    # Remove bearerAuth (Supabase dashboard JWT) from top-level security & schemes
+    spec["security"] = [{"apiKey": []}]
+    sec_schemes = spec.get("components", {}).get("securitySchemes", {})
+    sec_schemes.pop("bearerAuth", None)
+
+    # Remove 3 unused legacy schemas
+    schemas = spec.get("components", {}).get("schemas", {})
+    for name in UNUSED_PUBLIC_SCHEMAS:
+        schemas.pop(name, None)
+
+    # Filter out dashboard-only paths & strip bearerAuth alternatives from remaining ops
+    new_paths = {}
+    used_tags: set[str] = set()
+    for path, path_item in spec.get("paths", {}).items():
+        if path in DASHBOARD_ONLY_PATHS:
+            continue
+        pi = copy.deepcopy(path_item)
+        for method in HTTP_METHODS:
+            if method not in pi or not isinstance(pi[method], dict):
+                continue
+            op = pi[method]
+            if "security" in op and isinstance(op["security"], list):
+                filtered_sec = [req for req in op["security"] if not (isinstance(req, dict) and "bearerAuth" in req)]
+                if filtered_sec:
+                    op["security"] = filtered_sec
+            for t in op.get("tags", []):
+                used_tags.add(t)
+        new_paths[path] = pi
+    spec["paths"] = new_paths
+
+    # Keep only tags that have at least one public operation
+    if "tags" in spec and isinstance(spec["tags"], list):
+        spec["tags"] = [t for t in spec["tags"] if t.get("name") in used_tags]
+
+    # Strip internal repo file paths from public descriptions
+    spec = sanitize_public_descriptions(spec)
+    return spec
 
 
 def resolve_ref(spec: dict, obj: Any, seen: set[str] | None = None) -> Any:
@@ -72,7 +173,13 @@ def resolve_ref(spec: dict, obj: Any, seen: set[str] | None = None) -> Any:
     return obj
 
 
-def synthesize_example(spec: dict, schema: Any, depth: int = 0, seen: set[str] | None = None) -> Any:
+def synthesize_example(
+    spec: dict,
+    schema: Any,
+    depth: int = 0,
+    seen: set[str] | None = None,
+    keep_body_api_key: bool = False,
+) -> Any:
     if depth > 4:
         return {}
     if seen is None:
@@ -98,14 +205,16 @@ def synthesize_example(spec: dict, schema: Any, depth: int = 0, seen: set[str] |
     if "allOf" in schema and isinstance(schema["allOf"], list):
         merged: dict[str, Any] = {}
         for part in schema["allOf"]:
-            val = synthesize_example(spec, part, depth + 1, seen)
+            val = synthesize_example(spec, part, depth + 1, seen, keep_body_api_key=keep_body_api_key)
             if isinstance(val, dict):
                 merged.update(val)
         return merged
 
     for combiner in ("oneOf", "anyOf"):
         if combiner in schema and isinstance(schema[combiner], list) and schema[combiner]:
-            return synthesize_example(spec, schema[combiner][0], depth + 1, seen)
+            non_null_opts = [o for o in schema[combiner] if not (isinstance(o, dict) and o.get("type") == "null")]
+            chosen = non_null_opts[0] if non_null_opts else schema[combiner][0]
+            return synthesize_example(spec, chosen, depth + 1, seen, keep_body_api_key=keep_body_api_key)
 
     t = schema.get("type")
     if isinstance(t, list):
@@ -116,7 +225,8 @@ def synthesize_example(spec: dict, schema: Any, depth: int = 0, seen: set[str] |
         props = schema.get("properties", {})
         required = set(schema.get("required", []))
         out: dict[str, Any] = {}
-        # Include required fields + up to first 6 optional fields (skip legacy api_key body field since header is preferred)
+        if keep_body_api_key and depth == 0:
+            out["api_key"] = "{{apiKey}}"
         optional_added = 0
         for prop_name, prop_schema in props.items():
             if prop_name == "api_key":
@@ -163,6 +273,17 @@ def downgrade_31_to_30(node: Any) -> Any:
         return [downgrade_31_to_30(x) for x in node]
     if not isinstance(node, dict):
         return node
+
+    # Handle oneOf: [$ref, {type: 'null'}] -> allOf: [$ref], nullable: true
+    if "oneOf" in node and isinstance(node["oneOf"], list) and len(node["oneOf"]) == 2:
+        null_items = [x for x in node["oneOf"] if isinstance(x, dict) and x.get("type") == "null"]
+        non_null_items = [x for x in node["oneOf"] if not (isinstance(x, dict) and x.get("type") == "null")]
+        if len(null_items) == 1 and len(non_null_items) == 1 and "$ref" in non_null_items[0]:
+            out = {k: downgrade_31_to_30(v) for k, v in node.items() if k != "oneOf"}
+            out["nullable"] = True
+            out["allOf"] = [non_null_items[0]]
+            return out
+
     out: dict[str, Any] = {}
     for k, v in node.items():
         if k == "openapi":
@@ -181,6 +302,10 @@ def downgrade_31_to_30(node: Any) -> Any:
             else:
                 out["type"] = "string"
                 out["nullable"] = True
+            continue
+        if k == "type" and v == "null":
+            out["type"] = "object"
+            out["nullable"] = True
             continue
         if k == "examples" and isinstance(v, list) and v and "example" not in node:
             out["example"] = downgrade_31_to_30(v[0])
@@ -208,6 +333,8 @@ def extract_operations(spec: dict) -> list[dict[str, Any]]:
         if not isinstance(path_item, dict):
             continue
         path_params = path_item.get("parameters", [])
+        body_only_key = path in BODY_ONLY_API_KEY_PATHS
+
         for method in HTTP_METHODS:
             if method not in path_item:
                 continue
@@ -220,7 +347,6 @@ def extract_operations(spec: dict) -> list[dict[str, Any]]:
             summary = (op.get("summary") or op_id).strip()
             description = (op.get("description") or "").strip()
 
-            # Parameters
             all_params = [resolve_ref(spec, p) for p in (path_params + op.get("parameters", []))]
             query_params = []
             path_vars = []
@@ -246,7 +372,6 @@ def extract_operations(spec: dict) -> list[dict[str, Any]]:
                 elif p_in == "header":
                     header_params.append(item)
 
-            # Security -> headers
             op_security = op.get("security")
             if op_security is None:
                 op_security = default_security
@@ -265,29 +390,28 @@ def extract_operations(spec: dict) -> list[dict[str, Any]]:
                     has_body = True
                     media = content["application/json"]
                     if "example" in media:
-                        body_json = media["example"]
+                        body_json = copy.deepcopy(media["example"])
                     elif "examples" in media and isinstance(media["examples"], dict) and media["examples"]:
                         first_ex = next(iter(media["examples"].values()))
                         first_ex = resolve_ref(spec, first_ex)
-                        body_json = first_ex.get("value") if isinstance(first_ex, dict) else None
+                        body_json = copy.deepcopy(first_ex.get("value")) if isinstance(first_ex, dict) else None
                     if body_json is None:
-                        body_json = synthesize_example(spec, media.get("schema", {}))
+                        body_json = synthesize_example(spec, media.get("schema", {}), keep_body_api_key=body_only_key)
+                    elif body_only_key and isinstance(body_json, dict) and "api_key" not in body_json:
+                        body_json = {"api_key": "{{apiKey}}", **body_json}
 
             if has_body:
                 headers.append({"name": "Content-Type", "value": "application/json", "enabled": True})
 
-            # Auth headers derived from security schemes
             if "analyticsApiKey" in sec_names:
                 headers.append({"name": "Authorization", "value": "Bearer {{analyticsKey}}", "enabled": True, "env_var": "BILLDOG_ANALYTICS_KEY", "bearer": True})
             elif "scimToken" in sec_names:
                 headers.append({"name": "Authorization", "value": "Bearer {{scimToken}}", "enabled": True, "env_var": "BILLDOG_SCIM_TOKEN", "bearer": True})
-            elif "apiKey" in sec_names or "billdogApiKey" in sec_names:
-                is_admin = tag in ("Admin", "Auth Admin")
+            elif ("apiKey" in sec_names or "billdogApiKey" in sec_names) and not body_only_key:
+                is_admin = tag in ("Auth Admin",)
                 var = "{{secretKey}}" if is_admin else "{{apiKey}}"
                 env_var = "BILLDOG_SECRET_KEY" if is_admin else "BILLDOG_API_KEY"
                 headers.append({"name": "X-BillDog-API-Key", "value": var, "enabled": True, "env_var": env_var})
-            elif "bearerAuth" in sec_names:
-                headers.append({"name": "Authorization", "value": "Bearer {{bearerToken}}", "enabled": True, "env_var": "BILLDOG_BEARER_TOKEN", "bearer": True})
 
             if "billdogSession" in sec_names:
                 headers.append({"name": "X-BillDog-Session", "value": "{{sessionToken}}", "enabled": False, "env_var": "BILLDOG_SESSION_TOKEN"})
@@ -312,16 +436,14 @@ def extract_operations(spec: dict) -> list[dict[str, Any]]:
                 "headers": headers,
                 "has_body": has_body,
                 "body_json": body_json,
+                "body_only_key": body_only_key,
                 "security": sorted(sec_names),
             })
     return ops
 
 
 def generate_openapi(source_spec: dict, out_dir: Path) -> tuple[dict, dict]:
-    spec_31 = copy.deepcopy(source_spec)
-    spec_31["servers"] = [
-        {"url": PUBLIC_SERVER_URL, "description": PUBLIC_SERVER_DESC}
-    ]
+    spec_31 = build_public_spec(source_spec)
     spec_30 = downgrade_31_to_30(spec_31)
 
     for folder in (out_dir / "openapi", out_dir / "apidog"):
@@ -338,7 +460,6 @@ def generate_openapi(source_spec: dict, out_dir: Path) -> tuple[dict, dict]:
         json.dump(spec_30, f, indent=2, ensure_ascii=False)
         f.write("\n")
 
-    # Apidog directory gets the canonical 3.1.0 spec + guide
     shutil.copyfile(out_dir / "openapi" / "openapi.yaml", out_dir / "apidog" / "openapi.yaml")
     shutil.copyfile(out_dir / "openapi" / "openapi.json", out_dir / "apidog" / "openapi.json")
 
@@ -394,8 +515,7 @@ vars:secret [
   sessionToken,
   deviceKey,
   analyticsKey,
-  scimToken,
-  bearerToken
+  scimToken
 ]
 """
     (bruno_dir / "environments" / "Production.bru").write_text(prod_env, encoding="utf-8")
@@ -420,7 +540,6 @@ vars:secret [
                 suffix += 1
             used_names.add(fname.lower())
 
-            # Bruno uses :param for path variables
             bru_path = re.sub(r"\{([^}]+)\}", r":\1", op["path"])
             method_l = op["method"].lower()
             body_type = "json" if op["has_body"] else "none"
@@ -464,11 +583,20 @@ vars:secret [
                 lines += ["", "body:json {", escape_bru_block(pretty), "}"]
 
             if op["description"]:
-                # Avoid closing brace collisions in docs block
                 safe_doc = op["description"].replace("\n}", "\n }")
                 lines += ["", "docs {", escape_bru_block(safe_doc), "}"]
 
             (tag_dir / f"{fname}.bru").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def replace_body_vars(body_obj: Any, replacer) -> Any:
+    if isinstance(body_obj, str):
+        return replacer(body_obj)
+    if isinstance(body_obj, list):
+        return [replace_body_vars(x, replacer) for x in body_obj]
+    if isinstance(body_obj, dict):
+        return {k: replace_body_vars(v, replacer) for k, v in body_obj.items()}
+    return body_obj
 
 
 def generate_hoppscotch(ops: list[dict], out_dir: Path) -> None:
@@ -479,21 +607,23 @@ def generate_hoppscotch(ops: list[dict], out_dir: Path) -> None:
     for op in ops:
         by_tag.setdefault(op["tag"], []).append(op)
 
+    def hopp_var(val: str) -> str:
+        return val.replace("{{", "<<").replace("}}", ">>")
+
     folders = []
     for tag, tag_ops in by_tag.items():
         reqs = []
         for op in tag_ops:
-            # Hoppscotch uses <<baseUrl>> for environment variables
             endpoint = f"<<baseUrl>>{op['path']}"
-            headers = []
-            for h in op["headers"]:
-                val = h["value"].replace("{{", "<<").replace("}}", ">>")
-                headers.append({
+            headers = [
+                {
                     "key": h["name"],
-                    "value": val,
+                    "value": hopp_var(h["value"]),
                     "active": bool(h["enabled"]),
                     "description": "",
-                })
+                }
+                for h in op["headers"]
+            ]
             params = [
                 {
                     "key": qp["name"],
@@ -504,9 +634,10 @@ def generate_hoppscotch(ops: list[dict], out_dir: Path) -> None:
                 for qp in op["query_params"]
             ]
             if op["has_body"]:
+                b_obj = replace_body_vars(op["body_json"] if op["body_json"] is not None else {}, hopp_var)
                 body = {
                     "contentType": "application/json",
-                    "body": json.dumps(op["body_json"] if op["body_json"] is not None else {}, indent=2, ensure_ascii=False),
+                    "body": json.dumps(b_obj, indent=2, ensure_ascii=False),
                 }
             else:
                 body = {"contentType": None, "body": None}
@@ -559,7 +690,6 @@ def generate_hoppscotch(ops: list[dict], out_dir: Path) -> None:
             {"key": "deviceKey", "initialValue": "", "currentValue": "", "secret": True},
             {"key": "analyticsKey", "initialValue": "bd_mcp_your_key_here", "currentValue": "", "secret": True},
             {"key": "scimToken", "initialValue": "", "currentValue": "", "secret": True},
-            {"key": "bearerToken", "initialValue": "", "currentValue": "", "secret": True},
         ],
         "description": "Official BillDog REST API collection (https://api.billdog.io/v1) for paywalls, subscriptions, offerings, experiments, analytics, messaging, surveys, and BillDog Auth.",
     }
@@ -582,7 +712,6 @@ def generate_hoppscotch(ops: list[dict], out_dir: Path) -> None:
                 {"key": "deviceKey", "initialValue": "", "currentValue": "", "secret": True},
                 {"key": "analyticsKey", "initialValue": "bd_mcp_your_key_here", "currentValue": "", "secret": True},
                 {"key": "scimToken", "initialValue": "", "currentValue": "", "secret": True},
-                {"key": "bearerToken", "initialValue": "", "currentValue": "", "secret": True},
             ],
         }
     ]
@@ -622,7 +751,6 @@ def generate_insomnia(ops: list[dict], out_dir: Path) -> None:
                 "deviceKey": "",
                 "analyticsKey": "bd_mcp_your_key_here",
                 "scimToken": "",
-                "bearerToken": "",
             },
             "isPrivate": False,
             "_type": "environment",
@@ -657,6 +785,9 @@ def generate_insomnia(ops: list[dict], out_dir: Path) -> None:
     for op in ops:
         by_tag.setdefault(op["tag"], []).append(op)
 
+    def ins_var(val: str) -> str:
+        return re.sub(r"\{\{(\w+)\}\}", r"{{ _.\1 }}", val)
+
     for tag_idx, (tag, tag_ops) in enumerate(by_tag.items()):
         fld_id = stable_id("fld", f"tag:{tag}")
         resources.append({
@@ -670,10 +801,6 @@ def generate_insomnia(ops: list[dict], out_dir: Path) -> None:
         })
         for op_idx, op in enumerate(tag_ops):
             req_id = stable_id("req", f"{op['method']}:{op['path']}")
-            # Insomnia uses {{ _.var }} syntax
-            def ins_var(val: str) -> str:
-                return re.sub(r"\{\{(\w+)\}\}", r"{{ _.\1 }}", val)
-
             url = f"{{{{ _.baseUrl }}}}{op['path']}"
             headers = [
                 {
@@ -694,9 +821,10 @@ def generate_insomnia(ops: list[dict], out_dir: Path) -> None:
             ]
             body: dict[str, Any] = {}
             if op["has_body"]:
+                b_obj = replace_body_vars(op["body_json"] if op["body_json"] is not None else {}, ins_var)
                 body = {
                     "mimeType": "application/json",
-                    "text": json.dumps(op["body_json"] if op["body_json"] is not None else {}, indent=2, ensure_ascii=False),
+                    "text": json.dumps(b_obj, indent=2, ensure_ascii=False),
                 }
             resources.append({
                 "_id": req_id,
@@ -731,17 +859,15 @@ def generate_kong(spec_30: dict, ops: list[dict], out_dir: Path) -> None:
     kong_dir = out_dir / "kong"
     kong_dir.mkdir(parents=True, exist_ok=True)
 
-    # Group methods per path for Kong routes
     by_path: dict[str, dict[str, Any]] = {}
     for op in ops:
-        entry = by_path.setdefault(op["path"], {"methods": [], "tags": set(), "op_id": op["operationId"]})
+        entry = by_path.setdefault(op["path"], {"methods": [], "tags": set()})
         if op["method"] not in entry["methods"]:
             entry["methods"].append(op["method"])
         entry["tags"].add(slugify(op["tag"]))
 
     routes = []
     for path, info in by_path.items():
-        # Convert OpenAPI path params {id} into Kong regex path if present
         if "{" in path:
             regex_path = "~^" + re.sub(r"\{[^}]+\}", "[^/]+", path) + "$"
             kong_paths = [regex_path]
@@ -757,9 +883,7 @@ def generate_kong(spec_30: dict, ops: list[dict], out_dir: Path) -> None:
 
     kong_config = {
         "_format_version": "3.0",
-        "_info": {
-            "select_tags": ["billdog"],
-        },
+        "_info": {"select_tags": ["billdog"]},
         "services": [
             {
                 "name": "billdog-api",
@@ -772,7 +896,6 @@ def generate_kong(spec_30: dict, ops: list[dict], out_dir: Path) -> None:
     with open(kong_dir / "kong.yaml", "w", encoding="utf-8") as f:
         yaml.safe_dump(kong_config, f, sort_keys=False, allow_unicode=True, width=120)
 
-    # Kong Konnect Developer Portal spec (OpenAPI 3.0.3)
     with open(kong_dir / "konnect-portal-spec.yaml", "w", encoding="utf-8") as f:
         yaml.safe_dump(spec_30, f, sort_keys=False, allow_unicode=True, width=120)
 
@@ -791,17 +914,19 @@ def format_curl_command(op: dict) -> str:
         if not h["enabled"]:
             continue
         if h.get("env_var"):
-            if h.get("bearer"):
-                val = f'Bearer ${{{h["env_var"]}}}'
-            else:
-                val = f'${{{h["env_var"]}}}'
+            val = f'Bearer ${{{h["env_var"]}}}' if h.get("bearer") else f'${{{h["env_var"]}}}'
             lines.append(f'  -H "{h["name"]}: {val}" \\')
         else:
             lines.append(f'  -H "{h["name"]}: {h["value"]}" \\')
 
     if op["has_body"]:
-        body_str = json.dumps(op["body_json"] if op["body_json"] is not None else {}, indent=2, ensure_ascii=False)
-        body_str = body_str.replace("'", "'\"'\"'")
+        body_obj = op["body_json"] if op["body_json"] is not None else {}
+        body_str = json.dumps(body_obj, indent=2, ensure_ascii=False)
+        if op["body_only_key"] and "{{apiKey}}" in body_str:
+            # Interpolate $BILLDOG_API_KEY cleanly in bash
+            body_str = body_str.replace("'", "'\"'\"'").replace("{{apiKey}}", "'\"${BILLDOG_API_KEY}\"'")
+        else:
+            body_str = body_str.replace("'", "'\"'\"'")
         lines.append(f"  -d '{body_str}'")
     else:
         lines[-1] = lines[-1].rstrip(" \\")
@@ -823,7 +948,6 @@ export BILLDOG_DEVICE_ID="$BillDogAnonymousID:00000000-0000-0000-0000-0000000000
 export BILLDOG_DEVICE_KEY=""
 export BILLDOG_ANALYTICS_KEY="bd_mcp_your_key_here"
 export BILLDOG_SCIM_TOKEN=""
-export BILLDOG_BEARER_TOKEN=""
 """
     (curl_dir / "env.sh.example").write_text(env_example, encoding="utf-8")
 
@@ -843,7 +967,7 @@ export BILLDOG_BEARER_TOKEN=""
         "# Edit curl/env.sh with your bd_public_... or bd_secret_... key",
         "source curl/env.sh",
         "source curl/offerings.sh",
-        "billdog_list_offerings",
+        "billdog_listofferings",
         "```",
         "",
         "## Endpoints by Category",
@@ -923,7 +1047,7 @@ def main() -> None:
     generate_kong(spec_30, ops, out_dir)
     generate_curl(ops, out_dir)
 
-    print(f"Generated all 6 API client packages for {len(ops)} operations across {len(spec_31.get('paths', {}))} paths in {out_dir}")
+    print(f"Generated all 6 public API client packages for {len(ops)} operations across {len(spec_31.get('paths', {}))} paths in {out_dir}")
 
 
 if __name__ == "__main__":

@@ -30,10 +30,10 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/bdsurvey-list/index.ts`. Returns the project's
+  Returns the project's
   active surveys the proven customer is eligible for, newest first. A
   missing key is 401 `UNAUTHORIZED`.
-  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  AUTHORITY: the customer comes from the
   caller's PROOF, never from a body selector (`customer_id`: a
   `customers.id`, or the app's own user id, which may be a UUID). A session acts on its own
   customer (a selector naming another is 403 `ACCESS_DENIED`,

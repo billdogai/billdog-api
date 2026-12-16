@@ -30,7 +30,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/fetch-paywall/index.ts`. Name the wall with
+  Name the wall with
   exactly one of `paywall_identifier` (the identifier the developer typed)
   or `paywall_id` (the wall's UUID — the reference BillDog stores, e.g. a
   builder "Show Another Paywall" action). Neither is tried as the other: a
@@ -52,7 +52,7 @@ docs {
   are the context the wall's audience rules are evaluated against; a rule on
   one the caller did not send does not match.
 
-  AUTHORITY (`_shared/experiments/caller-customer.ts`): WHO the wall is
+  AUTHORITY: WHO the wall is
   targeted, bucketed and counted for comes from the caller's PROOF. A
   session acts on its own customer (a `customer_id` or person-scoped
   `app_user_id` naming another is 403 `ACCESS_DENIED`, `target_mismatch`;

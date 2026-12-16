@@ -15,11 +15,13 @@ headers {
 }
 
 body:json {
-  {}
+  {
+    "api_key": "{{apiKey}}"
+  }
 }
 
 docs {
-  Source: `supabase/functions/validate-api-key/index.ts`. The key to check
+  The key to check
   is the body `api_key` ONLY (trimmed); the `X-BillDog-API-Key` header is
   not read. A missing `api_key` is 400 `MISSING_REQUIRED_FIELD`. A key
   that fails is NOT answered `valid: false`: it is the key validator's

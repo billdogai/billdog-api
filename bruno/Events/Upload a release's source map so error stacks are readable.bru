@@ -24,7 +24,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/upload-sourcemap/index.ts`. Called from a build
+  Called from a build
   pipeline. Takes the PROJECT's secret key (`permissions.write`), read from
   the `X-BillDog-API-Key` header only; a public key, or a secret key the
   project does not own, is 403 `INSUFFICIENT_PERMISSIONS`. A missing or

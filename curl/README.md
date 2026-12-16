@@ -9,28 +9,27 @@ cp curl/env.sh.example curl/env.sh
 # Edit curl/env.sh with your bd_public_... or bd_secret_... key
 source curl/env.sh
 source curl/offerings.sh
-billdog_list_offerings
+billdog_listofferings
 ```
 
 ## Endpoints by Category
 
 - [Auth](#auth) (`curl/auth.sh` — 22 endpoints)
-- [Auth Admin](#auth-admin) (`curl/auth-admin.sh` — 5 endpoints)
+- [Auth Admin](#auth-admin) (`curl/auth-admin.sh` — 1 endpoints)
 - [SCIM](#scim) (`curl/scim.sh` — 15 endpoints)
 - [Admin](#admin) (`curl/admin.sh` — 4 endpoints)
 - [Events](#events) (`curl/events.sh` — 10 endpoints)
-- [Paywalls](#paywalls) (`curl/paywalls.sh` — 9 endpoints)
+- [Paywalls](#paywalls) (`curl/paywalls.sh` — 7 endpoints)
 - [Feedback](#feedback) (`curl/feedback.sh` — 1 endpoints)
 - [Notifications](#notifications) (`curl/notifications.sh` — 1 endpoints)
 - [Billing](#billing) (`curl/billing.sh` — 1 endpoints)
 - [Analytics](#analytics) (`curl/analytics.sh` — 1 endpoints)
-- [Customer](#customer) (`curl/customer.sh` — 20 endpoints)
+- [Customer](#customer) (`curl/customer.sh` — 21 endpoints)
 - [Experiments](#experiments) (`curl/experiments.sh` — 2 endpoints)
-- [Feature Flags](#feature-flags) (`curl/feature-flags.sh` — 1 endpoints)
+- [Feature Flags](#feature-flags) (`curl/feature-flags.sh` — 2 endpoints)
 - [Purchases](#purchases) (`curl/purchases.sh` — 24 endpoints)
 - [Offerings](#offerings) (`curl/offerings.sh` — 9 endpoints)
 - [Devices](#devices) (`curl/devices.sh` — 4 endpoints)
-- [Customers](#customers) (`curl/customers.sh` — 3 endpoints)
 - [Surveys](#surveys) (`curl/surveys.sh` — 4 endpoints)
 - [Placements](#placements) (`curl/placements.sh` — 1 endpoints)
 
@@ -311,33 +310,6 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-account-de
 
 ## Auth Admin
 
-### `POST /manage-auth-settings` — Project auth settings, SSO connections, SCIM tokens and signing keys
-
-```bash
-curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/manage-auth-settings" \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer ${BILLDOG_BEARER_TOKEN}" \
-  -d '{
-  "project_id": "00000000-0000-0000-0000-000000000000",
-  "action": "get",
-  "environment": "sandbox",
-  "connection_id": "00000000-0000-0000-0000-000000000000",
-  "connection": {
-    "name": "string",
-    "kind": "oidc",
-    "id": "00000000-0000-0000-0000-000000000000",
-    "enabled": true,
-    "allow_idp_initiated": true,
-    "organization_id": "00000000-0000-0000-0000-000000000000",
-    "sso_return_origin": "string",
-    "oidc_issuer": "string"
-  },
-  "key_id": "00000000-0000-0000-0000-000000000000",
-  "hosted_label": "string",
-  "force_rename": true
-}'
-```
-
 ### `POST /manage-jwt-templates` — List, upsert, delete or preview the extra claims a session token carries
 
 ```bash
@@ -349,53 +321,6 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/manage-jwt-temp
   "name": "string",
   "claims": {},
   "ttl_seconds": 1
-}'
-```
-
-### `POST /auth-provision-keys` — Provision or rotate signing keys
-
-```bash
-curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-provision-keys" \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer ${BILLDOG_BEARER_TOKEN}" \
-  -d '{
-  "project_id": "00000000-0000-0000-0000-000000000000",
-  "action": "provision",
-  "environment": "sandbox"
-}'
-```
-
-### `POST /auth-import` — Import users from Clerk, Auth0 or Firebase
-
-```bash
-curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-import" \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer ${BILLDOG_BEARER_TOKEN}" \
-  -d '{
-  "action": "begin",
-  "project_id": "00000000-0000-0000-0000-000000000000",
-  "environment": "sandbox",
-  "source": "clerk",
-  "job_id": "00000000-0000-0000-0000-000000000000",
-  "total_rows": 1,
-  "users": [
-    {}
-  ],
-  "hash_config": {}
-}'
-```
-
-### `POST /auth-impersonate` — Act as a user, for support
-
-```bash
-curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-impersonate" \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer ${BILLDOG_BEARER_TOKEN}" \
-  -d '{
-  "project_id": "00000000-0000-0000-0000-000000000000",
-  "user_id": "00000000-0000-0000-0000-000000000000",
-  "reason": "string",
-  "environment": "sandbox"
 }'
 ```
 
@@ -512,7 +437,7 @@ curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/ServiceP
 
 ```bash
 curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/sdk-config" \
-  -H "X-BillDog-API-Key: ${BILLDOG_SECRET_KEY}"
+  -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}"
 ```
 
 ### `POST /sdk-renderer-version` — Fetch renderer version info for SDK updates
@@ -530,7 +455,9 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/sdk-renderer-ve
 ```bash
 curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/validate-api-key" \
   -H "Content-Type: application/json" \
-  -d '{}'
+  -d '{
+  "api_key": "'"${BILLDOG_API_KEY}"'"
+}'
 ```
 
 ### `GET /health-check` — Check API health status
@@ -719,8 +646,9 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/trigger-inapp-m
 ```bash
 curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/list-walls" \
   -H "Content-Type: application/json" \
-  -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
-  -d '{}'
+  -d '{
+  "api_key": "'"${BILLDOG_API_KEY}"'"
+}'
 ```
 
 ### `POST /fetch-wall` — Fetch paywall configuration
@@ -728,8 +656,8 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/list-walls" \
 ```bash
 curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/fetch-wall" \
   -H "Content-Type: application/json" \
-  -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
+  "api_key": "'"${BILLDOG_API_KEY}"'",
   "wall_identifier": "string"
 }'
 ```
@@ -767,27 +695,8 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/fetch-paywall-d
 ```bash
 curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/list-paywalls" \
   -H "Content-Type: application/json" \
-  -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
-  -d '{}'
-```
-
-### `GET /get-preview-paywall` — Resolve a paywall preview link (QR code / share link) by its token
-
-```bash
-curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/get-preview-paywall?token=string"
-```
-
-### `POST /get-preview-paywall` — Preview a wall from the dashboard
-
-```bash
-curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/get-preview-paywall" \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer ${BILLDOG_BEARER_TOKEN}" \
   -d '{
-  "wall_id": "string",
-  "identifier": "string",
-  "platform": "string",
-  "draft": true
+  "api_key": "'"${BILLDOG_API_KEY}"'"
 }'
 ```
 
@@ -1009,6 +918,28 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/complete-pendin
 }'
 ```
 
+### `POST /user-properties` — Apply operations to one person's profile properties
+
+```bash
+curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/user-properties" \
+  -H "Content-Type: application/json" \
+  -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
+  -d '{
+  "distinct_id": "string",
+  "operations": [
+    {
+      "operation": "$set",
+      "key": "string",
+      "value": "string",
+      "keys": [
+        "string"
+      ]
+    }
+  ],
+  "project_id": "00000000-0000-0000-0000-000000000000"
+}'
+```
+
 ### `POST /discover-segments` — Discover behavioural segments in the project's customers
 
 ```bash
@@ -1144,6 +1075,18 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/redeem-with-cur
 }'
 ```
 
+### `POST /check-user-access` — Assess user access restriction status
+
+```bash
+curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/check-user-access" \
+  -H "Content-Type: application/json" \
+  -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
+  -d '{
+  "appUserId": "string",
+  "customer_id": "string"
+}'
+```
+
 ### `POST /sync-subscriber` — Set a customer's messaging channel preferences (and, server-side, contact profile)
 
 ```bash
@@ -1160,24 +1103,6 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/sync-subscriber
   ],
   "custom_attributes": {},
   "push_subscribed": true
-}'
-```
-
-### `POST /restrict-user-access` — Restrict a customer's access (dashboard admin action)
-
-```bash
-curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/restrict-user-access" \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer ${BILLDOG_BEARER_TOKEN}" \
-  -d '{
-  "projectId": "00000000-0000-0000-0000-000000000000",
-  "reason": "fraud_detected",
-  "confirmedNotLegitimate": true,
-  "confirmedDeleteMetadata": true,
-  "appUserId": "string",
-  "customerId": "00000000-0000-0000-0000-000000000000",
-  "isSandbox": true,
-  "notes": "string"
 }'
 ```
 
@@ -1225,6 +1150,22 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/feature-flag-de
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{}'
+```
+
+### `POST /feature-flags/evaluate` — Evaluate active feature flags for a user
+
+```bash
+curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/feature-flags/evaluate" \
+  -H "Content-Type: application/json" \
+  -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
+  -d '{
+  "customer_id": "string",
+  "anonymous_id": "string",
+  "country": "string",
+  "platform": "string",
+  "app_version": "string",
+  "sdk_version": "string"
+}'
 ```
 
 ## Purchases
@@ -1676,8 +1617,8 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/delete-offering
 ```bash
 curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/list-offering-packages" \
   -H "Content-Type: application/json" \
-  -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
+  "api_key": "'"${BILLDOG_API_KEY}"'",
   "offering_id": "00000000-0000-0000-0000-000000000000",
   "limit": 20,
   "offset": 0,
@@ -1806,58 +1747,6 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/set-device-iden
   "att_status": "string",
   "advertising_id": "string",
   "android_id": "string"
-}'
-```
-
-## Customers
-
-### `POST /user-properties` — Apply operations to one person's profile properties
-
-```bash
-curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/user-properties" \
-  -H "Content-Type: application/json" \
-  -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
-  -d '{
-  "distinct_id": "string",
-  "operations": [
-    {
-      "operation": "$set",
-      "key": "string",
-      "value": "string",
-      "keys": [
-        "string"
-      ]
-    }
-  ],
-  "project_id": "00000000-0000-0000-0000-000000000000"
-}'
-```
-
-### `POST /check-user-access` — Assess user access restriction status
-
-```bash
-curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/check-user-access" \
-  -H "Content-Type: application/json" \
-  -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
-  -d '{
-  "appUserId": "string",
-  "customer_id": "string"
-}'
-```
-
-### `POST /feature-flags/evaluate` — Evaluate active feature flags for a user
-
-```bash
-curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/feature-flags/evaluate" \
-  -H "Content-Type: application/json" \
-  -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
-  -d '{
-  "customer_id": "string",
-  "anonymous_id": "string",
-  "country": "string",
-  "platform": "string",
-  "app_version": "string",
-  "sdk_version": "string"
 }'
 ```
 

@@ -23,7 +23,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/fetch-paywall-draft/index.ts`. Returns the wall's
+  Returns the wall's
   DRAFT config (`wall_config_draft`) when the wall has one, else its published
   config. A draft is served as exported for SDKs: its stored
   `configuration_sdk`, else the draft exported now, else (only if that export

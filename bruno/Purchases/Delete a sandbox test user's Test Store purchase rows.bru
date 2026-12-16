@@ -22,7 +22,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/sdk-clear-purchases/index.ts`. Called by
+  Called by
   `@billdog.io/sandbox-testing` (`clearPurchases`). A test key in the
   `X-BillDog-API-Key` header only (missing: 400 `MISSING_REQUIRED_FIELD`;
   live: 401 `UNAUTHORIZED`), no customer proof.

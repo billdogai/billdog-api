@@ -31,8 +31,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/experiment-config/index.ts`.
-  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  AUTHORITY: the customer comes from the
   caller's PROOF, never from the body `user_id`. A session acts on its own
   customer (`user_id` must be its own label, or a device-scoped id, which
   is ignored; another is 403 `ACCESS_DENIED`, `target_mismatch`); a device

@@ -11,7 +11,7 @@ get {
 }
 
 docs {
-  Source: `supabase/functions/health-check/index.ts`. Public; no key. Checks
+  Public; no key. Checks
   the database and storage. `data.status` is `healthy`, `degraded`
   (storage unreachable: still 200) or `unhealthy` (database unreachable:
   503, with the same body). The function answers any method.

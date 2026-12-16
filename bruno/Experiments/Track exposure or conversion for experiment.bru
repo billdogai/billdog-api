@@ -30,8 +30,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/experiment-event/index.ts`.
-  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  AUTHORITY: the customer comes from the
   caller's PROOF, never from the body `user_id` (a
   `customers.id`, or the app's own user id, which may be a UUID). A session acts on its own
   customer (naming another is 403 `ACCESS_DENIED`, `target_mismatch`); a

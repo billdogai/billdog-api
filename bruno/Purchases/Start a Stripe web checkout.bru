@@ -32,34 +32,34 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/create-web-checkout/index.ts` (schema
+  (schema
   `CheckoutSchema`). Two callers, two credentials:
 
   - `:key` — an SDK request carrying a project API key. WHO the checkout
-    is for comes from the PROOF: a project secret key names its customer
-    (`customer_id` UUID or `app_user_id` label; an unknown person label
-    is created), a BillDog Auth session is its own customer, a device key
-    its own anonymous customer (a fresh device is created here, key
-    bound) or the person a logged-in (non-anonymous) `app_user_id` names
-    (an anonymous label is ignored; an unknown person label is added to
-    the device's customer, or gets a new customer when the device already
-    carries another person's label). A `customer_id` that is not a UUID is
-    read as an `app_user_id` label. A public key alone is 403
-    `PROOF_REQUIRED`; a selector naming someone else is 403
-    `ACCESS_DENIED` (`target_mismatch`). No recent-sign-in (reauth) check
-    is made: any valid session or device proof may start a checkout.
+   is for comes from the PROOF: a project secret key names its customer
+   (`customer_id` UUID or `app_user_id` label; an unknown person label
+   is created), a BillDog Auth session is its own customer, a device key
+   its own anonymous customer (a fresh device is created here, key
+   bound) or the person a logged-in (non-anonymous) `app_user_id` names
+   (an anonymous label is ignored; an unknown person label is added to
+   the device's customer, or gets a new customer when the device already
+   carries another person's label). A `customer_id` that is not a UUID is
+   read as an `app_user_id` label. A public key alone is 403
+   `PROOF_REQUIRED`; a selector naming someone else is 403
+   `ACCESS_DENIED` (`target_mismatch`). No recent-sign-in (reauth) check
+   is made: any valid session or device proof may start a checkout.
   - `:token` — the hosted checkout page, which holds no key and presents
-    the server-signed `checkout_token` that `get-paywall-by-slug` minted
-    for it (sealing the project, the environment, the placement and the
-    set of products; a product outside the set is 404
-    `PRODUCT_NOT_FOUND`, `reason: not_offered`). An invalid or expired
-    token, or neither a key nor a token, is 401 `UNAUTHORIZED`. The
-    checkout is UNBOUND (`pending_checkouts.customer_id` null) until a
-    proven `redeem-purchase` binds it. An anonymous device id sent as the
-    label without its key is refused (403 `PROOF_REQUIRED`,
-    `reason: 'no_device'`). Its return URLs must lead back to the project:
-    a verified project domain over https, `billdog://`, or localhost for
-    a sandbox token, else 400 (`reason: redirect_not_allowed`).
+   the server-signed `checkout_token` that `get-paywall-by-slug` minted
+   for it (sealing the project, the environment, the placement and the
+   set of products; a product outside the set is 404
+   `PRODUCT_NOT_FOUND`, `reason: not_offered`). An invalid or expired
+   token, or neither a key nor a token, is 401 `UNAUTHORIZED`. The
+   checkout is UNBOUND (`pending_checkouts.customer_id` null) until a
+   proven `redeem-purchase` binds it. An anonymous device id sent as the
+   label without its key is refused (403 `PROOF_REQUIRED`,
+   `reason: 'no_device'`). Its return URLs must lead back to the project:
+   a verified project domain over https, `billdog://`, or localhost for
+   a sandbox token, else 400 (`reason: redirect_not_allowed`).
 
   The project ALWAYS comes from the credential (a differing body
   `project_id` is 403 `ACCESS_DENIED`, `reason: 'project_mismatch'`). The

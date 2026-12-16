@@ -8,16 +8,17 @@ BILLDOG_BASE_URL="${BILLDOG_BASE_URL:-https://api.billdog.io/v1}"
 billdog_listwalls() {
   curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/list-walls" \
     -H "Content-Type: application/json" \
-    -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
-    -d '{}'
+    -d '{
+    "api_key": "'"${BILLDOG_API_KEY}"'"
+  }'
 }
 
 # POST /fetch-wall — Fetch paywall configuration
 billdog_fetchwall() {
   curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/fetch-wall" \
     -H "Content-Type: application/json" \
-    -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
+    "api_key": "'"${BILLDOG_API_KEY}"'",
     "wall_identifier": "string"
   }'
 }
@@ -52,25 +53,8 @@ billdog_fetchpaywalldraft() {
 billdog_listpaywalls() {
   curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/list-paywalls" \
     -H "Content-Type: application/json" \
-    -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
-    -d '{}'
-}
-
-# GET /get-preview-paywall — Resolve a paywall preview link (QR code / share link) by its token
-billdog_getpreviewpaywallbytoken() {
-  curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/get-preview-paywall?token=string"
-}
-
-# POST /get-preview-paywall — Preview a wall from the dashboard
-billdog_getpreviewpaywallfordashboard() {
-  curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/get-preview-paywall" \
-    -H "Content-Type: application/json" \
-    -H "Authorization: Bearer ${BILLDOG_BEARER_TOKEN}" \
     -d '{
-    "wall_id": "string",
-    "identifier": "string",
-    "platform": "string",
-    "draft": true
+    "api_key": "'"${BILLDOG_API_KEY}"'"
   }'
 }
 

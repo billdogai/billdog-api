@@ -1,7 +1,7 @@
 meta {
   name: Apply operations to one person's profile properties
   type: http
-  seq: 1
+  seq: 8
 }
 
 post {
@@ -36,9 +36,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/user-properties/index.ts`.
-
-  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  AUTHORITY: the customer comes from the
   caller's PROOF, never from a body selector alone. A session acts on its own
   customer (a person-scoped `distinct_id` naming another is 403
   `ACCESS_DENIED`, `target_mismatch`; an anonymous one is ignored); a device

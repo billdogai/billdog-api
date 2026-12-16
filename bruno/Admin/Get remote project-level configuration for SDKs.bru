@@ -11,20 +11,17 @@ post {
 }
 
 headers {
-  X-BillDog-API-Key: {{secretKey}}
+  X-BillDog-API-Key: {{apiKey}}
 }
 
 docs {
-  Source: `supabase/functions/sdk-config/index.ts`. Any project key (public
+  Any project key (public
   or secret), read from the `X-BillDog-API-Key` header ONLY: there is no
   request body and a body `api_key` is never read (a request without the
   header is 401 `MISSING_API_KEY`). The function answers any method; the iOS
   SDK uses GET. No customer proof is needed.
 
-  `data` is the project's stored `sdk_config` deep-merged over the defaults
-  (`_shared/sdk-config-defaults.json`: `analytics`, `auto_track`, `privacy`,
-  `persistence`, `network`, `rate_limits`, `identity`, `autocapture`,
-  `heatmaps`, `web_vitals`, `session_replay`, `error_tracking`), plus three
+  `data` is the project's stored `sdk_config` deep-merged over the defaults, plus three
   server-derived blocks a stored config can never set: `purchases` (per
   store, `status` `ready` / `credentials_missing` / `ownership_unproven` and
   `app_identifier`; omitted when it cannot be read), `web_push`

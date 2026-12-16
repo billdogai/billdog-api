@@ -12,11 +12,11 @@ post {
 
 headers {
   Content-Type: application/json
-  X-BillDog-API-Key: {{apiKey}}
 }
 
 body:json {
   {
+    "api_key": "{{apiKey}}",
     "offering_id": "00000000-0000-0000-0000-000000000000",
     "limit": 20,
     "offset": 0,
@@ -25,7 +25,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/list-offering-packages/index.ts`. Lists one
+  Lists one
   offering's packages ordered by `position`, paginated. Each package
   carries `id, package_identifier, position, metadata,
   app_store_promo_offer_id, play_offer_id, product_id`. `expand`

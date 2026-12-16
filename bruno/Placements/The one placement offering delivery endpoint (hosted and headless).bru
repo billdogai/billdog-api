@@ -31,8 +31,6 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/get-wall-for-placement/index.ts`.
-
   `render_mode: "hosted"` (default): `placement_identifier` is required;
   `paywall` carries the device-category `configurations`, complete — the
   same answer `fetch-paywall` builds (`buildHostedWallAnswer`), with
@@ -59,8 +57,7 @@ docs {
   project's entitlement catalogue, not the caller's grants. Clients
   never send the literal placement `default`.
 
-  Caller identity (`resolveCallerCustomer`,
-  `_shared/experiments/caller-customer.ts`): WHO the placement is
+  Caller identity: WHO the placement is
   resolved for comes from the proof. A device key acts on its own
   anonymous customer (created here if new), or on the person a logged-in
   (non-anonymous) `app_user_id` names when a customer already holds that

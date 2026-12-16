@@ -1,7 +1,7 @@
 meta {
   name: A customer's balances (query string)
   type: http
-  seq: 12
+  seq: 13
 }
 
 get {
@@ -25,7 +25,7 @@ headers {
 }
 
 docs {
-  Source: `supabase/functions/virtual-currency/index.ts` (`handleGetBalance`).
+  (`handleGetBalance`).
   Whose wallet follows the proof (see `/virtual-currency`); the secret key
   names the customer with `customer_id` or `app_user_id`. A public key alone
   is 403 `PROOF_REQUIRED`; a customer the project does not have is 404.

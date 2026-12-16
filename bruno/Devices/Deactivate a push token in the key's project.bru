@@ -23,7 +23,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/unregister-device-token/index.ts`. Sets every
+  Sets every
   ACTIVE `device_tokens` row in the key's project whose `token` equals the body
   `token` (narrowed to one `platform` when given) to `is_active: false`. Rows
   are never deleted. The SDKs call this on push opt-out.

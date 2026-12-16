@@ -28,8 +28,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/auth-attempt/index.ts` (body schema in
-  `_shared/auth-attempt-schema.ts`). A FIRST factor (`password`,
+  . A FIRST factor (`password`,
   `email_code`, `sms_code`) needs `identifier`; a SECOND factor (`totp`,
   `backup_code`) needs `mfa_token` and no identifier. A code minted with
   `purpose: reset_password` never completes a sign-in.

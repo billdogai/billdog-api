@@ -27,7 +27,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/feedback/index.ts`. Needs any project key
+  Needs any project key
   (public or secret), from the `X-BillDog-API-Key` header or the body
   `api_key`; no customer proof. A missing, invalid or
   throttled key is 401 `UNAUTHORIZED`; a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry).

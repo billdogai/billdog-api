@@ -198,47 +198,11 @@ services:
     tags:
     - billdog
     - auth
-  - name: billdog-manage-auth-settings
-    methods:
-    - POST
-    paths:
-    - /manage-auth-settings
-    strip_path: false
-    tags:
-    - billdog
-    - auth-admin
   - name: billdog-manage-jwt-templates
     methods:
     - POST
     paths:
     - /manage-jwt-templates
-    strip_path: false
-    tags:
-    - billdog
-    - auth-admin
-  - name: billdog-auth-provision-keys
-    methods:
-    - POST
-    paths:
-    - /auth-provision-keys
-    strip_path: false
-    tags:
-    - billdog
-    - auth-admin
-  - name: billdog-auth-import
-    methods:
-    - POST
-    paths:
-    - /auth-import
-    strip_path: false
-    tags:
-    - billdog
-    - auth-admin
-  - name: billdog-auth-impersonate
-    methods:
-    - POST
-    paths:
-    - /auth-impersonate
     strip_path: false
     tags:
     - billdog
@@ -683,16 +647,6 @@ services:
     tags:
     - billdog
     - paywalls
-  - name: billdog-get-preview-paywall
-    methods:
-    - GET
-    - POST
-    paths:
-    - /get-preview-paywall
-    strip_path: false
-    tags:
-    - billdog
-    - paywalls
   - name: billdog-check-wall-version
     methods:
     - POST
@@ -917,7 +871,7 @@ services:
     strip_path: false
     tags:
     - billdog
-    - customers
+    - customer
   - name: billdog-discover-segments
     methods:
     - POST
@@ -1063,21 +1017,12 @@ services:
     strip_path: false
     tags:
     - billdog
-    - customers
+    - customer
   - name: billdog-sync-subscriber
     methods:
     - POST
     paths:
     - /sync-subscriber
-    strip_path: false
-    tags:
-    - billdog
-    - customer
-  - name: billdog-restrict-user-access
-    methods:
-    - POST
-    paths:
-    - /restrict-user-access
     strip_path: false
     tags:
     - billdog
@@ -1099,7 +1044,7 @@ services:
     strip_path: false
     tags:
     - billdog
-    - customers
+    - feature-flags
   - name: billdog-record-external-event
     methods:
     - POST

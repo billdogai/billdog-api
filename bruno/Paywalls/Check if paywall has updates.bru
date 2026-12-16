@@ -1,7 +1,7 @@
 meta {
   name: Check if paywall has updates
   type: http
-  seq: 8
+  seq: 6
 }
 
 post {
@@ -23,7 +23,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/check-wall-version/index.ts`. Looks up the
+  Looks up the
   active wall of the key's project whose identifier is
   `paywall_identifier` (trimmed, interior whitespace collapsed); none is 404
   `PAYWALL_NOT_FOUND`. `has_update` is `version > current_version`, and false

@@ -23,8 +23,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/auth-token/index.ts` (exchange in
-  `_shared/auth-refresh.ts`). Rotates on every call. Presenting a token
+  . Rotates on every call. Presenting a token
   that has already been rotated away is treated as a stolen-token
   replay: the whole session family is killed and a revocation published.
 

@@ -26,9 +26,7 @@ body:json {
 }
 
 docs {
-  Source: `supabase/functions/check-trial-eligibility/index.ts`.
-
-  AUTHORITY (`_shared/customer-authority.ts`): the customer comes from the
+  AUTHORITY: the customer comes from the
   caller's PROOF, never from a body selector. A session acts on its own customer
   (a person label naming another is 403 `ACCESS_DENIED`, `target_mismatch`); a
   device key on its own anonymous customer (created on first launch), or on the
@@ -41,8 +39,7 @@ docs {
   consulted. An invalid proof, or a static `identity_hash`, is 401
   `PROOF_INVALID`.
 
-  The product is matched by its `product_identifier` or a store SKU
-  (`_shared/products-by-ref.ts`). An unknown product is not eligible
+  The product is matched by its `product_identifier` or a store SKU. An unknown product is not eligible
   (`reason: unknown_product`, `trial_period_days: null`). The trial length is the
   product's `trial_duration_days`, else its intro offer (`intro_duration` ×
   `intro_period`: day 1, week 7, month 30, year 365). Ineligible when the
