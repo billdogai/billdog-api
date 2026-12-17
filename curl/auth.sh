@@ -18,11 +18,11 @@ billdog_authsignup() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "identifier": "string",
+    "identifier": "pro_monthly",
     "identifier_kind": "email",
-    "password": "string",
-    "invitation_token": "string",
-    "captcha_token": "string"
+    "password": "CorrectHorseBatteryStaple1!",
+    "invitation_token": "bd_inv_example",
+    "captcha_token": "03AFcWeA_example_token"
   }'
 }
 
@@ -32,7 +32,7 @@ billdog_authprepare() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "identifier": "string",
+    "identifier": "pro_monthly",
     "identifier_kind": "email",
     "purpose": "sign_in"
   }'
@@ -45,12 +45,12 @@ billdog_authattempt() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "strategy": "password",
-    "identifier": "string",
+    "identifier": "pro_monthly",
     "identifier_kind": "email",
-    "password": "string",
-    "code": "string",
-    "mfa_token": "string",
-    "jwt_template": "string"
+    "password": "CorrectHorseBatteryStaple1!",
+    "code": "123456",
+    "mfa_token": "bd_mfa_example",
+    "jwt_template": "default"
   }'
 }
 
@@ -60,8 +60,8 @@ billdog_authrefreshtoken() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "refresh_token": "string",
-    "jwt_template": "string"
+    "refresh_token": "bd_rt_example",
+    "jwt_template": "default"
   }'
 }
 
@@ -71,7 +71,7 @@ billdog_authrevoke() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "refresh_token": "string",
+    "refresh_token": "bd_rt_example",
     "scope": "this",
     "session_id": "00000000-0000-0000-0000-000000000000"
   }'
@@ -83,7 +83,7 @@ billdog_authlistsessions() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "refresh_token": "string"
+    "refresh_token": "bd_rt_example"
   }'
 }
 
@@ -93,7 +93,7 @@ billdog_authintrospect() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "token": "string"
+    "token": "bd_tok_example"
   }'
 }
 
@@ -109,10 +109,10 @@ billdog_authsetpassword() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "mode": "reset",
-    "identifier": "string",
+    "identifier": "pro_monthly",
     "identifier_kind": "email",
-    "code": "string",
-    "new_password": "string"
+    "code": "123456",
+    "new_password": "example"
   }'
 }
 
@@ -122,7 +122,7 @@ billdog_authaccount() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "refresh_token": "string"
+    "refresh_token": "bd_rt_example"
   }'
 }
 
@@ -133,10 +133,10 @@ billdog_authuserfactors() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "action": "list",
-    "refresh_token": "string",
+    "refresh_token": "bd_rt_example",
     "factor_id": "00000000-0000-0000-0000-000000000000",
-    "code": "string",
-    "issuer": "string"
+    "code": "123456",
+    "issuer": "example"
   }'
 }
 
@@ -147,12 +147,12 @@ billdog_authpasskey() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "action": "register-begin",
-    "refresh_token": "string",
-    "credential_id": "string",
-    "attestation_object": "string",
-    "authenticator_data": "string",
-    "client_data_json": "string",
-    "signature": "string"
+    "refresh_token": "bd_rt_example",
+    "credential_id": "00000000-0000-0000-0000-000000000001",
+    "attestation_object": "example",
+    "authenticator_data": "example",
+    "client_data_json": "example",
+    "signature": "example"
   }'
 }
 
@@ -163,10 +163,10 @@ billdog_authorganizations() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "action": "create",
-    "refresh_token": "string",
+    "refresh_token": "bd_rt_example",
     "organization_id": "00000000-0000-0000-0000-000000000000",
-    "name": "string",
-    "slug": "string",
+    "name": "Pro Monthly",
+    "slug": "example",
     "logo_url": "https://example.com",
     "metadata": {},
     "user_id": "00000000-0000-0000-0000-000000000000"
@@ -180,12 +180,12 @@ billdog_authoauthverify() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "provider": "google",
-    "id_token": "string",
-    "access_token": "string",
-    "invitation_token": "string",
-    "jwt_template": "string",
-    "given_name": "string",
-    "family_name": "string"
+    "id_token": "bd_tok_example",
+    "access_token": "bd_tok_example",
+    "invitation_token": "bd_inv_example",
+    "jwt_template": "default",
+    "given_name": "example",
+    "family_name": "example"
   }'
 }
 
@@ -196,10 +196,10 @@ billdog_authoauthstart() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "provider": "google",
-    "client_challenge": "string",
+    "client_challenge": "example",
     "redirect_uri": "https://example.com",
-    "native_return_uri": "string",
-    "jwt_template": "string"
+    "native_return_uri": "https://example.com",
+    "jwt_template": "default"
   }'
 }
 
@@ -209,10 +209,10 @@ billdog_authoauthcallback() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "code": "string",
-    "state": "string",
-    "client_verifier": "string",
-    "invitation_token": "string"
+    "code": "123456",
+    "state": "st_01j9example",
+    "client_verifier": "example",
+    "invitation_token": "bd_inv_example"
   }'
 }
 
@@ -224,7 +224,7 @@ billdog_authssostart() {
     -d '{
     "email": "user@example.com",
     "redirect_uri": "https://example.com",
-    "jwt_template": "string"
+    "jwt_template": "default"
   }'
 }
 
@@ -234,8 +234,8 @@ billdog_authssocallback() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "code": "string",
-    "state": "string"
+    "code": "123456",
+    "state": "st_01j9example"
   }'
 }
 

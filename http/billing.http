@@ -9,7 +9,7 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "customer_id": "string",
+  "customer_id": "00000000-0000-0000-0000-000000000001",
   "return_url": "https://example.com",
   "project_id": "00000000-0000-0000-0000-000000000000"
 }

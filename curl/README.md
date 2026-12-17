@@ -51,11 +51,11 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-sign-up" \
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "identifier": "string",
+  "identifier": "pro_monthly",
   "identifier_kind": "email",
-  "password": "string",
-  "invitation_token": "string",
-  "captcha_token": "string"
+  "password": "CorrectHorseBatteryStaple1!",
+  "invitation_token": "bd_inv_example",
+  "captcha_token": "03AFcWeA_example_token"
 }'
 ```
 
@@ -66,7 +66,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-prepare" \
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "identifier": "string",
+  "identifier": "pro_monthly",
   "identifier_kind": "email",
   "purpose": "sign_in"
 }'
@@ -80,12 +80,12 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-attempt" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "strategy": "password",
-  "identifier": "string",
+  "identifier": "pro_monthly",
   "identifier_kind": "email",
-  "password": "string",
-  "code": "string",
-  "mfa_token": "string",
-  "jwt_template": "string"
+  "password": "CorrectHorseBatteryStaple1!",
+  "code": "123456",
+  "mfa_token": "bd_mfa_example",
+  "jwt_template": "default"
 }'
 ```
 
@@ -96,8 +96,8 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-token" \
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "refresh_token": "string",
-  "jwt_template": "string"
+  "refresh_token": "bd_rt_example",
+  "jwt_template": "default"
 }'
 ```
 
@@ -108,7 +108,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-revoke" \
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "refresh_token": "string",
+  "refresh_token": "bd_rt_example",
   "scope": "this",
   "session_id": "00000000-0000-0000-0000-000000000000"
 }'
@@ -121,7 +121,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-sessions" 
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "refresh_token": "string"
+  "refresh_token": "bd_rt_example"
 }'
 ```
 
@@ -132,7 +132,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-introspect
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "token": "string"
+  "token": "bd_tok_example"
 }'
 ```
 
@@ -150,10 +150,10 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-set-passwo
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "mode": "reset",
-  "identifier": "string",
+  "identifier": "pro_monthly",
   "identifier_kind": "email",
-  "code": "string",
-  "new_password": "string"
+  "code": "123456",
+  "new_password": "example"
 }'
 ```
 
@@ -164,7 +164,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-account" \
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "refresh_token": "string"
+  "refresh_token": "bd_rt_example"
 }'
 ```
 
@@ -176,10 +176,10 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-user-facto
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "action": "list",
-  "refresh_token": "string",
+  "refresh_token": "bd_rt_example",
   "factor_id": "00000000-0000-0000-0000-000000000000",
-  "code": "string",
-  "issuer": "string"
+  "code": "123456",
+  "issuer": "example"
 }'
 ```
 
@@ -191,12 +191,12 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-passkey" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "action": "register-begin",
-  "refresh_token": "string",
-  "credential_id": "string",
-  "attestation_object": "string",
-  "authenticator_data": "string",
-  "client_data_json": "string",
-  "signature": "string"
+  "refresh_token": "bd_rt_example",
+  "credential_id": "00000000-0000-0000-0000-000000000001",
+  "attestation_object": "example",
+  "authenticator_data": "example",
+  "client_data_json": "example",
+  "signature": "example"
 }'
 ```
 
@@ -208,10 +208,10 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-org" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "action": "create",
-  "refresh_token": "string",
+  "refresh_token": "bd_rt_example",
   "organization_id": "00000000-0000-0000-0000-000000000000",
-  "name": "string",
-  "slug": "string",
+  "name": "Pro Monthly",
+  "slug": "example",
   "logo_url": "https://example.com",
   "metadata": {},
   "user_id": "00000000-0000-0000-0000-000000000000"
@@ -226,12 +226,12 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-oauth-veri
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "provider": "google",
-  "id_token": "string",
-  "access_token": "string",
-  "invitation_token": "string",
-  "jwt_template": "string",
-  "given_name": "string",
-  "family_name": "string"
+  "id_token": "bd_tok_example",
+  "access_token": "bd_tok_example",
+  "invitation_token": "bd_inv_example",
+  "jwt_template": "default",
+  "given_name": "example",
+  "family_name": "example"
 }'
 ```
 
@@ -243,10 +243,10 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-oauth-star
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "provider": "google",
-  "client_challenge": "string",
+  "client_challenge": "example",
   "redirect_uri": "https://example.com",
-  "native_return_uri": "string",
-  "jwt_template": "string"
+  "native_return_uri": "https://example.com",
+  "jwt_template": "default"
 }'
 ```
 
@@ -257,10 +257,10 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-oauth-call
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "code": "string",
-  "state": "string",
-  "client_verifier": "string",
-  "invitation_token": "string"
+  "code": "123456",
+  "state": "st_01j9example",
+  "client_verifier": "example",
+  "invitation_token": "bd_inv_example"
 }'
 ```
 
@@ -273,7 +273,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-sso-start"
   -d '{
   "email": "user@example.com",
   "redirect_uri": "https://example.com",
-  "jwt_template": "string"
+  "jwt_template": "default"
 }'
 ```
 
@@ -284,8 +284,8 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/auth-sso-callba
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "code": "string",
-  "state": "string"
+  "code": "123456",
+  "state": "st_01j9example"
 }'
 ```
 
@@ -318,7 +318,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/manage-jwt-temp
   -H "X-BillDog-API-Key: ${BILLDOG_SECRET_KEY}" \
   -d '{
   "action": "list",
-  "name": "string",
+  "name": "Pro Monthly",
   "claims": {},
   "ttl_seconds": 1
 }'
@@ -343,28 +343,28 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Users" 
 ### `GET /scim-v2/Users/{id}` — Read one provisioned user
 
 ```bash
-curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Users/string" \
+curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Users/00000000-0000-0000-0000-000000000001" \
   -H "Authorization: Bearer ${BILLDOG_SCIM_TOKEN}"
 ```
 
 ### `PUT /scim-v2/Users/{id}` — Replace a user
 
 ```bash
-curl -sS -X PUT "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Users/string" \
+curl -sS -X PUT "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Users/00000000-0000-0000-0000-000000000001" \
   -H "Authorization: Bearer ${BILLDOG_SCIM_TOKEN}"
 ```
 
 ### `PATCH /scim-v2/Users/{id}` — Update or deactivate a user
 
 ```bash
-curl -sS -X PATCH "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Users/string" \
+curl -sS -X PATCH "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Users/00000000-0000-0000-0000-000000000001" \
   -H "Authorization: Bearer ${BILLDOG_SCIM_TOKEN}"
 ```
 
 ### `DELETE /scim-v2/Users/{id}` — Deprovision a user
 
 ```bash
-curl -sS -X DELETE "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Users/string" \
+curl -sS -X DELETE "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Users/00000000-0000-0000-0000-000000000001" \
   -H "Authorization: Bearer ${BILLDOG_SCIM_TOKEN}"
 ```
 
@@ -385,28 +385,28 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Groups"
 ### `GET /scim-v2/Groups/{id}` — Read one group with its members
 
 ```bash
-curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Groups/string" \
+curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Groups/00000000-0000-0000-0000-000000000001" \
   -H "Authorization: Bearer ${BILLDOG_SCIM_TOKEN}"
 ```
 
 ### `PUT /scim-v2/Groups/{id}` — Replace a group's name and members
 
 ```bash
-curl -sS -X PUT "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Groups/string" \
+curl -sS -X PUT "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Groups/00000000-0000-0000-0000-000000000001" \
   -H "Authorization: Bearer ${BILLDOG_SCIM_TOKEN}"
 ```
 
 ### `PATCH /scim-v2/Groups/{id}` — Rename a group or change its members
 
 ```bash
-curl -sS -X PATCH "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Groups/string" \
+curl -sS -X PATCH "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Groups/00000000-0000-0000-0000-000000000001" \
   -H "Authorization: Bearer ${BILLDOG_SCIM_TOKEN}"
 ```
 
 ### `DELETE /scim-v2/Groups/{id}` — Remove a group
 
 ```bash
-curl -sS -X DELETE "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Groups/string" \
+curl -sS -X DELETE "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Groups/00000000-0000-0000-0000-000000000001" \
   -H "Authorization: Bearer ${BILLDOG_SCIM_TOKEN}"
 ```
 
@@ -477,18 +477,18 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/ingest-events" 
   -d '{
   "events": [
     {
-      "event_name": "string",
-      "name": "string",
-      "event_timestamp": "string",
-      "timestamp": "string",
+      "event_name": "paywall_viewed",
+      "name": "Pro Monthly",
+      "event_timestamp": "example",
+      "timestamp": "example",
       "properties": {},
-      "session_id": "string"
+      "session_id": "00000000-0000-0000-0000-000000000002"
     }
   ],
   "meta": {},
-  "sent_at": "string",
-  "platform": "string",
-  "sdk_version": "string",
+  "sent_at": "example",
+  "platform": "ios",
+  "sdk_version": "1.1.0",
   "consent": {}
 }'
 ```
@@ -500,11 +500,11 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/errors" \
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "error_name": "string",
-  "message": "string",
+  "error_name": "example",
+  "message": "Thanks for trying BillDog!",
   "stack_trace": [],
   "release": "",
-  "environment": "string",
+  "environment": "example",
   "properties": {},
   "device_info": {},
   "timestamp": "2026-01-01T00:00:00Z"
@@ -518,9 +518,9 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/upload-sourcema
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "release": "string",
-  "file_name": "string",
-  "sourcemap": "string"
+  "release": "example",
+  "file_name": "example",
+  "sourcemap": "example"
 }'
 ```
 
@@ -531,8 +531,8 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/groups" \
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "group_type": "string",
-  "group_key": "string",
+  "group_type": "organization",
+  "group_key": "example",
   "properties": {}
 }'
 ```
@@ -544,11 +544,11 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/llm/trace" \
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "traceId": "string",
-  "spanId": "string",
-  "model": "string",
-  "inputText": "string",
-  "outputText": "string",
+  "traceId": "example",
+  "spanId": "example",
+  "model": "example",
+  "inputText": "example",
+  "outputText": "example",
   "parentSpanId": "",
   "promptTokens": 0,
   "completionTokens": 0,
@@ -561,7 +561,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/llm/trace" \
 ### `GET /llm/prompts/{name}` — Fetch a prompt template from the dashboard's prompt store
 
 ```bash
-curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/llm/prompts/string" \
+curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/llm/prompts/Pro Monthly" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}"
 ```
 
@@ -574,7 +574,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/record-campaign
   -d '{
   "campaignId": "00000000-0000-0000-0000-000000000000",
   "eventType": "impression",
-  "customerId": "string",
+  "customerId": "example",
   "revenueUsd": 9.99,
   "metadata": {}
 }'
@@ -587,19 +587,19 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/record-session-
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "session_token": "string",
+  "session_token": "bd_tok_example",
   "platform": "web",
-  "started_at": "string",
-  "ended_at": "string",
+  "started_at": "example",
+  "ended_at": "example",
   "event_count": 1,
   "events": [
     {}
   ],
-  "project_id": "string",
-  "customer_id": "string",
-  "anonymous_id": "string",
-  "sdk_version": "string",
-  "user_agent": "string",
+  "project_id": "00000000-0000-0000-0000-000000000000",
+  "customer_id": "00000000-0000-0000-0000-000000000001",
+  "anonymous_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000",
+  "sdk_version": "1.1.0",
+  "user_agent": "example",
   "chunk_index": 1
 }'
 ```
@@ -612,13 +612,13 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/track-paywall-a
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "project_id": "00000000-0000-0000-0000-000000000000",
-  "action_type": "string",
-  "action_config": "string",
+  "action_type": "example",
+  "action_config": "example",
   "status": "started",
   "paywall_id": "00000000-0000-0000-0000-000000000000",
   "survey_id": "00000000-0000-0000-0000-000000000000",
-  "user_id": "string",
-  "error": "string"
+  "user_id": "00000000-0000-0000-0000-000000000001",
+  "error": "example"
 }'
 ```
 
@@ -630,12 +630,12 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/trigger-inapp-m
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "action": "check",
-  "user_profile_id": "string",
-  "trigger_id": "string",
-  "event_name": "string",
+  "user_profile_id": "00000000-0000-0000-0000-000000000001",
+  "trigger_id": "00000000-0000-0000-0000-000000000001",
+  "event_name": "paywall_viewed",
   "event_properties": {},
-  "screen_name": "string",
-  "session_id": "string"
+  "screen_name": "example",
+  "session_id": "00000000-0000-0000-0000-000000000002"
 }'
 ```
 
@@ -658,7 +658,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/fetch-wall" \
   -H "Content-Type: application/json" \
   -d '{
   "api_key": "'"${BILLDOG_API_KEY}"'",
-  "wall_identifier": "string"
+  "wall_identifier": "example"
 }'
 ```
 
@@ -669,12 +669,12 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/fetch-paywall" 
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "paywall_identifier": "string",
+  "paywall_identifier": "onboarding_paywall",
   "paywall_id": "00000000-0000-0000-0000-000000000000",
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string",
-  "country": "string",
-  "platform": "string"
+  "app_user_id": "usr_01j9example",
+  "country": "US",
+  "platform": "ios"
 }'
 ```
 
@@ -685,8 +685,8 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/fetch-paywall-d
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "paywall_identifier": "string",
-  "platform": "string"
+  "paywall_identifier": "onboarding_paywall",
+  "platform": "ios"
 }'
 ```
 
@@ -707,7 +707,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/check-wall-vers
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "paywall_identifier": "string",
+  "paywall_identifier": "onboarding_paywall",
   "current_version": 9.99
 }'
 ```
@@ -719,11 +719,11 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/execute-paywall
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "app_user_id": "string",
+  "app_user_id": "usr_01j9example",
   "paywall_id": "00000000-0000-0000-0000-000000000000",
-  "component_id": "string",
+  "component_id": "00000000-0000-0000-0000-000000000001",
   "action_type": "grant_currency",
-  "idempotency_key": "string",
+  "idempotency_key": "idem_01j9example",
   "metadata": {}
 }'
 ```
@@ -737,12 +737,12 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/feedback" \
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "message": "string",
-  "email": "string",
+  "message": "Thanks for trying BillDog!",
+  "email": "user@example.com",
   "category": "general",
   "metadata": {},
-  "distinct_id": "string",
-  "session_id": "string"
+  "distinct_id": "usr_01j9example",
+  "session_id": "00000000-0000-0000-0000-000000000002"
 }'
 ```
 
@@ -757,9 +757,9 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/update-subscrip
   -d '{
   "subscription_id": "00000000-0000-0000-0000-000000000000",
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "notification_scheduled_at": "string",
-  "notification_sent_at": "string",
-  "notification_cancelled_at": "string"
+  "notification_scheduled_at": "example",
+  "notification_sent_at": "example",
+  "notification_cancelled_at": "example"
 }'
 ```
 
@@ -772,7 +772,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/create-stripe-p
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "customer_id": "string",
+  "customer_id": "00000000-0000-0000-0000-000000000001",
   "return_url": "https://example.com",
   "project_id": "00000000-0000-0000-0000-000000000000"
 }'
@@ -800,9 +800,9 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/public-analytic
   "environment": "production",
   "property_filters": [
     {
-      "dim": "string",
+      "dim": "example",
       "op": "eq",
-      "value": "string",
+      "value": "pro",
       "values": [
         {}
       ]
@@ -810,16 +810,16 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/public-analytic
   ],
   "series": [
     {
-      "name": "string",
+      "name": "Pro Monthly",
       "aggregation": {
         "type": "total",
-        "property": "string",
-        "group_type": "string"
+        "property": "example",
+        "group_type": "organization"
       },
-      "event_name": "string"
+      "event_name": "paywall_viewed"
     }
   ],
-  "formula": "string"
+  "formula": "example"
 }'
 ```
 
@@ -832,11 +832,11 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/promote-entitle
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "app_user_id": "string",
-  "entitlement_identifier": "string",
+  "app_user_id": "usr_01j9example",
+  "entitlement_identifier": "pro",
   "action": "grant",
   "expires_at": "2026-01-01T00:00:00Z",
-  "reason": "string"
+  "reason": "too_expensive"
 }'
 ```
 
@@ -847,7 +847,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/compute-entitle
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "app_user_id": "string"
+  "app_user_id": "usr_01j9example"
 }'
 ```
 
@@ -858,11 +858,11 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/set-customer-at
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "app_user_id": "string",
+  "app_user_id": "usr_01j9example",
   "attributes": {
-    "email": "string",
-    "phoneNumber": "string",
-    "displayName": "string",
+    "email": "user@example.com",
+    "phoneNumber": "example",
+    "displayName": "example",
     "custom": {}
   }
 }'
@@ -875,7 +875,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/get-customer-in
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "app_user_id": "string"
+  "app_user_id": "usr_01j9example"
 }'
 ```
 
@@ -886,8 +886,8 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/check-entitleme
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "entitlement_identifier": "string",
-  "app_user_id": "string"
+  "entitlement_identifier": "pro",
+  "app_user_id": "usr_01j9example"
 }'
 ```
 
@@ -899,7 +899,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/check-pending-a
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string"
+  "app_user_id": "usr_01j9example"
 }'
 ```
 
@@ -911,10 +911,10 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/complete-pendin
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "action_id": "00000000-0000-0000-0000-000000000000",
-  "result": "string",
+  "result": "example",
   "metadata": {},
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string"
+  "app_user_id": "usr_01j9example"
 }'
 ```
 
@@ -925,14 +925,14 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/user-properties
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "distinct_id": "string",
+  "distinct_id": "usr_01j9example",
   "operations": [
     {
       "operation": "$set",
-      "key": "string",
-      "value": "string",
+      "key": "example",
+      "value": "pro",
       "keys": [
-        "string"
+        "example"
       ]
     }
   ],
@@ -960,9 +960,9 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/virtual-currenc
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string",
-  "currency_id": "string",
-  "currency_code": "string",
+  "app_user_id": "usr_01j9example",
+  "currency_id": "credits",
+  "currency_code": "USD",
   "transaction_type": "grant",
   "type": "EARN"
 }'
@@ -978,7 +978,7 @@ curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/virtual-currency
 ### `GET /virtual-currency/currencies/{id}` — One currency, with its circulation stats
 
 ```bash
-curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/virtual-currency/currencies/string" \
+curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/virtual-currency/currencies/00000000-0000-0000-0000-000000000001" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}"
 ```
 
@@ -997,8 +997,8 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/virtual-currenc
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string",
-  "currency_id": "string"
+  "app_user_id": "usr_01j9example",
+  "currency_id": "credits"
 }'
 ```
 
@@ -1011,9 +1011,9 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/virtual-currenc
   -d '{
   "amount": 1,
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string",
-  "currency_id": "string",
-  "currency_code": "string",
+  "app_user_id": "usr_01j9example",
+  "currency_id": "credits",
+  "currency_code": "USD",
   "type": "EARN",
   "transaction_type": "grant"
 }'
@@ -1034,8 +1034,8 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/virtual-currenc
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string",
-  "currency_id": "string",
+  "app_user_id": "usr_01j9example",
+  "currency_id": "credits",
   "limit": 50
 }'
 ```
@@ -1049,15 +1049,15 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/virtual-currenc
   -d '{
   "legs": [
     {
-      "currency_id": "string",
+      "currency_id": "credits",
       "amount": 1
     }
   ],
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string",
-  "reason": "string",
+  "app_user_id": "usr_01j9example",
+  "reason": "too_expensive",
   "metadata": {},
-  "idempotency_key": "string"
+  "idempotency_key": "idem_01j9example"
 }'
 ```
 
@@ -1069,9 +1069,9 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/redeem-with-cur
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "package_id": "00000000-0000-0000-0000-000000000000",
-  "idempotency_key": "string",
+  "idempotency_key": "idem_01j9example",
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string"
+  "app_user_id": "usr_01j9example"
 }'
 ```
 
@@ -1082,8 +1082,8 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/check-user-acce
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "appUserId": "string",
-  "customer_id": "string"
+  "appUserId": "example",
+  "customer_id": "00000000-0000-0000-0000-000000000001"
 }'
 ```
 
@@ -1094,12 +1094,12 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/sync-subscriber
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "external_id": "string",
-  "email": "string",
-  "phone_number": "string",
-  "display_name": "string",
+  "external_id": "00000000-0000-0000-0000-000000000001",
+  "email": "user@example.com",
+  "phone_number": "example",
+  "display_name": "Pro Monthly",
   "tags": [
-    "string"
+    "example"
   ],
   "custom_attributes": {},
   "push_subscribed": true
@@ -1115,13 +1115,13 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/experiment-conf
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "user_id": "string",
+  "user_id": "00000000-0000-0000-0000-000000000001",
   "attributes": {},
   "groups": {},
-  "country": "string",
-  "platform": "string",
-  "app_version": "string",
-  "sdk_version": "string"
+  "country": "US",
+  "platform": "ios",
+  "app_version": "2.4.0",
+  "sdk_version": "1.1.0"
 }'
 ```
 
@@ -1134,7 +1134,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/experiment-even
   -d '{
   "experiment_id": "00000000-0000-0000-0000-000000000000",
   "variant_id": "00000000-0000-0000-0000-000000000000",
-  "user_id": "string",
+  "user_id": "00000000-0000-0000-0000-000000000001",
   "event_type": "impression",
   "value": 9.99,
   "metadata": {}
@@ -1159,12 +1159,12 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/feature-flags/e
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "customer_id": "string",
-  "anonymous_id": "string",
-  "country": "string",
-  "platform": "string",
-  "app_version": "string",
-  "sdk_version": "string"
+  "customer_id": "00000000-0000-0000-0000-000000000001",
+  "anonymous_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000",
+  "country": "US",
+  "platform": "ios",
+  "app_version": "2.4.0",
+  "sdk_version": "1.1.0"
 }'
 ```
 
@@ -1177,10 +1177,10 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/redeem-purchase
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "token": "string",
-  "app_user_id": "string",
-  "device_id": "string",
-  "platform": "string"
+  "token": "bd_tok_example",
+  "app_user_id": "usr_01j9example",
+  "device_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000",
+  "platform": "ios"
 }'
 ```
 
@@ -1192,7 +1192,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/web-checkout-st
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "checkout_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string",
+  "app_user_id": "usr_01j9example",
   "customer_id": "00000000-0000-0000-0000-000000000000"
 }'
 ```
@@ -1204,9 +1204,9 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/generate-offer-
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "product_id": "string",
-  "offer_id": "string",
-  "application_username": "string"
+  "product_id": "com.example.app.pro_monthly",
+  "offer_id": "00000000-0000-0000-0000-000000000001",
+  "application_username": "example"
 }'
 ```
 
@@ -1217,9 +1217,9 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/sdk-create-test
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "product_id": "string",
+  "product_id": "com.example.app.pro_monthly",
   "scenario": "successful_purchase",
-  "test_user_id": "string",
+  "test_user_id": "test_usr_01j9example",
   "custom_attributes": {}
 }'
 ```
@@ -1232,7 +1232,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/sdk-advance-tim
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "duration_seconds": 9.99,
-  "test_user_id": "string"
+  "test_user_id": "test_usr_01j9example"
 }'
 ```
 
@@ -1243,7 +1243,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/sdk-reset-time"
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "test_user_id": "string"
+  "test_user_id": "test_usr_01j9example"
 }'
 ```
 
@@ -1276,11 +1276,11 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/record-simulate
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "product_id": "string",
+  "product_id": "com.example.app.pro_monthly",
   "store": "app_store",
-  "app_user_id": "string",
+  "app_user_id": "usr_01j9example",
   "simulation_id": "00000000-0000-0000-0000-000000000000",
-  "country": "string"
+  "country": "US"
 }'
 ```
 
@@ -1291,7 +1291,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/get-subscriptio
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "app_user_id": "string",
+  "app_user_id": "usr_01j9example",
   "include_expired": false
 }'
 ```
@@ -1303,15 +1303,15 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/process-purchas
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "app_user_id": "string",
+  "app_user_id": "usr_01j9example",
   "platform": "ios",
-  "receipt": "string",
-  "product_identifier": "string",
-  "currency": "string",
+  "receipt": "example",
+  "product_identifier": "example",
+  "currency": "USD",
   "source": "INTERNAL",
-  "app_account_token": "string",
-  "presented_offering_id": "string",
-  "presented_placement_id": "string"
+  "app_account_token": "bd_tok_example",
+  "presented_offering_id": "default",
+  "presented_placement_id": "onboarding"
 }'
 ```
 
@@ -1323,10 +1323,10 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/record-store-ev
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "schema_version": 1,
-  "app_user_id": "string",
+  "app_user_id": "usr_01j9example",
   "sdk": {
     "platform": "ios",
-    "version": "string"
+    "version": "example"
   },
   "items": [
     {
@@ -1345,13 +1345,13 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/record-store-ev
       "trigger": "purchase",
       "finalization_owner": "billdog",
       "captured_at": "2026-01-01T00:00:00Z",
-      "previous_app_user_id": "string",
+      "previous_app_user_id": "00000000-0000-0000-0000-000000000001",
       "attribution": {
-        "presented_offering_id": "string",
-        "presented_paywall_id": "string",
-        "presented_placement_id": "string",
-        "experiment_id": "string",
-        "variant_id": "string"
+        "presented_offering_id": "default",
+        "presented_paywall_id": "00000000-0000-0000-0000-000000000001",
+        "presented_placement_id": "onboarding",
+        "experiment_id": "00000000-0000-0000-0000-000000000001",
+        "variant_id": "00000000-0000-0000-0000-000000000001"
       }
     }
   ]
@@ -1365,7 +1365,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/restore-purchas
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "app_user_id": "string"
+  "app_user_id": "usr_01j9example"
 }'
 ```
 
@@ -1376,8 +1376,8 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/check-trial-eli
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "product_id": "string",
-  "app_user_id": "string"
+  "product_id": "com.example.app.pro_monthly",
+  "app_user_id": "usr_01j9example"
 }'
 ```
 
@@ -1389,9 +1389,9 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/check-trial-eli
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "product_ids": [
-    "string"
+    "example"
   ],
-  "app_user_id": "string"
+  "app_user_id": "usr_01j9example"
 }'
 ```
 
@@ -1402,8 +1402,8 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/check-upgrade-e
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "target_product_id": "string",
-  "app_user_id": "string"
+  "target_product_id": "00000000-0000-0000-0000-000000000001",
+  "app_user_id": "usr_01j9example"
 }'
 ```
 
@@ -1415,13 +1415,13 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/create-web-chec
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "source": "app_to_web",
-  "product_id": "string",
-  "checkout_token": "string",
-  "project_id": "string",
-  "customer_id": "string",
-  "app_user_id": "string",
+  "product_id": "com.example.app.pro_monthly",
+  "checkout_token": "bd_tok_example",
+  "project_id": "00000000-0000-0000-0000-000000000000",
+  "customer_id": "00000000-0000-0000-0000-000000000001",
+  "app_user_id": "usr_01j9example",
   "email": "user@example.com",
-  "success_url": "string"
+  "success_url": "https://example.com"
 }'
 ```
 
@@ -1434,12 +1434,12 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/external-purcha
   -d '{
   "store": "app_store",
   "tokens": [
-    "string"
+    "example"
   ],
   "program": "EXTERNAL_CONTENT_LINK",
-  "region": "string",
-  "customer_id": "string",
-  "app_user_id": "string"
+  "region": "example",
+  "customer_id": "00000000-0000-0000-0000-000000000001",
+  "app_user_id": "usr_01j9example"
 }'
 ```
 
@@ -1449,8 +1449,8 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/external-purcha
 curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/get-customer-subscriptions" \
   -H "Content-Type: application/json" \
   -d '{
-  "token": "string",
-  "session_id": "string"
+  "token": "bd_tok_example",
+  "session_id": "00000000-0000-0000-0000-000000000002"
 }'
 ```
 
@@ -1461,14 +1461,14 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/set-customer-at
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "app_user_id": "string",
+  "app_user_id": "usr_01j9example",
   "attribution": {
-    "network": "string",
-    "campaign": "string",
-    "media_source": "string",
-    "mediaSource": "string",
-    "adGroup": "string",
-    "creative": "string"
+    "network": "example",
+    "campaign": "example",
+    "media_source": "example",
+    "mediaSource": "example",
+    "adGroup": "example",
+    "creative": "example"
   }
 }'
 ```
@@ -1480,11 +1480,11 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/upgrade-subscri
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "new_price_id": "string",
+  "new_price_id": "00000000-0000-0000-0000-000000000001",
   "web_purchase_id": "00000000-0000-0000-0000-000000000000",
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string",
-  "current_price_id": "string",
+  "app_user_id": "usr_01j9example",
+  "current_price_id": "00000000-0000-0000-0000-000000000001",
   "proration_behavior": "create_prorations",
   "billing_cycle_anchor": "unchanged"
 }'
@@ -1497,12 +1497,12 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/record-external
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "user_id": "string",
-  "original_transaction_id": "string",
+  "user_id": "00000000-0000-0000-0000-000000000001",
+  "original_transaction_id": "2000000123456789",
   "event_type": "refund",
   "project_id": "00000000-0000-0000-0000-000000000000",
-  "event_date": "string",
-  "grace_period_expires_at": "string",
+  "event_date": "example",
+  "grace_period_expires_at": "example",
   "refunded_usd": 9.99
 }'
 ```
@@ -1514,13 +1514,13 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/record-external
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "user_id": "string",
-  "transaction_id": "string",
-  "product_id": "string",
-  "purchase_date": "string",
+  "user_id": "00000000-0000-0000-0000-000000000001",
+  "transaction_id": "2000000123456789",
+  "product_id": "com.example.app.pro_monthly",
+  "purchase_date": "example",
   "project_id": "00000000-0000-0000-0000-000000000000",
-  "provider": "string",
-  "provider_product_id": "string",
+  "provider": "example",
+  "provider_product_id": "00000000-0000-0000-0000-000000000001",
   "transaction_type": "initial_purchase",
   "will_auto_renew": true,
   "grace_period_days": 1
@@ -1536,13 +1536,13 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/import-store-su
   -d '{
   "subscribers": [
     {
-      "app_user_id": "string",
+      "app_user_id": "usr_01j9example",
       "store": "app_store",
-      "original_transaction_id": "string",
-      "transaction_id": "string",
-      "purchase_token": "string",
-      "order_id": "string",
-      "product_id": "string"
+      "original_transaction_id": "2000000123456789",
+      "transaction_id": "2000000123456789",
+      "purchase_token": "bd_tok_example",
+      "order_id": "00000000-0000-0000-0000-000000000001",
+      "product_id": "com.example.app.pro_monthly"
     }
   ]
 }'
@@ -1561,8 +1561,8 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/list-offerings"
   "offset": 0,
   "is_current": true,
   "is_default": true,
-  "identifier": "string",
-  "expand": "string"
+  "identifier": "pro_monthly",
+  "expand": "packages"
 }'
 ```
 
@@ -1573,11 +1573,11 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/create-offering
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "identifier": "string",
-  "display_name": "string",
-  "description": "string",
+  "identifier": "pro_monthly",
+  "display_name": "Pro Monthly",
+  "description": "Unlock all Pro features",
   "metadata": {},
-  "notes": "string",
+  "notes": "Internal rollout note",
   "is_current": false,
   "is_default": false,
   "wall_id": "00000000-0000-0000-0000-000000000000"
@@ -1592,9 +1592,9 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/update-offering
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "offering_id": "00000000-0000-0000-0000-000000000000",
-  "display_name": "string",
-  "description": "string",
-  "notes": "string",
+  "display_name": "Pro Monthly",
+  "description": "Unlock all Pro features",
+  "notes": "Internal rollout note",
   "metadata": {},
   "is_current": true,
   "is_default": true
@@ -1622,7 +1622,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/list-offering-p
   "offering_id": "00000000-0000-0000-0000-000000000000",
   "limit": 20,
   "offset": 0,
-  "expand": "string"
+  "expand": "packages"
 }'
 ```
 
@@ -1637,10 +1637,10 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/manage-offering
   "action": "add",
   "package_id": "00000000-0000-0000-0000-000000000000",
   "product_id": "00000000-0000-0000-0000-000000000000",
-  "package_identifier": "string",
+  "package_identifier": "example",
   "position": 9.99,
   "metadata": {},
-  "app_store_promo_offer_id": "string"
+  "app_store_promo_offer_id": "00000000-0000-0000-0000-000000000001"
 }'
 ```
 
@@ -1651,7 +1651,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/check-offering-
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "offering_identifier": "string",
+  "offering_identifier": "example",
   "current_offering_version": 9.99,
   "current_paywall_version": 9.99
 }'
@@ -1679,9 +1679,9 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/manage-placemen
   -d '{
   "action": "create",
   "placement_id": "00000000-0000-0000-0000-000000000000",
-  "identifier": "string",
-  "display_name": "string",
-  "description": "string",
+  "identifier": "pro_monthly",
+  "display_name": "Pro Monthly",
+  "description": "Unlock all Pro features",
   "metadata": {},
   "offering_ids": [
     "00000000-0000-0000-0000-000000000000"
@@ -1698,13 +1698,13 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/register-device
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "userId": "string",
-  "token": "string",
+  "userId": "example",
+  "token": "bd_tok_example",
   "platform": "ios",
   "web_push_keys": {
-    "p256dh": "string",
-    "auth": "string",
-    "vapid": "string"
+    "p256dh": "example",
+    "auth": "example",
+    "vapid": "example"
   }
 }'
 ```
@@ -1716,7 +1716,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/unregister-devi
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "token": "string",
+  "token": "bd_tok_example",
   "platform": "ios"
 }'
 ```
@@ -1728,7 +1728,7 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/revoke-device-k
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "device_id": "string"
+  "device_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000"
 }'
 ```
 
@@ -1739,14 +1739,14 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/set-device-iden
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "user_id": "string",
+  "user_id": "00000000-0000-0000-0000-000000000001",
   "platform": "ios",
-  "project_id": "string",
-  "idfa": "string",
-  "idfv": "string",
-  "att_status": "string",
-  "advertising_id": "string",
-  "android_id": "string"
+  "project_id": "00000000-0000-0000-0000-000000000000",
+  "idfa": "example",
+  "idfv": "example",
+  "att_status": "example",
+  "advertising_id": "00000000-0000-0000-0000-000000000001",
+  "android_id": "00000000-0000-0000-0000-000000000001"
 }'
 ```
 
@@ -1761,10 +1761,10 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/bdsurvey-fetch"
   -d '{
   "survey_id": "00000000-0000-0000-0000-000000000000",
   "collector_id": "00000000-0000-0000-0000-000000000000",
-  "collector_type": "string",
-  "customer_id": "string",
-  "anonymous_id": "string",
-  "country": "string"
+  "collector_type": "in_app",
+  "customer_id": "00000000-0000-0000-0000-000000000001",
+  "anonymous_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000",
+  "country": "US"
 }'
 ```
 
@@ -1778,15 +1778,15 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/bdsurvey-submit
   "survey_id": "00000000-0000-0000-0000-000000000000",
   "action": "submit",
   "collector_id": "00000000-0000-0000-0000-000000000000",
-  "collector_type": "string",
+  "collector_type": "in_app",
   "respondent_id": "00000000-0000-0000-0000-000000000000",
   "answers": [
     {
       "question_id": "00000000-0000-0000-0000-000000000000",
       "choice_id": "00000000-0000-0000-0000-000000000000",
-      "answer_text": "string",
+      "answer_text": "example",
       "answer_number": 9.99,
-      "answer_json": "string"
+      "answer_json": "example"
     }
   ],
   "context": {}
@@ -1800,12 +1800,12 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/bdsurvey-list" 
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "customer_id": "string",
-  "anonymous_id": "string",
-  "country": "string",
-  "platform": "string",
-  "app_version": "string",
-  "sdk_version": "string"
+  "customer_id": "00000000-0000-0000-0000-000000000001",
+  "anonymous_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000",
+  "country": "US",
+  "platform": "ios",
+  "app_version": "2.4.0",
+  "sdk_version": "1.1.0"
 }'
 ```
 
@@ -1816,9 +1816,9 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/bdsurvey-manife
   -H "Content-Type: application/json" \
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
-  "user_id": "string",
-  "app_user_id": "string",
-  "anonymous_id": "string"
+  "user_id": "00000000-0000-0000-0000-000000000001",
+  "app_user_id": "usr_01j9example",
+  "anonymous_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000"
 }'
 ```
 
@@ -1832,11 +1832,11 @@ curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/get-wall-for-pl
   -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
   -d '{
   "platform": "ios",
-  "placement_identifier": "string",
+  "placement_identifier": "example",
   "render_mode": "hosted",
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string",
-  "country": "string",
-  "app_version": "string"
+  "app_user_id": "usr_01j9example",
+  "country": "US",
+  "app_version": "2.4.0"
 }'
 ```

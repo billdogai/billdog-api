@@ -12,18 +12,18 @@ billdog_ingestevents() {
     -d '{
     "events": [
       {
-        "event_name": "string",
-        "name": "string",
-        "event_timestamp": "string",
-        "timestamp": "string",
+        "event_name": "paywall_viewed",
+        "name": "Pro Monthly",
+        "event_timestamp": "example",
+        "timestamp": "example",
         "properties": {},
-        "session_id": "string"
+        "session_id": "00000000-0000-0000-0000-000000000002"
       }
     ],
     "meta": {},
-    "sent_at": "string",
-    "platform": "string",
-    "sdk_version": "string",
+    "sent_at": "example",
+    "platform": "ios",
+    "sdk_version": "1.1.0",
     "consent": {}
   }'
 }
@@ -34,11 +34,11 @@ billdog_captureerror() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "error_name": "string",
-    "message": "string",
+    "error_name": "example",
+    "message": "Thanks for trying BillDog!",
     "stack_trace": [],
     "release": "",
-    "environment": "string",
+    "environment": "example",
     "properties": {},
     "device_info": {},
     "timestamp": "2026-01-01T00:00:00Z"
@@ -51,9 +51,9 @@ billdog_uploadsourcemap() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "release": "string",
-    "file_name": "string",
-    "sourcemap": "string"
+    "release": "example",
+    "file_name": "example",
+    "sourcemap": "example"
   }'
 }
 
@@ -63,8 +63,8 @@ billdog_setgroup() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "group_type": "string",
-    "group_key": "string",
+    "group_type": "organization",
+    "group_key": "example",
     "properties": {}
   }'
 }
@@ -75,11 +75,11 @@ billdog_tracellmcall() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "traceId": "string",
-    "spanId": "string",
-    "model": "string",
-    "inputText": "string",
-    "outputText": "string",
+    "traceId": "example",
+    "spanId": "example",
+    "model": "example",
+    "inputText": "example",
+    "outputText": "example",
     "parentSpanId": "",
     "promptTokens": 0,
     "completionTokens": 0,
@@ -91,7 +91,7 @@ billdog_tracellmcall() {
 
 # GET /llm/prompts/{name} — Fetch a prompt template from the dashboard's prompt store
 billdog_getllmprompt() {
-  curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/llm/prompts/string" \
+  curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/llm/prompts/Pro Monthly" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}"
 }
 
@@ -103,7 +103,7 @@ billdog_recordcampaignevent() {
     -d '{
     "campaignId": "00000000-0000-0000-0000-000000000000",
     "eventType": "impression",
-    "customerId": "string",
+    "customerId": "example",
     "revenueUsd": 9.99,
     "metadata": {}
   }'
@@ -115,19 +115,19 @@ billdog_recordsessionreplay() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "session_token": "string",
+    "session_token": "bd_tok_example",
     "platform": "web",
-    "started_at": "string",
-    "ended_at": "string",
+    "started_at": "example",
+    "ended_at": "example",
     "event_count": 1,
     "events": [
       {}
     ],
-    "project_id": "string",
-    "customer_id": "string",
-    "anonymous_id": "string",
-    "sdk_version": "string",
-    "user_agent": "string",
+    "project_id": "00000000-0000-0000-0000-000000000000",
+    "customer_id": "00000000-0000-0000-0000-000000000001",
+    "anonymous_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000",
+    "sdk_version": "1.1.0",
+    "user_agent": "example",
     "chunk_index": 1
   }'
 }
@@ -139,13 +139,13 @@ billdog_trackpaywallaction() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "project_id": "00000000-0000-0000-0000-000000000000",
-    "action_type": "string",
-    "action_config": "string",
+    "action_type": "example",
+    "action_config": "example",
     "status": "started",
     "paywall_id": "00000000-0000-0000-0000-000000000000",
     "survey_id": "00000000-0000-0000-0000-000000000000",
-    "user_id": "string",
-    "error": "string"
+    "user_id": "00000000-0000-0000-0000-000000000001",
+    "error": "example"
   }'
 }
 
@@ -156,11 +156,11 @@ billdog_triggerinappmessage() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "action": "check",
-    "user_profile_id": "string",
-    "trigger_id": "string",
-    "event_name": "string",
+    "user_profile_id": "00000000-0000-0000-0000-000000000001",
+    "trigger_id": "00000000-0000-0000-0000-000000000001",
+    "event_name": "paywall_viewed",
     "event_properties": {},
-    "screen_name": "string",
-    "session_id": "string"
+    "screen_name": "example",
+    "session_id": "00000000-0000-0000-0000-000000000002"
   }'
 }

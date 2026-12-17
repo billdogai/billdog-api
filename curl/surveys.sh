@@ -12,10 +12,10 @@ billdog_bdsurveyfetch() {
     -d '{
     "survey_id": "00000000-0000-0000-0000-000000000000",
     "collector_id": "00000000-0000-0000-0000-000000000000",
-    "collector_type": "string",
-    "customer_id": "string",
-    "anonymous_id": "string",
-    "country": "string"
+    "collector_type": "in_app",
+    "customer_id": "00000000-0000-0000-0000-000000000001",
+    "anonymous_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000",
+    "country": "US"
   }'
 }
 
@@ -28,15 +28,15 @@ billdog_bdsurveysubmit() {
     "survey_id": "00000000-0000-0000-0000-000000000000",
     "action": "submit",
     "collector_id": "00000000-0000-0000-0000-000000000000",
-    "collector_type": "string",
+    "collector_type": "in_app",
     "respondent_id": "00000000-0000-0000-0000-000000000000",
     "answers": [
       {
         "question_id": "00000000-0000-0000-0000-000000000000",
         "choice_id": "00000000-0000-0000-0000-000000000000",
-        "answer_text": "string",
+        "answer_text": "example",
         "answer_number": 9.99,
-        "answer_json": "string"
+        "answer_json": "example"
       }
     ],
     "context": {}
@@ -49,12 +49,12 @@ billdog_bdsurveylist() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "customer_id": "string",
-    "anonymous_id": "string",
-    "country": "string",
-    "platform": "string",
-    "app_version": "string",
-    "sdk_version": "string"
+    "customer_id": "00000000-0000-0000-0000-000000000001",
+    "anonymous_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000",
+    "country": "US",
+    "platform": "ios",
+    "app_version": "2.4.0",
+    "sdk_version": "1.1.0"
   }'
 }
 
@@ -64,8 +64,8 @@ billdog_bdsurveymanifest() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "user_id": "string",
-    "app_user_id": "string",
-    "anonymous_id": "string"
+    "user_id": "00000000-0000-0000-0000-000000000001",
+    "app_user_id": "usr_01j9example",
+    "anonymous_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000"
   }'
 }

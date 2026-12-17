@@ -11,11 +11,11 @@ billdog_getwallforplacement() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "platform": "ios",
-    "placement_identifier": "string",
+    "placement_identifier": "example",
     "render_mode": "hosted",
     "customer_id": "00000000-0000-0000-0000-000000000000",
-    "app_user_id": "string",
-    "country": "string",
-    "app_version": "string"
+    "app_user_id": "usr_01j9example",
+    "country": "US",
+    "app_version": "2.4.0"
   }'
 }

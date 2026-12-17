@@ -14,18 +14,18 @@ X-BillDog-API-Key: {{apiKey}}
 {
   "events": [
     {
-      "event_name": "string",
-      "name": "string",
-      "event_timestamp": "string",
-      "timestamp": "string",
+      "event_name": "paywall_viewed",
+      "name": "Pro Monthly",
+      "event_timestamp": "example",
+      "timestamp": "example",
       "properties": {},
-      "session_id": "string"
+      "session_id": "00000000-0000-0000-0000-000000000002"
     }
   ],
   "meta": {},
-  "sent_at": "string",
-  "platform": "string",
-  "sdk_version": "string",
+  "sent_at": "example",
+  "platform": "ios",
+  "sdk_version": "1.1.0",
   "consent": {}
 }
 
@@ -36,11 +36,11 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "error_name": "string",
-  "message": "string",
+  "error_name": "example",
+  "message": "Thanks for trying BillDog!",
   "stack_trace": [],
   "release": "",
-  "environment": "string",
+  "environment": "example",
   "properties": {},
   "device_info": {},
   "timestamp": "2026-01-01T00:00:00Z"
@@ -53,9 +53,9 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "release": "string",
-  "file_name": "string",
-  "sourcemap": "string"
+  "release": "example",
+  "file_name": "example",
+  "sourcemap": "example"
 }
 
 ### Store a group's properties for group (B2B) analytics
@@ -65,8 +65,8 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "group_type": "string",
-  "group_key": "string",
+  "group_type": "organization",
+  "group_key": "example",
   "properties": {}
 }
 
@@ -77,11 +77,11 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "traceId": "string",
-  "spanId": "string",
-  "model": "string",
-  "inputText": "string",
-  "outputText": "string",
+  "traceId": "example",
+  "spanId": "example",
+  "model": "example",
+  "inputText": "example",
+  "outputText": "example",
   "parentSpanId": "",
   "promptTokens": 0,
   "completionTokens": 0,
@@ -92,9 +92,9 @@ X-BillDog-API-Key: {{apiKey}}
 
 ### Fetch a prompt template from the dashboard's prompt store
 # GET /llm/prompts/{name} (getLlmPrompt)
-# Path params: name=string
+# Path params: name=Pro Monthly
 # Optional query params: version=1
-GET {{baseUrl}}/llm/prompts/string
+GET {{baseUrl}}/llm/prompts/Pro Monthly
 X-BillDog-API-Key: {{apiKey}}
 
 ### Track conversion funnel metrics for marketing campaigns
@@ -109,7 +109,7 @@ X-BillDog-API-Key: {{apiKey}}
 {
   "campaignId": "00000000-0000-0000-0000-000000000000",
   "eventType": "impression",
-  "customerId": "string",
+  "customerId": "example",
   "revenueUsd": 9.99,
   "metadata": {}
 }
@@ -124,19 +124,19 @@ X-BillDog-API-Key: {{apiKey}}
 # X-BillDog-Device-Key: {{deviceKey}}
 
 {
-  "session_token": "string",
+  "session_token": "bd_tok_example",
   "platform": "web",
-  "started_at": "string",
-  "ended_at": "string",
+  "started_at": "example",
+  "ended_at": "example",
   "event_count": 1,
   "events": [
     {}
   ],
-  "project_id": "string",
-  "customer_id": "string",
-  "anonymous_id": "string",
-  "sdk_version": "string",
-  "user_agent": "string",
+  "project_id": "00000000-0000-0000-0000-000000000000",
+  "customer_id": "00000000-0000-0000-0000-000000000001",
+  "anonymous_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000",
+  "sdk_version": "1.1.0",
+  "user_agent": "example",
   "chunk_index": 1
 }
 
@@ -151,13 +151,13 @@ X-BillDog-API-Key: {{apiKey}}
 
 {
   "project_id": "00000000-0000-0000-0000-000000000000",
-  "action_type": "string",
-  "action_config": "string",
+  "action_type": "example",
+  "action_config": "example",
   "status": "started",
   "paywall_id": "00000000-0000-0000-0000-000000000000",
   "survey_id": "00000000-0000-0000-0000-000000000000",
-  "user_id": "string",
-  "error": "string"
+  "user_id": "00000000-0000-0000-0000-000000000001",
+  "error": "example"
 }
 
 ### Check and track trigger states for in-app messaging
@@ -171,10 +171,10 @@ X-BillDog-API-Key: {{apiKey}}
 
 {
   "action": "check",
-  "user_profile_id": "string",
-  "trigger_id": "string",
-  "event_name": "string",
+  "user_profile_id": "00000000-0000-0000-0000-000000000001",
+  "trigger_id": "00000000-0000-0000-0000-000000000001",
+  "event_name": "paywall_viewed",
   "event_properties": {},
-  "screen_name": "string",
-  "session_id": "string"
+  "screen_name": "example",
+  "session_id": "00000000-0000-0000-0000-000000000002"
 }

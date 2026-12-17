@@ -23,9 +23,9 @@ billdog_querypublicanalytics() {
     "environment": "production",
     "property_filters": [
       {
-        "dim": "string",
+        "dim": "example",
         "op": "eq",
-        "value": "string",
+        "value": "pro",
         "values": [
           {}
         ]
@@ -33,15 +33,15 @@ billdog_querypublicanalytics() {
     ],
     "series": [
       {
-        "name": "string",
+        "name": "Pro Monthly",
         "aggregation": {
           "type": "total",
-          "property": "string",
-          "group_type": "string"
+          "property": "example",
+          "group_type": "organization"
         },
-        "event_name": "string"
+        "event_name": "paywall_viewed"
       }
     ],
-    "formula": "string"
+    "formula": "example"
   }'
 }

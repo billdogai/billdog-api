@@ -10,7 +10,7 @@ billdog_createstripeportalsession() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "customer_id": "string",
+    "customer_id": "00000000-0000-0000-0000-000000000001",
     "return_url": "https://example.com",
     "project_id": "00000000-0000-0000-0000-000000000000"
   }'

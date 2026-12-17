@@ -10,11 +10,11 @@ billdog_promoteentitlement() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "app_user_id": "string",
-    "entitlement_identifier": "string",
+    "app_user_id": "usr_01j9example",
+    "entitlement_identifier": "pro",
     "action": "grant",
     "expires_at": "2026-01-01T00:00:00Z",
-    "reason": "string"
+    "reason": "too_expensive"
   }'
 }
 
@@ -24,7 +24,7 @@ billdog_computeentitlements() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "app_user_id": "string"
+    "app_user_id": "usr_01j9example"
   }'
 }
 
@@ -34,11 +34,11 @@ billdog_setcustomerattributes() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "app_user_id": "string",
+    "app_user_id": "usr_01j9example",
     "attributes": {
-      "email": "string",
-      "phoneNumber": "string",
-      "displayName": "string",
+      "email": "user@example.com",
+      "phoneNumber": "example",
+      "displayName": "example",
       "custom": {}
     }
   }'
@@ -50,7 +50,7 @@ billdog_getcustomerinfo() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "app_user_id": "string"
+    "app_user_id": "usr_01j9example"
   }'
 }
 
@@ -60,8 +60,8 @@ billdog_checkentitlement() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "entitlement_identifier": "string",
-    "app_user_id": "string"
+    "entitlement_identifier": "pro",
+    "app_user_id": "usr_01j9example"
   }'
 }
 
@@ -72,7 +72,7 @@ billdog_checkpendingactions() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "customer_id": "00000000-0000-0000-0000-000000000000",
-    "app_user_id": "string"
+    "app_user_id": "usr_01j9example"
   }'
 }
 
@@ -83,10 +83,10 @@ billdog_completependingaction() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "action_id": "00000000-0000-0000-0000-000000000000",
-    "result": "string",
+    "result": "example",
     "metadata": {},
     "customer_id": "00000000-0000-0000-0000-000000000000",
-    "app_user_id": "string"
+    "app_user_id": "usr_01j9example"
   }'
 }
 
@@ -96,14 +96,14 @@ billdog_userproperties() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "distinct_id": "string",
+    "distinct_id": "usr_01j9example",
     "operations": [
       {
         "operation": "$set",
-        "key": "string",
-        "value": "string",
+        "key": "example",
+        "value": "pro",
         "keys": [
-          "string"
+          "example"
         ]
       }
     ],
@@ -129,9 +129,9 @@ billdog_virtualcurrency() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "customer_id": "00000000-0000-0000-0000-000000000000",
-    "app_user_id": "string",
-    "currency_id": "string",
-    "currency_code": "string",
+    "app_user_id": "usr_01j9example",
+    "currency_id": "credits",
+    "currency_code": "USD",
     "transaction_type": "grant",
     "type": "EARN"
   }'
@@ -145,7 +145,7 @@ billdog_listvirtualcurrencies() {
 
 # GET /virtual-currency/currencies/{id} — One currency, with its circulation stats
 billdog_getvirtualcurrency() {
-  curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/virtual-currency/currencies/string" \
+  curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/virtual-currency/currencies/00000000-0000-0000-0000-000000000001" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}"
 }
 
@@ -162,8 +162,8 @@ billdog_getvirtualcurrencybalances() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "customer_id": "00000000-0000-0000-0000-000000000000",
-    "app_user_id": "string",
-    "currency_id": "string"
+    "app_user_id": "usr_01j9example",
+    "currency_id": "credits"
   }'
 }
 
@@ -175,9 +175,9 @@ billdog_recordvirtualcurrencytransaction() {
     -d '{
     "amount": 1,
     "customer_id": "00000000-0000-0000-0000-000000000000",
-    "app_user_id": "string",
-    "currency_id": "string",
-    "currency_code": "string",
+    "app_user_id": "usr_01j9example",
+    "currency_id": "credits",
+    "currency_code": "USD",
     "type": "EARN",
     "transaction_type": "grant"
   }'
@@ -196,8 +196,8 @@ billdog_getvirtualcurrencyhistory() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "customer_id": "00000000-0000-0000-0000-000000000000",
-    "app_user_id": "string",
-    "currency_id": "string",
+    "app_user_id": "usr_01j9example",
+    "currency_id": "credits",
     "limit": 50
   }'
 }
@@ -210,15 +210,15 @@ billdog_applyvirtualcurrencyadjustments() {
     -d '{
     "legs": [
       {
-        "currency_id": "string",
+        "currency_id": "credits",
         "amount": 1
       }
     ],
     "customer_id": "00000000-0000-0000-0000-000000000000",
-    "app_user_id": "string",
-    "reason": "string",
+    "app_user_id": "usr_01j9example",
+    "reason": "too_expensive",
     "metadata": {},
-    "idempotency_key": "string"
+    "idempotency_key": "idem_01j9example"
   }'
 }
 
@@ -229,9 +229,9 @@ billdog_redeemwithcurrency() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "package_id": "00000000-0000-0000-0000-000000000000",
-    "idempotency_key": "string",
+    "idempotency_key": "idem_01j9example",
     "customer_id": "00000000-0000-0000-0000-000000000000",
-    "app_user_id": "string"
+    "app_user_id": "usr_01j9example"
   }'
 }
 
@@ -241,8 +241,8 @@ billdog_checkuseraccess() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "appUserId": "string",
-    "customer_id": "string"
+    "appUserId": "example",
+    "customer_id": "00000000-0000-0000-0000-000000000001"
   }'
 }
 
@@ -252,12 +252,12 @@ billdog_syncsubscriber() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "external_id": "string",
-    "email": "string",
-    "phone_number": "string",
-    "display_name": "string",
+    "external_id": "00000000-0000-0000-0000-000000000001",
+    "email": "user@example.com",
+    "phone_number": "example",
+    "display_name": "Pro Monthly",
     "tags": [
-      "string"
+      "example"
     ],
     "custom_attributes": {},
     "push_subscribed": true

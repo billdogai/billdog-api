@@ -101,7 +101,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"identifier\": \"string\",\n  \"identifier_kind\": \"email\",\n  \"password\": \"string\",\n  \"invitation_token\": \"string\",\n  \"captcha_token\": \"string\"\n}"
+        "text": "{\n  \"identifier\": \"pro_monthly\",\n  \"identifier_kind\": \"email\",\n  \"password\": \"CorrectHorseBatteryStaple1!\",\n  \"invitation_token\": \"bd_inv_example\",\n  \"captcha_token\": \"03AFcWeA_example_token\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -132,7 +132,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"identifier\": \"string\",\n  \"identifier_kind\": \"email\",\n  \"purpose\": \"sign_in\"\n}"
+        "text": "{\n  \"identifier\": \"pro_monthly\",\n  \"identifier_kind\": \"email\",\n  \"purpose\": \"sign_in\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -163,7 +163,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"strategy\": \"password\",\n  \"identifier\": \"string\",\n  \"identifier_kind\": \"email\",\n  \"password\": \"string\",\n  \"code\": \"string\",\n  \"mfa_token\": \"string\",\n  \"jwt_template\": \"string\"\n}"
+        "text": "{\n  \"strategy\": \"password\",\n  \"identifier\": \"pro_monthly\",\n  \"identifier_kind\": \"email\",\n  \"password\": \"CorrectHorseBatteryStaple1!\",\n  \"code\": \"123456\",\n  \"mfa_token\": \"bd_mfa_example\",\n  \"jwt_template\": \"default\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -194,7 +194,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"refresh_token\": \"string\",\n  \"jwt_template\": \"string\"\n}"
+        "text": "{\n  \"refresh_token\": \"bd_rt_example\",\n  \"jwt_template\": \"default\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -225,7 +225,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"refresh_token\": \"string\",\n  \"scope\": \"this\",\n  \"session_id\": \"00000000-0000-0000-0000-000000000000\"\n}"
+        "text": "{\n  \"refresh_token\": \"bd_rt_example\",\n  \"scope\": \"this\",\n  \"session_id\": \"00000000-0000-0000-0000-000000000000\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -256,7 +256,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"refresh_token\": \"string\"\n}"
+        "text": "{\n  \"refresh_token\": \"bd_rt_example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -287,7 +287,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"token\": \"string\"\n}"
+        "text": "{\n  \"token\": \"bd_tok_example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -348,7 +348,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"mode\": \"reset\",\n  \"identifier\": \"string\",\n  \"identifier_kind\": \"email\",\n  \"code\": \"string\",\n  \"new_password\": \"string\"\n}"
+        "text": "{\n  \"mode\": \"reset\",\n  \"identifier\": \"pro_monthly\",\n  \"identifier_kind\": \"email\",\n  \"code\": \"123456\",\n  \"new_password\": \"example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -379,7 +379,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"refresh_token\": \"string\"\n}"
+        "text": "{\n  \"refresh_token\": \"bd_rt_example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -410,7 +410,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"action\": \"list\",\n  \"refresh_token\": \"string\",\n  \"factor_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"code\": \"string\",\n  \"issuer\": \"string\"\n}"
+        "text": "{\n  \"action\": \"list\",\n  \"refresh_token\": \"bd_rt_example\",\n  \"factor_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"code\": \"123456\",\n  \"issuer\": \"example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -441,7 +441,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"action\": \"register-begin\",\n  \"refresh_token\": \"string\",\n  \"credential_id\": \"string\",\n  \"attestation_object\": \"string\",\n  \"authenticator_data\": \"string\",\n  \"client_data_json\": \"string\",\n  \"signature\": \"string\"\n}"
+        "text": "{\n  \"action\": \"register-begin\",\n  \"refresh_token\": \"bd_rt_example\",\n  \"credential_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"attestation_object\": \"example\",\n  \"authenticator_data\": \"example\",\n  \"client_data_json\": \"example\",\n  \"signature\": \"example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -472,7 +472,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"action\": \"create\",\n  \"refresh_token\": \"string\",\n  \"organization_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"name\": \"string\",\n  \"slug\": \"string\",\n  \"logo_url\": \"https://example.com\",\n  \"metadata\": {},\n  \"user_id\": \"00000000-0000-0000-0000-000000000000\"\n}"
+        "text": "{\n  \"action\": \"create\",\n  \"refresh_token\": \"bd_rt_example\",\n  \"organization_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"name\": \"Pro Monthly\",\n  \"slug\": \"example\",\n  \"logo_url\": \"https://example.com\",\n  \"metadata\": {},\n  \"user_id\": \"00000000-0000-0000-0000-000000000000\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -503,7 +503,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"provider\": \"google\",\n  \"id_token\": \"string\",\n  \"access_token\": \"string\",\n  \"invitation_token\": \"string\",\n  \"jwt_template\": \"string\",\n  \"given_name\": \"string\",\n  \"family_name\": \"string\"\n}"
+        "text": "{\n  \"provider\": \"google\",\n  \"id_token\": \"bd_tok_example\",\n  \"access_token\": \"bd_tok_example\",\n  \"invitation_token\": \"bd_inv_example\",\n  \"jwt_template\": \"default\",\n  \"given_name\": \"example\",\n  \"family_name\": \"example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -534,7 +534,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"provider\": \"google\",\n  \"client_challenge\": \"string\",\n  \"redirect_uri\": \"https://example.com\",\n  \"native_return_uri\": \"string\",\n  \"jwt_template\": \"string\"\n}"
+        "text": "{\n  \"provider\": \"google\",\n  \"client_challenge\": \"example\",\n  \"redirect_uri\": \"https://example.com\",\n  \"native_return_uri\": \"https://example.com\",\n  \"jwt_template\": \"default\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -565,7 +565,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"code\": \"string\",\n  \"state\": \"string\",\n  \"client_verifier\": \"string\",\n  \"invitation_token\": \"string\"\n}"
+        "text": "{\n  \"code\": \"123456\",\n  \"state\": \"st_01j9example\",\n  \"client_verifier\": \"example\",\n  \"invitation_token\": \"bd_inv_example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -596,7 +596,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"email\": \"user@example.com\",\n  \"redirect_uri\": \"https://example.com\",\n  \"jwt_template\": \"string\"\n}"
+        "text": "{\n  \"email\": \"user@example.com\",\n  \"redirect_uri\": \"https://example.com\",\n  \"jwt_template\": \"default\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -627,7 +627,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"code\": \"string\",\n  \"state\": \"string\"\n}"
+        "text": "{\n  \"code\": \"123456\",\n  \"state\": \"st_01j9example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -729,7 +729,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"action\": \"list\",\n  \"name\": \"string\",\n  \"claims\": {},\n  \"ttl_seconds\": 1\n}"
+        "text": "{\n  \"action\": \"list\",\n  \"name\": \"Pro Monthly\",\n  \"claims\": {},\n  \"ttl_seconds\": 1\n}"
       },
       "parameters": [],
       "headers": [
@@ -783,7 +783,7 @@
         },
         {
           "name": "filter",
-          "value": "string",
+          "value": "userName eq \"user@example.com\"",
           "description": "",
           "disabled": true
         }
@@ -940,7 +940,7 @@
         },
         {
           "name": "filter",
-          "value": "string",
+          "value": "userName eq \"user@example.com\"",
           "description": "",
           "disabled": true
         }
@@ -1262,7 +1262,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"events\": [\n    {\n      \"event_name\": \"string\",\n      \"name\": \"string\",\n      \"event_timestamp\": \"string\",\n      \"timestamp\": \"string\",\n      \"properties\": {},\n      \"session_id\": \"string\"\n    }\n  ],\n  \"meta\": {},\n  \"sent_at\": \"string\",\n  \"platform\": \"string\",\n  \"sdk_version\": \"string\",\n  \"consent\": {}\n}"
+        "text": "{\n  \"events\": [\n    {\n      \"event_name\": \"paywall_viewed\",\n      \"name\": \"Pro Monthly\",\n      \"event_timestamp\": \"example\",\n      \"timestamp\": \"example\",\n      \"properties\": {},\n      \"session_id\": \"00000000-0000-0000-0000-000000000002\"\n    }\n  ],\n  \"meta\": {},\n  \"sent_at\": \"example\",\n  \"platform\": \"ios\",\n  \"sdk_version\": \"1.1.0\",\n  \"consent\": {}\n}"
       },
       "parameters": [],
       "headers": [
@@ -1308,7 +1308,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"error_name\": \"string\",\n  \"message\": \"string\",\n  \"stack_trace\": [],\n  \"release\": \"\",\n  \"environment\": \"string\",\n  \"properties\": {},\n  \"device_info\": {},\n  \"timestamp\": \"2026-01-01T00:00:00Z\"\n}"
+        "text": "{\n  \"error_name\": \"example\",\n  \"message\": \"Thanks for trying BillDog!\",\n  \"stack_trace\": [],\n  \"release\": \"\",\n  \"environment\": \"example\",\n  \"properties\": {},\n  \"device_info\": {},\n  \"timestamp\": \"2026-01-01T00:00:00Z\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -1339,7 +1339,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"release\": \"string\",\n  \"file_name\": \"string\",\n  \"sourcemap\": \"string\"\n}"
+        "text": "{\n  \"release\": \"example\",\n  \"file_name\": \"example\",\n  \"sourcemap\": \"example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -1370,7 +1370,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"group_type\": \"string\",\n  \"group_key\": \"string\",\n  \"properties\": {}\n}"
+        "text": "{\n  \"group_type\": \"organization\",\n  \"group_key\": \"example\",\n  \"properties\": {}\n}"
       },
       "parameters": [],
       "headers": [
@@ -1401,7 +1401,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"traceId\": \"string\",\n  \"spanId\": \"string\",\n  \"model\": \"string\",\n  \"inputText\": \"string\",\n  \"outputText\": \"string\",\n  \"parentSpanId\": \"\",\n  \"promptTokens\": 0,\n  \"completionTokens\": 0,\n  \"durationMs\": 0,\n  \"costUsd\": 0,\n  \"properties\": {}\n}"
+        "text": "{\n  \"traceId\": \"example\",\n  \"spanId\": \"example\",\n  \"model\": \"example\",\n  \"inputText\": \"example\",\n  \"outputText\": \"example\",\n  \"parentSpanId\": \"\",\n  \"promptTokens\": 0,\n  \"completionTokens\": 0,\n  \"durationMs\": 0,\n  \"costUsd\": 0,\n  \"properties\": {}\n}"
       },
       "parameters": [],
       "headers": [
@@ -1462,7 +1462,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"campaignId\": \"00000000-0000-0000-0000-000000000000\",\n  \"eventType\": \"impression\",\n  \"customerId\": \"string\",\n  \"revenueUsd\": 9.99,\n  \"metadata\": {}\n}"
+        "text": "{\n  \"campaignId\": \"00000000-0000-0000-0000-000000000000\",\n  \"eventType\": \"impression\",\n  \"customerId\": \"example\",\n  \"revenueUsd\": 9.99,\n  \"metadata\": {}\n}"
       },
       "parameters": [],
       "headers": [
@@ -1508,7 +1508,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"session_token\": \"string\",\n  \"platform\": \"web\",\n  \"started_at\": \"string\",\n  \"ended_at\": \"string\",\n  \"event_count\": 1,\n  \"events\": [\n    {}\n  ],\n  \"project_id\": \"string\",\n  \"customer_id\": \"string\",\n  \"anonymous_id\": \"string\",\n  \"sdk_version\": \"string\",\n  \"user_agent\": \"string\",\n  \"chunk_index\": 1\n}"
+        "text": "{\n  \"session_token\": \"bd_tok_example\",\n  \"platform\": \"web\",\n  \"started_at\": \"example\",\n  \"ended_at\": \"example\",\n  \"event_count\": 1,\n  \"events\": [\n    {}\n  ],\n  \"project_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"customer_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"anonymous_id\": \"$BillDogAnonymousID:00000000-0000-0000-0000-000000000000\",\n  \"sdk_version\": \"1.1.0\",\n  \"user_agent\": \"example\",\n  \"chunk_index\": 1\n}"
       },
       "parameters": [],
       "headers": [
@@ -1554,7 +1554,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"project_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"action_type\": \"string\",\n  \"action_config\": \"string\",\n  \"status\": \"started\",\n  \"paywall_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"survey_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"user_id\": \"string\",\n  \"error\": \"string\"\n}"
+        "text": "{\n  \"project_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"action_type\": \"example\",\n  \"action_config\": \"example\",\n  \"status\": \"started\",\n  \"paywall_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"survey_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"user_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"error\": \"example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -1600,7 +1600,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"action\": \"check\",\n  \"user_profile_id\": \"string\",\n  \"trigger_id\": \"string\",\n  \"event_name\": \"string\",\n  \"event_properties\": {},\n  \"screen_name\": \"string\",\n  \"session_id\": \"string\"\n}"
+        "text": "{\n  \"action\": \"check\",\n  \"user_profile_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"trigger_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"event_name\": \"paywall_viewed\",\n  \"event_properties\": {},\n  \"screen_name\": \"example\",\n  \"session_id\": \"00000000-0000-0000-0000-000000000002\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -1681,7 +1681,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"api_key\": \"{{ _.apiKey }}\",\n  \"wall_identifier\": \"string\"\n}"
+        "text": "{\n  \"api_key\": \"{{ _.apiKey }}\",\n  \"wall_identifier\": \"example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -1707,7 +1707,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"paywall_identifier\": \"string\",\n  \"paywall_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"string\",\n  \"country\": \"string\",\n  \"platform\": \"string\"\n}"
+        "text": "{\n  \"paywall_identifier\": \"onboarding_paywall\",\n  \"paywall_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"usr_01j9example\",\n  \"country\": \"US\",\n  \"platform\": \"ios\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -1753,7 +1753,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"paywall_identifier\": \"string\",\n  \"platform\": \"string\"\n}"
+        "text": "{\n  \"paywall_identifier\": \"onboarding_paywall\",\n  \"platform\": \"ios\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -1810,7 +1810,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"paywall_identifier\": \"string\",\n  \"current_version\": 9.99\n}"
+        "text": "{\n  \"paywall_identifier\": \"onboarding_paywall\",\n  \"current_version\": 9.99\n}"
       },
       "parameters": [],
       "headers": [
@@ -1841,7 +1841,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"app_user_id\": \"string\",\n  \"paywall_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"component_id\": \"string\",\n  \"action_type\": \"grant_currency\",\n  \"idempotency_key\": \"string\",\n  \"metadata\": {}\n}"
+        "text": "{\n  \"app_user_id\": \"usr_01j9example\",\n  \"paywall_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"component_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"action_type\": \"grant_currency\",\n  \"idempotency_key\": \"idem_01j9example\",\n  \"metadata\": {}\n}"
       },
       "parameters": [],
       "headers": [
@@ -1896,7 +1896,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"message\": \"string\",\n  \"email\": \"string\",\n  \"category\": \"general\",\n  \"metadata\": {},\n  \"distinct_id\": \"string\",\n  \"session_id\": \"string\"\n}"
+        "text": "{\n  \"message\": \"Thanks for trying BillDog!\",\n  \"email\": \"user@example.com\",\n  \"category\": \"general\",\n  \"metadata\": {},\n  \"distinct_id\": \"usr_01j9example\",\n  \"session_id\": \"00000000-0000-0000-0000-000000000002\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -1936,7 +1936,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"subscription_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"notification_scheduled_at\": \"string\",\n  \"notification_sent_at\": \"string\",\n  \"notification_cancelled_at\": \"string\"\n}"
+        "text": "{\n  \"subscription_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"notification_scheduled_at\": \"example\",\n  \"notification_sent_at\": \"example\",\n  \"notification_cancelled_at\": \"example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -1991,7 +1991,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"customer_id\": \"string\",\n  \"return_url\": \"https://example.com\",\n  \"project_id\": \"00000000-0000-0000-0000-000000000000\"\n}"
+        "text": "{\n  \"customer_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"return_url\": \"https://example.com\",\n  \"project_id\": \"00000000-0000-0000-0000-000000000000\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -2031,7 +2031,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"source\": \"events\",\n  \"metric\": \"totals\",\n  \"range\": {\n    \"start\": \"2026-01-01T00:00:00Z\",\n    \"end\": \"2026-01-01T00:00:00Z\",\n    \"granularity\": \"day\",\n    \"compare_to\": \"previous_period\"\n  },\n  \"dims\": [],\n  \"filters\": {},\n  \"environment\": \"production\",\n  \"property_filters\": [\n    {\n      \"dim\": \"string\",\n      \"op\": \"eq\",\n      \"value\": \"string\",\n      \"values\": [\n        {}\n      ]\n    }\n  ],\n  \"series\": [\n    {\n      \"name\": \"string\",\n      \"aggregation\": {\n        \"type\": \"total\",\n        \"property\": \"string\",\n        \"group_type\": \"string\"\n      },\n      \"event_name\": \"string\"\n    }\n  ],\n  \"formula\": \"string\"\n}"
+        "text": "{\n  \"source\": \"events\",\n  \"metric\": \"totals\",\n  \"range\": {\n    \"start\": \"2026-01-01T00:00:00Z\",\n    \"end\": \"2026-01-01T00:00:00Z\",\n    \"granularity\": \"day\",\n    \"compare_to\": \"previous_period\"\n  },\n  \"dims\": [],\n  \"filters\": {},\n  \"environment\": \"production\",\n  \"property_filters\": [\n    {\n      \"dim\": \"example\",\n      \"op\": \"eq\",\n      \"value\": \"pro\",\n      \"values\": [\n        {}\n      ]\n    }\n  ],\n  \"series\": [\n    {\n      \"name\": \"Pro Monthly\",\n      \"aggregation\": {\n        \"type\": \"total\",\n        \"property\": \"example\",\n        \"group_type\": \"organization\"\n      },\n      \"event_name\": \"paywall_viewed\"\n    }\n  ],\n  \"formula\": \"example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -2071,7 +2071,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"app_user_id\": \"string\",\n  \"entitlement_identifier\": \"string\",\n  \"action\": \"grant\",\n  \"expires_at\": \"2026-01-01T00:00:00Z\",\n  \"reason\": \"string\"\n}"
+        "text": "{\n  \"app_user_id\": \"usr_01j9example\",\n  \"entitlement_identifier\": \"pro\",\n  \"action\": \"grant\",\n  \"expires_at\": \"2026-01-01T00:00:00Z\",\n  \"reason\": \"too_expensive\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -2102,7 +2102,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"app_user_id\": \"string\"\n}"
+        "text": "{\n  \"app_user_id\": \"usr_01j9example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -2148,7 +2148,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"app_user_id\": \"string\",\n  \"attributes\": {\n    \"email\": \"string\",\n    \"phoneNumber\": \"string\",\n    \"displayName\": \"string\",\n    \"custom\": {}\n  }\n}"
+        "text": "{\n  \"app_user_id\": \"usr_01j9example\",\n  \"attributes\": {\n    \"email\": \"user@example.com\",\n    \"phoneNumber\": \"example\",\n    \"displayName\": \"example\",\n    \"custom\": {}\n  }\n}"
       },
       "parameters": [],
       "headers": [
@@ -2194,7 +2194,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"app_user_id\": \"string\"\n}"
+        "text": "{\n  \"app_user_id\": \"usr_01j9example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -2240,7 +2240,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"entitlement_identifier\": \"string\",\n  \"app_user_id\": \"string\"\n}"
+        "text": "{\n  \"entitlement_identifier\": \"pro\",\n  \"app_user_id\": \"usr_01j9example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -2286,7 +2286,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"string\"\n}"
+        "text": "{\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"usr_01j9example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -2332,7 +2332,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"action_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"result\": \"string\",\n  \"metadata\": {},\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"string\"\n}"
+        "text": "{\n  \"action_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"result\": \"example\",\n  \"metadata\": {},\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"usr_01j9example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -2378,7 +2378,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"distinct_id\": \"string\",\n  \"operations\": [\n    {\n      \"operation\": \"$set\",\n      \"key\": \"string\",\n      \"value\": \"string\",\n      \"keys\": [\n        \"string\"\n      ]\n    }\n  ],\n  \"project_id\": \"00000000-0000-0000-0000-000000000000\"\n}"
+        "text": "{\n  \"distinct_id\": \"usr_01j9example\",\n  \"operations\": [\n    {\n      \"operation\": \"$set\",\n      \"key\": \"example\",\n      \"value\": \"pro\",\n      \"keys\": [\n        \"example\"\n      ]\n    }\n  ],\n  \"project_id\": \"00000000-0000-0000-0000-000000000000\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -2455,7 +2455,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"string\",\n  \"currency_id\": \"string\",\n  \"currency_code\": \"string\",\n  \"transaction_type\": \"grant\",\n  \"type\": \"EARN\"\n}"
+        "text": "{\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"usr_01j9example\",\n  \"currency_id\": \"credits\",\n  \"currency_code\": \"USD\",\n  \"transaction_type\": \"grant\",\n  \"type\": \"EARN\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -2555,13 +2555,13 @@
         },
         {
           "name": "app_user_id",
-          "value": "string",
+          "value": "usr_01j9example",
           "description": "Names the customer for a secret key (see `/virtual-currency`).",
           "disabled": true
         },
         {
           "name": "currency_id",
-          "value": "string",
+          "value": "credits",
           "description": "One currency",
           "disabled": true
         },
@@ -2610,7 +2610,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"string\",\n  \"currency_id\": \"string\"\n}"
+        "text": "{\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"usr_01j9example\",\n  \"currency_id\": \"credits\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -2656,7 +2656,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"amount\": 1,\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"string\",\n  \"currency_id\": \"string\",\n  \"currency_code\": \"string\",\n  \"type\": \"EARN\",\n  \"transaction_type\": \"grant\"\n}"
+        "text": "{\n  \"amount\": 1,\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"usr_01j9example\",\n  \"currency_id\": \"credits\",\n  \"currency_code\": \"USD\",\n  \"type\": \"EARN\",\n  \"transaction_type\": \"grant\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -2695,13 +2695,13 @@
         },
         {
           "name": "app_user_id",
-          "value": "string",
+          "value": "usr_01j9example",
           "description": "Names the customer for a secret key (see `/virtual-currency`).",
           "disabled": true
         },
         {
           "name": "currency_id",
-          "value": "string",
+          "value": "credits",
           "description": "One currency",
           "disabled": true
         },
@@ -2756,7 +2756,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"string\",\n  \"currency_id\": \"string\",\n  \"limit\": 50\n}"
+        "text": "{\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"usr_01j9example\",\n  \"currency_id\": \"credits\",\n  \"limit\": 50\n}"
       },
       "parameters": [],
       "headers": [
@@ -2802,7 +2802,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"legs\": [\n    {\n      \"currency_id\": \"string\",\n      \"amount\": 1\n    }\n  ],\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"string\",\n  \"reason\": \"string\",\n  \"metadata\": {},\n  \"idempotency_key\": \"string\"\n}"
+        "text": "{\n  \"legs\": [\n    {\n      \"currency_id\": \"credits\",\n      \"amount\": 1\n    }\n  ],\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"usr_01j9example\",\n  \"reason\": \"too_expensive\",\n  \"metadata\": {},\n  \"idempotency_key\": \"idem_01j9example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -2833,7 +2833,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"package_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"idempotency_key\": \"string\",\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"string\"\n}"
+        "text": "{\n  \"package_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"idempotency_key\": \"idem_01j9example\",\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"usr_01j9example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -2879,7 +2879,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"appUserId\": \"string\",\n  \"customer_id\": \"string\"\n}"
+        "text": "{\n  \"appUserId\": \"example\",\n  \"customer_id\": \"00000000-0000-0000-0000-000000000001\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -2925,7 +2925,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"external_id\": \"string\",\n  \"email\": \"string\",\n  \"phone_number\": \"string\",\n  \"display_name\": \"string\",\n  \"tags\": [\n    \"string\"\n  ],\n  \"custom_attributes\": {},\n  \"push_subscribed\": true\n}"
+        "text": "{\n  \"external_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"email\": \"user@example.com\",\n  \"phone_number\": \"example\",\n  \"display_name\": \"Pro Monthly\",\n  \"tags\": [\n    \"example\"\n  ],\n  \"custom_attributes\": {},\n  \"push_subscribed\": true\n}"
       },
       "parameters": [],
       "headers": [
@@ -2980,7 +2980,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"user_id\": \"string\",\n  \"attributes\": {},\n  \"groups\": {},\n  \"country\": \"string\",\n  \"platform\": \"string\",\n  \"app_version\": \"string\",\n  \"sdk_version\": \"string\"\n}"
+        "text": "{\n  \"user_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"attributes\": {},\n  \"groups\": {},\n  \"country\": \"US\",\n  \"platform\": \"ios\",\n  \"app_version\": \"2.4.0\",\n  \"sdk_version\": \"1.1.0\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -3026,7 +3026,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"experiment_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"variant_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"user_id\": \"string\",\n  \"event_type\": \"impression\",\n  \"value\": 9.99,\n  \"metadata\": {}\n}"
+        "text": "{\n  \"experiment_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"variant_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"user_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"event_type\": \"impression\",\n  \"value\": 9.99,\n  \"metadata\": {}\n}"
       },
       "parameters": [],
       "headers": [
@@ -3112,7 +3112,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"customer_id\": \"string\",\n  \"anonymous_id\": \"string\",\n  \"country\": \"string\",\n  \"platform\": \"string\",\n  \"app_version\": \"string\",\n  \"sdk_version\": \"string\"\n}"
+        "text": "{\n  \"customer_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"anonymous_id\": \"$BillDogAnonymousID:00000000-0000-0000-0000-000000000000\",\n  \"country\": \"US\",\n  \"platform\": \"ios\",\n  \"app_version\": \"2.4.0\",\n  \"sdk_version\": \"1.1.0\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -3167,7 +3167,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"token\": \"string\",\n  \"app_user_id\": \"string\",\n  \"device_id\": \"string\",\n  \"platform\": \"string\"\n}"
+        "text": "{\n  \"token\": \"bd_tok_example\",\n  \"app_user_id\": \"usr_01j9example\",\n  \"device_id\": \"$BillDogAnonymousID:00000000-0000-0000-0000-000000000000\",\n  \"platform\": \"ios\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -3213,7 +3213,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"checkout_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"string\",\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\"\n}"
+        "text": "{\n  \"checkout_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"usr_01j9example\",\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -3259,7 +3259,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"product_id\": \"string\",\n  \"offer_id\": \"string\",\n  \"application_username\": \"string\"\n}"
+        "text": "{\n  \"product_id\": \"com.example.app.pro_monthly\",\n  \"offer_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"application_username\": \"example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -3290,7 +3290,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"product_id\": \"string\",\n  \"scenario\": \"successful_purchase\",\n  \"test_user_id\": \"string\",\n  \"custom_attributes\": {}\n}"
+        "text": "{\n  \"product_id\": \"com.example.app.pro_monthly\",\n  \"scenario\": \"successful_purchase\",\n  \"test_user_id\": \"test_usr_01j9example\",\n  \"custom_attributes\": {}\n}"
       },
       "parameters": [],
       "headers": [
@@ -3321,7 +3321,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"duration_seconds\": 9.99,\n  \"test_user_id\": \"string\"\n}"
+        "text": "{\n  \"duration_seconds\": 9.99,\n  \"test_user_id\": \"test_usr_01j9example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -3352,7 +3352,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"test_user_id\": \"string\"\n}"
+        "text": "{\n  \"test_user_id\": \"test_usr_01j9example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -3445,7 +3445,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"product_id\": \"string\",\n  \"store\": \"app_store\",\n  \"app_user_id\": \"string\",\n  \"simulation_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"country\": \"string\"\n}"
+        "text": "{\n  \"product_id\": \"com.example.app.pro_monthly\",\n  \"store\": \"app_store\",\n  \"app_user_id\": \"usr_01j9example\",\n  \"simulation_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"country\": \"US\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -3491,7 +3491,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"app_user_id\": \"string\",\n  \"include_expired\": false\n}"
+        "text": "{\n  \"app_user_id\": \"usr_01j9example\",\n  \"include_expired\": false\n}"
       },
       "parameters": [],
       "headers": [
@@ -3537,7 +3537,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"app_user_id\": \"string\",\n  \"platform\": \"ios\",\n  \"receipt\": \"string\",\n  \"product_identifier\": \"string\",\n  \"currency\": \"string\",\n  \"source\": \"INTERNAL\",\n  \"app_account_token\": \"string\",\n  \"presented_offering_id\": \"string\",\n  \"presented_placement_id\": \"string\"\n}"
+        "text": "{\n  \"app_user_id\": \"usr_01j9example\",\n  \"platform\": \"ios\",\n  \"receipt\": \"example\",\n  \"product_identifier\": \"example\",\n  \"currency\": \"USD\",\n  \"source\": \"INTERNAL\",\n  \"app_account_token\": \"bd_tok_example\",\n  \"presented_offering_id\": \"default\",\n  \"presented_placement_id\": \"onboarding\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -3583,7 +3583,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"schema_version\": 1,\n  \"app_user_id\": \"string\",\n  \"sdk\": {\n    \"platform\": \"ios\",\n    \"version\": \"string\"\n  },\n  \"items\": [\n    {\n      \"client_entry_id\": \"00000000-0000-0000-0000-000000000000\",\n      \"evidence\": {\n        \"store\": {},\n        \"transaction_id\": {},\n        \"original_transaction_id\": {},\n        \"product_id\": {},\n        \"signed_transaction\": {},\n        \"app_transaction\": {},\n        \"quantity\": {}\n      },\n      \"intent\": \"purchase\",\n      \"source\": \"INTERNAL\",\n      \"trigger\": \"purchase\",\n      \"finalization_owner\": \"billdog\",\n      \"captured_at\": \"2026-01-01T00:00:00Z\",\n      \"previous_app_user_id\": \"string\",\n      \"attribution\": {\n        \"presented_offering_id\": \"string\",\n        \"presented_paywall_id\": \"string\",\n        \"presented_placement_id\": \"string\",\n        \"experiment_id\": \"string\",\n        \"variant_id\": \"string\"\n      }\n    }\n  ]\n}"
+        "text": "{\n  \"schema_version\": 1,\n  \"app_user_id\": \"usr_01j9example\",\n  \"sdk\": {\n    \"platform\": \"ios\",\n    \"version\": \"example\"\n  },\n  \"items\": [\n    {\n      \"client_entry_id\": \"00000000-0000-0000-0000-000000000000\",\n      \"evidence\": {\n        \"store\": {},\n        \"transaction_id\": {},\n        \"original_transaction_id\": {},\n        \"product_id\": {},\n        \"signed_transaction\": {},\n        \"app_transaction\": {},\n        \"quantity\": {}\n      },\n      \"intent\": \"purchase\",\n      \"source\": \"INTERNAL\",\n      \"trigger\": \"purchase\",\n      \"finalization_owner\": \"billdog\",\n      \"captured_at\": \"2026-01-01T00:00:00Z\",\n      \"previous_app_user_id\": \"00000000-0000-0000-0000-000000000001\",\n      \"attribution\": {\n        \"presented_offering_id\": \"default\",\n        \"presented_paywall_id\": \"00000000-0000-0000-0000-000000000001\",\n        \"presented_placement_id\": \"onboarding\",\n        \"experiment_id\": \"00000000-0000-0000-0000-000000000001\",\n        \"variant_id\": \"00000000-0000-0000-0000-000000000001\"\n      }\n    }\n  ]\n}"
       },
       "parameters": [],
       "headers": [
@@ -3629,7 +3629,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"app_user_id\": \"string\"\n}"
+        "text": "{\n  \"app_user_id\": \"usr_01j9example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -3675,7 +3675,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"product_id\": \"string\",\n  \"app_user_id\": \"string\"\n}"
+        "text": "{\n  \"product_id\": \"com.example.app.pro_monthly\",\n  \"app_user_id\": \"usr_01j9example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -3721,7 +3721,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"product_ids\": [\n    \"string\"\n  ],\n  \"app_user_id\": \"string\"\n}"
+        "text": "{\n  \"product_ids\": [\n    \"example\"\n  ],\n  \"app_user_id\": \"usr_01j9example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -3767,7 +3767,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"target_product_id\": \"string\",\n  \"app_user_id\": \"string\"\n}"
+        "text": "{\n  \"target_product_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"app_user_id\": \"usr_01j9example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -3813,7 +3813,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"source\": \"app_to_web\",\n  \"product_id\": \"string\",\n  \"checkout_token\": \"string\",\n  \"project_id\": \"string\",\n  \"customer_id\": \"string\",\n  \"app_user_id\": \"string\",\n  \"email\": \"user@example.com\",\n  \"success_url\": \"string\"\n}"
+        "text": "{\n  \"source\": \"app_to_web\",\n  \"product_id\": \"com.example.app.pro_monthly\",\n  \"checkout_token\": \"bd_tok_example\",\n  \"project_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"customer_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"app_user_id\": \"usr_01j9example\",\n  \"email\": \"user@example.com\",\n  \"success_url\": \"https://example.com\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -3859,7 +3859,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"store\": \"app_store\",\n  \"tokens\": [\n    \"string\"\n  ],\n  \"program\": \"EXTERNAL_CONTENT_LINK\",\n  \"region\": \"string\",\n  \"customer_id\": \"string\",\n  \"app_user_id\": \"string\"\n}"
+        "text": "{\n  \"store\": \"app_store\",\n  \"tokens\": [\n    \"example\"\n  ],\n  \"program\": \"EXTERNAL_CONTENT_LINK\",\n  \"region\": \"example\",\n  \"customer_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"app_user_id\": \"usr_01j9example\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -3905,7 +3905,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"token\": \"string\",\n  \"session_id\": \"string\"\n}"
+        "text": "{\n  \"token\": \"bd_tok_example\",\n  \"session_id\": \"00000000-0000-0000-0000-000000000002\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -3931,7 +3931,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"app_user_id\": \"string\",\n  \"attribution\": {\n    \"network\": \"string\",\n    \"campaign\": \"string\",\n    \"media_source\": \"string\",\n    \"mediaSource\": \"string\",\n    \"adGroup\": \"string\",\n    \"creative\": \"string\"\n  }\n}"
+        "text": "{\n  \"app_user_id\": \"usr_01j9example\",\n  \"attribution\": {\n    \"network\": \"example\",\n    \"campaign\": \"example\",\n    \"media_source\": \"example\",\n    \"mediaSource\": \"example\",\n    \"adGroup\": \"example\",\n    \"creative\": \"example\"\n  }\n}"
       },
       "parameters": [],
       "headers": [
@@ -3977,7 +3977,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"new_price_id\": \"string\",\n  \"web_purchase_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"string\",\n  \"current_price_id\": \"string\",\n  \"proration_behavior\": \"create_prorations\",\n  \"billing_cycle_anchor\": \"unchanged\"\n}"
+        "text": "{\n  \"new_price_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"web_purchase_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"usr_01j9example\",\n  \"current_price_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"proration_behavior\": \"create_prorations\",\n  \"billing_cycle_anchor\": \"unchanged\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -4008,7 +4008,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"user_id\": \"string\",\n  \"original_transaction_id\": \"string\",\n  \"event_type\": \"refund\",\n  \"project_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"event_date\": \"string\",\n  \"grace_period_expires_at\": \"string\",\n  \"refunded_usd\": 9.99\n}"
+        "text": "{\n  \"user_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"original_transaction_id\": \"2000000123456789\",\n  \"event_type\": \"refund\",\n  \"project_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"event_date\": \"example\",\n  \"grace_period_expires_at\": \"example\",\n  \"refunded_usd\": 9.99\n}"
       },
       "parameters": [],
       "headers": [
@@ -4039,7 +4039,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"user_id\": \"string\",\n  \"transaction_id\": \"string\",\n  \"product_id\": \"string\",\n  \"purchase_date\": \"string\",\n  \"project_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"provider\": \"string\",\n  \"provider_product_id\": \"string\",\n  \"transaction_type\": \"initial_purchase\",\n  \"will_auto_renew\": true,\n  \"grace_period_days\": 1\n}"
+        "text": "{\n  \"user_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"transaction_id\": \"2000000123456789\",\n  \"product_id\": \"com.example.app.pro_monthly\",\n  \"purchase_date\": \"example\",\n  \"project_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"provider\": \"example\",\n  \"provider_product_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"transaction_type\": \"initial_purchase\",\n  \"will_auto_renew\": true,\n  \"grace_period_days\": 1\n}"
       },
       "parameters": [],
       "headers": [
@@ -4070,7 +4070,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"subscribers\": [\n    {\n      \"app_user_id\": \"string\",\n      \"store\": \"app_store\",\n      \"original_transaction_id\": \"string\",\n      \"transaction_id\": \"string\",\n      \"purchase_token\": \"string\",\n      \"order_id\": \"string\",\n      \"product_id\": \"string\"\n    }\n  ]\n}"
+        "text": "{\n  \"subscribers\": [\n    {\n      \"app_user_id\": \"usr_01j9example\",\n      \"store\": \"app_store\",\n      \"original_transaction_id\": \"2000000123456789\",\n      \"transaction_id\": \"2000000123456789\",\n      \"purchase_token\": \"bd_tok_example\",\n      \"order_id\": \"00000000-0000-0000-0000-000000000001\",\n      \"product_id\": \"com.example.app.pro_monthly\"\n    }\n  ]\n}"
       },
       "parameters": [],
       "headers": [
@@ -4110,7 +4110,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"limit\": 20,\n  \"offset\": 0,\n  \"is_current\": true,\n  \"is_default\": true,\n  \"identifier\": \"string\",\n  \"expand\": \"string\"\n}"
+        "text": "{\n  \"limit\": 20,\n  \"offset\": 0,\n  \"is_current\": true,\n  \"is_default\": true,\n  \"identifier\": \"pro_monthly\",\n  \"expand\": \"packages\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -4141,7 +4141,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"identifier\": \"string\",\n  \"display_name\": \"string\",\n  \"description\": \"string\",\n  \"metadata\": {},\n  \"notes\": \"string\",\n  \"is_current\": false,\n  \"is_default\": false,\n  \"wall_id\": \"00000000-0000-0000-0000-000000000000\"\n}"
+        "text": "{\n  \"identifier\": \"pro_monthly\",\n  \"display_name\": \"Pro Monthly\",\n  \"description\": \"Unlock all Pro features\",\n  \"metadata\": {},\n  \"notes\": \"Internal rollout note\",\n  \"is_current\": false,\n  \"is_default\": false,\n  \"wall_id\": \"00000000-0000-0000-0000-000000000000\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -4172,7 +4172,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"offering_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"display_name\": \"string\",\n  \"description\": \"string\",\n  \"notes\": \"string\",\n  \"metadata\": {},\n  \"is_current\": true,\n  \"is_default\": true\n}"
+        "text": "{\n  \"offering_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"display_name\": \"Pro Monthly\",\n  \"description\": \"Unlock all Pro features\",\n  \"notes\": \"Internal rollout note\",\n  \"metadata\": {},\n  \"is_current\": true,\n  \"is_default\": true\n}"
       },
       "parameters": [],
       "headers": [
@@ -4234,7 +4234,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"api_key\": \"{{ _.apiKey }}\",\n  \"offering_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"limit\": 20,\n  \"offset\": 0,\n  \"expand\": \"string\"\n}"
+        "text": "{\n  \"api_key\": \"{{ _.apiKey }}\",\n  \"offering_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"limit\": 20,\n  \"offset\": 0,\n  \"expand\": \"packages\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -4260,7 +4260,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"offering_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"action\": \"add\",\n  \"package_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"product_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"package_identifier\": \"string\",\n  \"position\": 9.99,\n  \"metadata\": {},\n  \"app_store_promo_offer_id\": \"string\"\n}"
+        "text": "{\n  \"offering_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"action\": \"add\",\n  \"package_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"product_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"package_identifier\": \"example\",\n  \"position\": 9.99,\n  \"metadata\": {},\n  \"app_store_promo_offer_id\": \"00000000-0000-0000-0000-000000000001\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -4291,7 +4291,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"offering_identifier\": \"string\",\n  \"current_offering_version\": 9.99,\n  \"current_paywall_version\": 9.99\n}"
+        "text": "{\n  \"offering_identifier\": \"example\",\n  \"current_offering_version\": 9.99,\n  \"current_paywall_version\": 9.99\n}"
       },
       "parameters": [],
       "headers": [
@@ -4353,7 +4353,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"action\": \"create\",\n  \"placement_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"identifier\": \"string\",\n  \"display_name\": \"string\",\n  \"description\": \"string\",\n  \"metadata\": {},\n  \"offering_ids\": [\n    \"00000000-0000-0000-0000-000000000000\"\n  ]\n}"
+        "text": "{\n  \"action\": \"create\",\n  \"placement_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"identifier\": \"pro_monthly\",\n  \"display_name\": \"Pro Monthly\",\n  \"description\": \"Unlock all Pro features\",\n  \"metadata\": {},\n  \"offering_ids\": [\n    \"00000000-0000-0000-0000-000000000000\"\n  ]\n}"
       },
       "parameters": [],
       "headers": [
@@ -4393,7 +4393,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"userId\": \"string\",\n  \"token\": \"string\",\n  \"platform\": \"ios\",\n  \"web_push_keys\": {\n    \"p256dh\": \"string\",\n    \"auth\": \"string\",\n    \"vapid\": \"string\"\n  }\n}"
+        "text": "{\n  \"userId\": \"example\",\n  \"token\": \"bd_tok_example\",\n  \"platform\": \"ios\",\n  \"web_push_keys\": {\n    \"p256dh\": \"example\",\n    \"auth\": \"example\",\n    \"vapid\": \"example\"\n  }\n}"
       },
       "parameters": [],
       "headers": [
@@ -4439,7 +4439,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"token\": \"string\",\n  \"platform\": \"ios\"\n}"
+        "text": "{\n  \"token\": \"bd_tok_example\",\n  \"platform\": \"ios\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -4470,7 +4470,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"device_id\": \"string\"\n}"
+        "text": "{\n  \"device_id\": \"$BillDogAnonymousID:00000000-0000-0000-0000-000000000000\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -4501,7 +4501,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"user_id\": \"string\",\n  \"platform\": \"ios\",\n  \"project_id\": \"string\",\n  \"idfa\": \"string\",\n  \"idfv\": \"string\",\n  \"att_status\": \"string\",\n  \"advertising_id\": \"string\",\n  \"android_id\": \"string\"\n}"
+        "text": "{\n  \"user_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"platform\": \"ios\",\n  \"project_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"idfa\": \"example\",\n  \"idfv\": \"example\",\n  \"att_status\": \"example\",\n  \"advertising_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"android_id\": \"00000000-0000-0000-0000-000000000001\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -4556,7 +4556,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"survey_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"collector_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"collector_type\": \"string\",\n  \"customer_id\": \"string\",\n  \"anonymous_id\": \"string\",\n  \"country\": \"string\"\n}"
+        "text": "{\n  \"survey_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"collector_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"collector_type\": \"in_app\",\n  \"customer_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"anonymous_id\": \"$BillDogAnonymousID:00000000-0000-0000-0000-000000000000\",\n  \"country\": \"US\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -4602,7 +4602,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"survey_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"action\": \"submit\",\n  \"collector_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"collector_type\": \"string\",\n  \"respondent_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"answers\": [\n    {\n      \"question_id\": \"00000000-0000-0000-0000-000000000000\",\n      \"choice_id\": \"00000000-0000-0000-0000-000000000000\",\n      \"answer_text\": \"string\",\n      \"answer_number\": 9.99,\n      \"answer_json\": \"string\"\n    }\n  ],\n  \"context\": {}\n}"
+        "text": "{\n  \"survey_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"action\": \"submit\",\n  \"collector_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"collector_type\": \"in_app\",\n  \"respondent_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"answers\": [\n    {\n      \"question_id\": \"00000000-0000-0000-0000-000000000000\",\n      \"choice_id\": \"00000000-0000-0000-0000-000000000000\",\n      \"answer_text\": \"example\",\n      \"answer_number\": 9.99,\n      \"answer_json\": \"example\"\n    }\n  ],\n  \"context\": {}\n}"
       },
       "parameters": [],
       "headers": [
@@ -4648,7 +4648,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"customer_id\": \"string\",\n  \"anonymous_id\": \"string\",\n  \"country\": \"string\",\n  \"platform\": \"string\",\n  \"app_version\": \"string\",\n  \"sdk_version\": \"string\"\n}"
+        "text": "{\n  \"customer_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"anonymous_id\": \"$BillDogAnonymousID:00000000-0000-0000-0000-000000000000\",\n  \"country\": \"US\",\n  \"platform\": \"ios\",\n  \"app_version\": \"2.4.0\",\n  \"sdk_version\": \"1.1.0\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -4694,7 +4694,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"user_id\": \"string\",\n  \"app_user_id\": \"string\",\n  \"anonymous_id\": \"string\"\n}"
+        "text": "{\n  \"user_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"app_user_id\": \"usr_01j9example\",\n  \"anonymous_id\": \"$BillDogAnonymousID:00000000-0000-0000-0000-000000000000\"\n}"
       },
       "parameters": [],
       "headers": [
@@ -4749,7 +4749,7 @@
       "method": "POST",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"platform\": \"ios\",\n  \"placement_identifier\": \"string\",\n  \"render_mode\": \"hosted\",\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"string\",\n  \"country\": \"string\",\n  \"app_version\": \"string\"\n}"
+        "text": "{\n  \"platform\": \"ios\",\n  \"placement_identifier\": \"example\",\n  \"render_mode\": \"hosted\",\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"app_user_id\": \"usr_01j9example\",\n  \"country\": \"US\",\n  \"app_version\": \"2.4.0\"\n}"
       },
       "parameters": [],
       "headers": [

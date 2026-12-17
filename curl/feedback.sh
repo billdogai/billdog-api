@@ -10,11 +10,11 @@ billdog_submitfeedback() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "message": "string",
-    "email": "string",
+    "message": "Thanks for trying BillDog!",
+    "email": "user@example.com",
     "category": "general",
     "metadata": {},
-    "distinct_id": "string",
-    "session_id": "string"
+    "distinct_id": "usr_01j9example",
+    "session_id": "00000000-0000-0000-0000-000000000002"
   }'
 }

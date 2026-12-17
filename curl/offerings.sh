@@ -14,8 +14,8 @@ billdog_listofferings() {
     "offset": 0,
     "is_current": true,
     "is_default": true,
-    "identifier": "string",
-    "expand": "string"
+    "identifier": "pro_monthly",
+    "expand": "packages"
   }'
 }
 
@@ -25,11 +25,11 @@ billdog_createoffering() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "identifier": "string",
-    "display_name": "string",
-    "description": "string",
+    "identifier": "pro_monthly",
+    "display_name": "Pro Monthly",
+    "description": "Unlock all Pro features",
     "metadata": {},
-    "notes": "string",
+    "notes": "Internal rollout note",
     "is_current": false,
     "is_default": false,
     "wall_id": "00000000-0000-0000-0000-000000000000"
@@ -43,9 +43,9 @@ billdog_updateoffering() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "offering_id": "00000000-0000-0000-0000-000000000000",
-    "display_name": "string",
-    "description": "string",
-    "notes": "string",
+    "display_name": "Pro Monthly",
+    "description": "Unlock all Pro features",
+    "notes": "Internal rollout note",
     "metadata": {},
     "is_current": true,
     "is_default": true
@@ -71,7 +71,7 @@ billdog_listofferingpackages() {
     "offering_id": "00000000-0000-0000-0000-000000000000",
     "limit": 20,
     "offset": 0,
-    "expand": "string"
+    "expand": "packages"
   }'
 }
 
@@ -85,10 +85,10 @@ billdog_manageofferingpackages() {
     "action": "add",
     "package_id": "00000000-0000-0000-0000-000000000000",
     "product_id": "00000000-0000-0000-0000-000000000000",
-    "package_identifier": "string",
+    "package_identifier": "example",
     "position": 9.99,
     "metadata": {},
-    "app_store_promo_offer_id": "string"
+    "app_store_promo_offer_id": "00000000-0000-0000-0000-000000000001"
   }'
 }
 
@@ -98,7 +98,7 @@ billdog_checkofferingversion() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "offering_identifier": "string",
+    "offering_identifier": "example",
     "current_offering_version": 9.99,
     "current_paywall_version": 9.99
   }'
@@ -124,9 +124,9 @@ billdog_manageplacement() {
     -d '{
     "action": "create",
     "placement_id": "00000000-0000-0000-0000-000000000000",
-    "identifier": "string",
-    "display_name": "string",
-    "description": "string",
+    "identifier": "pro_monthly",
+    "display_name": "Pro Monthly",
+    "description": "Unlock all Pro features",
     "metadata": {},
     "offering_ids": [
       "00000000-0000-0000-0000-000000000000"

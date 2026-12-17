@@ -58,6 +58,81 @@ BODY_ONLY_API_KEY_PATHS = {
 # Verified genuinely unused component schemas (keep ReauthRequired as it documents REAUTH_REQUIRED)
 UNUSED_PUBLIC_SCHEMAS = {"CustomEvent", "PaywallEvent", "UserContext"}
 
+# Realistic domain fallbacks for string properties without an explicit OpenAPI example
+EXAMPLE_BY_FIELD: dict[str, str] = {
+    "app_user_id": "usr_01j9example",
+    "distinct_id": "usr_01j9example",
+    "anonymous_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000",
+    "device_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000",
+    "customer_id": "00000000-0000-0000-0000-000000000001",
+    "user_id": "00000000-0000-0000-0000-000000000001",
+    "test_user_id": "test_usr_01j9example",
+    "project_id": "00000000-0000-0000-0000-000000000000",
+    "session_id": "00000000-0000-0000-0000-000000000002",
+    "identifier": "pro_monthly",
+    "product_id": "com.example.app.pro_monthly",
+    "offering_id": "default",
+    "presented_offering_id": "default",
+    "paywall_identifier": "onboarding_paywall",
+    "placement_id": "onboarding",
+    "presented_placement_id": "onboarding",
+    "entitlement_identifier": "pro",
+    "currency_id": "credits",
+    "currency_code": "USD",
+    "currency": "USD",
+    "country": "US",
+    "country_code": "US",
+    "locale": "en-US",
+    "language": "en",
+    "timezone": "America/New_York",
+    "platform": "ios",
+    "sdk_version": "1.1.0",
+    "app_version": "2.4.0",
+    "event_name": "paywall_viewed",
+    "name": "Pro Monthly",
+    "display_name": "Pro Monthly",
+    "description": "Unlock all Pro features",
+    "notes": "Internal rollout note",
+    "message": "Thanks for trying BillDog!",
+    "reason": "too_expensive",
+    "email": "user@example.com",
+    "password": "CorrectHorseBatteryStaple1!",
+    "code": "123456",
+    "token": "bd_tok_example",
+    "refresh_token": "bd_rt_example",
+    "invitation_token": "bd_inv_example",
+    "mfa_token": "bd_mfa_example",
+    "captcha_token": "03AFcWeA_example_token",
+    "jwt_template": "default",
+    "idempotency_key": "idem_01j9example",
+    "original_transaction_id": "2000000123456789",
+    "transaction_id": "2000000123456789",
+    "group_type": "organization",
+    "collector_type": "in_app",
+    "expand": "packages",
+    "filter": 'userName eq "user@example.com"',
+    "state": "st_01j9example",
+    "value": "pro",
+    "id": "00000000-0000-0000-0000-000000000001",
+}
+
+
+def fallback_string_example(prop_name: str | None) -> str:
+    if not prop_name:
+        return "example"
+    key = prop_name.strip().lower()
+    if key in EXAMPLE_BY_FIELD:
+        return EXAMPLE_BY_FIELD[key]
+    if key.endswith("_url") or key == "url" or key.endswith("_uri"):
+        return "https://example.com"
+    if key.endswith("_email"):
+        return "user@example.com"
+    if key.endswith("_token"):
+        return "bd_tok_example"
+    if key.endswith("_id"):
+        return "00000000-0000-0000-0000-000000000001"
+    return "example"
+
 
 def slugify(text: str) -> str:
     s = re.sub(r"[^a-zA-Z0-9]+", "-", text.strip().lower()).strip("-")
@@ -190,6 +265,7 @@ def synthesize_example(
     depth: int = 0,
     seen: set[str] | None = None,
     keep_body_api_key: bool = False,
+    prop_name: str | None = None,
 ) -> Any:
     if depth > 4:
         return {}
@@ -216,7 +292,9 @@ def synthesize_example(
     if "allOf" in schema and isinstance(schema["allOf"], list):
         merged: dict[str, Any] = {}
         for part in schema["allOf"]:
-            val = synthesize_example(spec, part, depth + 1, seen, keep_body_api_key=keep_body_api_key)
+            val = synthesize_example(
+                spec, part, depth + 1, seen, keep_body_api_key=keep_body_api_key, prop_name=prop_name
+            )
             if isinstance(val, dict):
                 merged.update(val)
         return merged
@@ -225,7 +303,9 @@ def synthesize_example(
         if combiner in schema and isinstance(schema[combiner], list) and schema[combiner]:
             non_null_opts = [o for o in schema[combiner] if not (isinstance(o, dict) and o.get("type") == "null")]
             chosen = non_null_opts[0] if non_null_opts else schema[combiner][0]
-            return synthesize_example(spec, chosen, depth + 1, seen, keep_body_api_key=keep_body_api_key)
+            return synthesize_example(
+                spec, chosen, depth + 1, seen, keep_body_api_key=keep_body_api_key, prop_name=prop_name
+            )
 
     t = schema.get("type")
     if isinstance(t, list):
@@ -239,23 +319,23 @@ def synthesize_example(
         if keep_body_api_key and depth == 0:
             out["api_key"] = "{{apiKey}}"
         optional_added = 0
-        for prop_name, prop_schema in props.items():
-            if prop_name == "api_key":
+        for p_name, prop_schema in props.items():
+            if p_name == "api_key":
                 continue
-            if prop_name in required:
-                out[prop_name] = synthesize_example(spec, prop_schema, depth + 1, seen)
-        for prop_name, prop_schema in props.items():
-            if prop_name == "api_key" or prop_name in out:
+            if p_name in required:
+                out[p_name] = synthesize_example(spec, prop_schema, depth + 1, seen, prop_name=p_name)
+        for p_name, prop_schema in props.items():
+            if p_name == "api_key" or p_name in out:
                 continue
             if optional_added >= 6:
                 break
-            out[prop_name] = synthesize_example(spec, prop_schema, depth + 1, seen)
+            out[p_name] = synthesize_example(spec, prop_schema, depth + 1, seen, prop_name=p_name)
             optional_added += 1
         return out
 
     if t == "array":
         items = schema.get("items", {})
-        return [synthesize_example(spec, items, depth + 1, seen)]
+        return [synthesize_example(spec, items, depth + 1, seen, prop_name=prop_name)]
 
     if t == "boolean":
         return True
@@ -275,7 +355,7 @@ def synthesize_example(
         return "2026-01-01T00:00:00Z"
     if fmt == "date":
         return "2026-01-01"
-    return "string"
+    return fallback_string_example(prop_name)
 
 
 def downgrade_31_to_30(node: Any) -> Any:
@@ -369,7 +449,7 @@ def extract_operations(spec: dict) -> list[dict[str, Any]]:
                 p_schema = resolve_ref(spec, p.get("schema", {}))
                 p_example = p.get("example")
                 if p_example is None:
-                    p_example = synthesize_example(spec, p_schema)
+                    p_example = synthesize_example(spec, p_schema, prop_name=p["name"])
                 item = {
                     "name": p["name"],
                     "required": bool(p.get("required", False)),

@@ -12,8 +12,8 @@ billdog_updatesubscriptionnotification() {
     -d '{
     "subscription_id": "00000000-0000-0000-0000-000000000000",
     "customer_id": "00000000-0000-0000-0000-000000000000",
-    "notification_scheduled_at": "string",
-    "notification_sent_at": "string",
-    "notification_cancelled_at": "string"
+    "notification_scheduled_at": "example",
+    "notification_sent_at": "example",
+    "notification_cancelled_at": "example"
   }'
 }

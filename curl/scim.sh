@@ -18,25 +18,25 @@ billdog_scimcreateuser() {
 
 # GET /scim-v2/Users/{id} — Read one provisioned user
 billdog_scimgetuser() {
-  curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Users/string" \
+  curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Users/00000000-0000-0000-0000-000000000001" \
     -H "Authorization: Bearer ${BILLDOG_SCIM_TOKEN}"
 }
 
 # PUT /scim-v2/Users/{id} — Replace a user
 billdog_scimreplaceuser() {
-  curl -sS -X PUT "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Users/string" \
+  curl -sS -X PUT "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Users/00000000-0000-0000-0000-000000000001" \
     -H "Authorization: Bearer ${BILLDOG_SCIM_TOKEN}"
 }
 
 # PATCH /scim-v2/Users/{id} — Update or deactivate a user
 billdog_scimpatchuser() {
-  curl -sS -X PATCH "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Users/string" \
+  curl -sS -X PATCH "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Users/00000000-0000-0000-0000-000000000001" \
     -H "Authorization: Bearer ${BILLDOG_SCIM_TOKEN}"
 }
 
 # DELETE /scim-v2/Users/{id} — Deprovision a user
 billdog_scimdeleteuser() {
-  curl -sS -X DELETE "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Users/string" \
+  curl -sS -X DELETE "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Users/00000000-0000-0000-0000-000000000001" \
     -H "Authorization: Bearer ${BILLDOG_SCIM_TOKEN}"
 }
 
@@ -54,25 +54,25 @@ billdog_scimcreategroup() {
 
 # GET /scim-v2/Groups/{id} — Read one group with its members
 billdog_scimgetgroup() {
-  curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Groups/string" \
+  curl -sS -X GET "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Groups/00000000-0000-0000-0000-000000000001" \
     -H "Authorization: Bearer ${BILLDOG_SCIM_TOKEN}"
 }
 
 # PUT /scim-v2/Groups/{id} — Replace a group's name and members
 billdog_scimreplacegroup() {
-  curl -sS -X PUT "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Groups/string" \
+  curl -sS -X PUT "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Groups/00000000-0000-0000-0000-000000000001" \
     -H "Authorization: Bearer ${BILLDOG_SCIM_TOKEN}"
 }
 
 # PATCH /scim-v2/Groups/{id} — Rename a group or change its members
 billdog_scimpatchgroup() {
-  curl -sS -X PATCH "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Groups/string" \
+  curl -sS -X PATCH "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Groups/00000000-0000-0000-0000-000000000001" \
     -H "Authorization: Bearer ${BILLDOG_SCIM_TOKEN}"
 }
 
 # DELETE /scim-v2/Groups/{id} — Remove a group
 billdog_scimdeletegroup() {
-  curl -sS -X DELETE "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Groups/string" \
+  curl -sS -X DELETE "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/scim-v2/Groups/00000000-0000-0000-0000-000000000001" \
     -H "Authorization: Bearer ${BILLDOG_SCIM_TOKEN}"
 }
 

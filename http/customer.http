@@ -9,11 +9,11 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "app_user_id": "string",
-  "entitlement_identifier": "string",
+  "app_user_id": "usr_01j9example",
+  "entitlement_identifier": "pro",
   "action": "grant",
   "expires_at": "2026-01-01T00:00:00Z",
-  "reason": "string"
+  "reason": "too_expensive"
 }
 
 ### Retrieve consolidated entitlement grants and subscription statuses for customer
@@ -26,7 +26,7 @@ X-BillDog-API-Key: {{apiKey}}
 # X-BillDog-Device-Key: {{deviceKey}}
 
 {
-  "app_user_id": "string"
+  "app_user_id": "usr_01j9example"
 }
 
 ### Update core billing database contact details for customer
@@ -39,11 +39,11 @@ X-BillDog-API-Key: {{apiKey}}
 # X-BillDog-Device-Key: {{deviceKey}}
 
 {
-  "app_user_id": "string",
+  "app_user_id": "usr_01j9example",
   "attributes": {
-    "email": "string",
-    "phoneNumber": "string",
-    "displayName": "string",
+    "email": "user@example.com",
+    "phoneNumber": "example",
+    "displayName": "example",
     "custom": {}
   }
 }
@@ -58,7 +58,7 @@ X-BillDog-API-Key: {{apiKey}}
 # X-BillDog-Device-Key: {{deviceKey}}
 
 {
-  "app_user_id": "string"
+  "app_user_id": "usr_01j9example"
 }
 
 ### Does this customer hold this entitlement
@@ -71,8 +71,8 @@ X-BillDog-API-Key: {{apiKey}}
 # X-BillDog-Device-Key: {{deviceKey}}
 
 {
-  "entitlement_identifier": "string",
-  "app_user_id": "string"
+  "entitlement_identifier": "pro",
+  "app_user_id": "usr_01j9example"
 }
 
 ### Claim the journey actions queued for the caller
@@ -86,7 +86,7 @@ X-BillDog-API-Key: {{apiKey}}
 
 {
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string"
+  "app_user_id": "usr_01j9example"
 }
 
 ### Report the outcome of a queued journey action
@@ -100,10 +100,10 @@ X-BillDog-API-Key: {{apiKey}}
 
 {
   "action_id": "00000000-0000-0000-0000-000000000000",
-  "result": "string",
+  "result": "example",
   "metadata": {},
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string"
+  "app_user_id": "usr_01j9example"
 }
 
 ### Apply operations to one person's profile properties
@@ -116,14 +116,14 @@ X-BillDog-API-Key: {{apiKey}}
 # X-BillDog-Device-Key: {{deviceKey}}
 
 {
-  "distinct_id": "string",
+  "distinct_id": "usr_01j9example",
   "operations": [
     {
       "operation": "$set",
-      "key": "string",
-      "value": "string",
+      "key": "example",
+      "value": "pro",
       "keys": [
-        "string"
+        "example"
       ]
     }
   ],
@@ -152,9 +152,9 @@ X-BillDog-API-Key: {{apiKey}}
 
 {
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string",
-  "currency_id": "string",
-  "currency_code": "string",
+  "app_user_id": "usr_01j9example",
+  "currency_id": "credits",
+  "currency_code": "USD",
   "transaction_type": "grant",
   "type": "EARN"
 }
@@ -166,13 +166,13 @@ X-BillDog-API-Key: {{apiKey}}
 
 ### One currency, with its circulation stats
 # GET /virtual-currency/currencies/{id} (getVirtualCurrency)
-# Path params: id=string
-GET {{baseUrl}}/virtual-currency/currencies/string
+# Path params: id=00000000-0000-0000-0000-000000000001
+GET {{baseUrl}}/virtual-currency/currencies/00000000-0000-0000-0000-000000000001
 X-BillDog-API-Key: {{apiKey}}
 
 ### A customer's balances (query string)
 # GET /virtual-currency/balances (getVirtualCurrencyBalancesQuery)
-# Optional query params: customer_id=00000000-0000-0000-0000-000000000000, app_user_id=string, currency_id=string, project_id=00000000-0000-0000-0000-000000000000
+# Optional query params: customer_id=00000000-0000-0000-0000-000000000000, app_user_id=usr_01j9example, currency_id=credits, project_id=00000000-0000-0000-0000-000000000000
 GET {{baseUrl}}/virtual-currency/balances
 X-BillDog-API-Key: {{apiKey}}
 # X-BillDog-Session: {{sessionToken}}
@@ -190,8 +190,8 @@ X-BillDog-API-Key: {{apiKey}}
 
 {
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string",
-  "currency_id": "string"
+  "app_user_id": "usr_01j9example",
+  "currency_id": "credits"
 }
 
 ### Grant or spend currency for a customer
@@ -203,16 +203,16 @@ X-BillDog-API-Key: {{apiKey}}
 {
   "amount": 1,
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string",
-  "currency_id": "string",
-  "currency_code": "string",
+  "app_user_id": "usr_01j9example",
+  "currency_id": "credits",
+  "currency_code": "USD",
   "type": "EARN",
   "transaction_type": "grant"
 }
 
 ### A customer's transaction history (query string)
 # GET /virtual-currency/transactions/history (getVirtualCurrencyHistoryQuery)
-# Optional query params: customer_id=00000000-0000-0000-0000-000000000000, app_user_id=string, currency_id=string, limit=50, project_id=00000000-0000-0000-0000-000000000000
+# Optional query params: customer_id=00000000-0000-0000-0000-000000000000, app_user_id=usr_01j9example, currency_id=credits, limit=50, project_id=00000000-0000-0000-0000-000000000000
 GET {{baseUrl}}/virtual-currency/transactions/history
 X-BillDog-API-Key: {{apiKey}}
 # X-BillDog-Session: {{sessionToken}}
@@ -230,8 +230,8 @@ X-BillDog-API-Key: {{apiKey}}
 
 {
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string",
-  "currency_id": "string",
+  "app_user_id": "usr_01j9example",
+  "currency_id": "credits",
   "limit": 50
 }
 
@@ -244,15 +244,15 @@ X-BillDog-API-Key: {{apiKey}}
 {
   "legs": [
     {
-      "currency_id": "string",
+      "currency_id": "credits",
       "amount": 1
     }
   ],
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string",
-  "reason": "string",
+  "app_user_id": "usr_01j9example",
+  "reason": "too_expensive",
   "metadata": {},
-  "idempotency_key": "string"
+  "idempotency_key": "idem_01j9example"
 }
 
 ### Spend virtual currency to grant a package's entitlements
@@ -266,9 +266,9 @@ X-BillDog-API-Key: {{apiKey}}
 
 {
   "package_id": "00000000-0000-0000-0000-000000000000",
-  "idempotency_key": "string",
+  "idempotency_key": "idem_01j9example",
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string"
+  "app_user_id": "usr_01j9example"
 }
 
 ### Assess user access restriction status
@@ -281,8 +281,8 @@ X-BillDog-API-Key: {{apiKey}}
 # X-BillDog-Device-Key: {{deviceKey}}
 
 {
-  "appUserId": "string",
-  "customer_id": "string"
+  "appUserId": "example",
+  "customer_id": "00000000-0000-0000-0000-000000000001"
 }
 
 ### Set a customer's messaging channel preferences (and, server-side, contact profile)
@@ -295,12 +295,12 @@ X-BillDog-API-Key: {{apiKey}}
 # X-BillDog-Device-Key: {{deviceKey}}
 
 {
-  "external_id": "string",
-  "email": "string",
-  "phone_number": "string",
-  "display_name": "string",
+  "external_id": "00000000-0000-0000-0000-000000000001",
+  "email": "user@example.com",
+  "phone_number": "example",
+  "display_name": "Pro Monthly",
   "tags": [
-    "string"
+    "example"
   ],
   "custom_attributes": {},
   "push_subscribed": true

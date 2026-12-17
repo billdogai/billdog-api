@@ -18,11 +18,11 @@ billdog_evaluatefeatureflags() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "customer_id": "string",
-    "anonymous_id": "string",
-    "country": "string",
-    "platform": "string",
-    "app_version": "string",
-    "sdk_version": "string"
+    "customer_id": "00000000-0000-0000-0000-000000000001",
+    "anonymous_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000",
+    "country": "US",
+    "platform": "ios",
+    "app_version": "2.4.0",
+    "sdk_version": "1.1.0"
   }'
 }

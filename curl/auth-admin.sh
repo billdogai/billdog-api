@@ -11,7 +11,7 @@ billdog_managejwttemplates() {
     -H "X-BillDog-API-Key: ${BILLDOG_SECRET_KEY}" \
     -d '{
     "action": "list",
-    "name": "string",
+    "name": "Pro Monthly",
     "claims": {},
     "ttl_seconds": 1
   }'

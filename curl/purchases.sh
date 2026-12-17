@@ -10,10 +10,10 @@ billdog_redeempurchase() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "token": "string",
-    "app_user_id": "string",
-    "device_id": "string",
-    "platform": "string"
+    "token": "bd_tok_example",
+    "app_user_id": "usr_01j9example",
+    "device_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000",
+    "platform": "ios"
   }'
 }
 
@@ -24,7 +24,7 @@ billdog_getwebcheckoutstatus() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "checkout_id": "00000000-0000-0000-0000-000000000000",
-    "app_user_id": "string",
+    "app_user_id": "usr_01j9example",
     "customer_id": "00000000-0000-0000-0000-000000000000"
   }'
 }
@@ -35,9 +35,9 @@ billdog_generateoffersignature() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "product_id": "string",
-    "offer_id": "string",
-    "application_username": "string"
+    "product_id": "com.example.app.pro_monthly",
+    "offer_id": "00000000-0000-0000-0000-000000000001",
+    "application_username": "example"
   }'
 }
 
@@ -47,9 +47,9 @@ billdog_sdkcreatetestpurchase() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "product_id": "string",
+    "product_id": "com.example.app.pro_monthly",
     "scenario": "successful_purchase",
-    "test_user_id": "string",
+    "test_user_id": "test_usr_01j9example",
     "custom_attributes": {}
   }'
 }
@@ -61,7 +61,7 @@ billdog_sdkadvancetime() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "duration_seconds": 9.99,
-    "test_user_id": "string"
+    "test_user_id": "test_usr_01j9example"
   }'
 }
 
@@ -71,7 +71,7 @@ billdog_sdkresettime() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "test_user_id": "string"
+    "test_user_id": "test_usr_01j9example"
   }'
 }
 
@@ -101,11 +101,11 @@ billdog_recordsimulatedpurchase() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "product_id": "string",
+    "product_id": "com.example.app.pro_monthly",
     "store": "app_store",
-    "app_user_id": "string",
+    "app_user_id": "usr_01j9example",
     "simulation_id": "00000000-0000-0000-0000-000000000000",
-    "country": "string"
+    "country": "US"
   }'
 }
 
@@ -115,7 +115,7 @@ billdog_getsubscriptions() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "app_user_id": "string",
+    "app_user_id": "usr_01j9example",
     "include_expired": false
   }'
 }
@@ -126,15 +126,15 @@ billdog_processpurchase() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "app_user_id": "string",
+    "app_user_id": "usr_01j9example",
     "platform": "ios",
-    "receipt": "string",
-    "product_identifier": "string",
-    "currency": "string",
+    "receipt": "example",
+    "product_identifier": "example",
+    "currency": "USD",
     "source": "INTERNAL",
-    "app_account_token": "string",
-    "presented_offering_id": "string",
-    "presented_placement_id": "string"
+    "app_account_token": "bd_tok_example",
+    "presented_offering_id": "default",
+    "presented_placement_id": "onboarding"
   }'
 }
 
@@ -145,10 +145,10 @@ billdog_recordstoreevidence() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "schema_version": 1,
-    "app_user_id": "string",
+    "app_user_id": "usr_01j9example",
     "sdk": {
       "platform": "ios",
-      "version": "string"
+      "version": "example"
     },
     "items": [
       {
@@ -167,13 +167,13 @@ billdog_recordstoreevidence() {
         "trigger": "purchase",
         "finalization_owner": "billdog",
         "captured_at": "2026-01-01T00:00:00Z",
-        "previous_app_user_id": "string",
+        "previous_app_user_id": "00000000-0000-0000-0000-000000000001",
         "attribution": {
-          "presented_offering_id": "string",
-          "presented_paywall_id": "string",
-          "presented_placement_id": "string",
-          "experiment_id": "string",
-          "variant_id": "string"
+          "presented_offering_id": "default",
+          "presented_paywall_id": "00000000-0000-0000-0000-000000000001",
+          "presented_placement_id": "onboarding",
+          "experiment_id": "00000000-0000-0000-0000-000000000001",
+          "variant_id": "00000000-0000-0000-0000-000000000001"
         }
       }
     ]
@@ -186,7 +186,7 @@ billdog_restorepurchases() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "app_user_id": "string"
+    "app_user_id": "usr_01j9example"
   }'
 }
 
@@ -196,8 +196,8 @@ billdog_checktrialeligibility() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "product_id": "string",
-    "app_user_id": "string"
+    "product_id": "com.example.app.pro_monthly",
+    "app_user_id": "usr_01j9example"
   }'
 }
 
@@ -208,9 +208,9 @@ billdog_checktrialeligibilitybatch() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "product_ids": [
-      "string"
+      "example"
     ],
-    "app_user_id": "string"
+    "app_user_id": "usr_01j9example"
   }'
 }
 
@@ -220,8 +220,8 @@ billdog_checkupgradeeligibility() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "target_product_id": "string",
-    "app_user_id": "string"
+    "target_product_id": "00000000-0000-0000-0000-000000000001",
+    "app_user_id": "usr_01j9example"
   }'
 }
 
@@ -232,13 +232,13 @@ billdog_createwebcheckout() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "source": "app_to_web",
-    "product_id": "string",
-    "checkout_token": "string",
-    "project_id": "string",
-    "customer_id": "string",
-    "app_user_id": "string",
+    "product_id": "com.example.app.pro_monthly",
+    "checkout_token": "bd_tok_example",
+    "project_id": "00000000-0000-0000-0000-000000000000",
+    "customer_id": "00000000-0000-0000-0000-000000000001",
+    "app_user_id": "usr_01j9example",
     "email": "user@example.com",
-    "success_url": "string"
+    "success_url": "https://example.com"
   }'
 }
 
@@ -250,12 +250,12 @@ billdog_recordexternalpurchasetokens() {
     -d '{
     "store": "app_store",
     "tokens": [
-      "string"
+      "example"
     ],
     "program": "EXTERNAL_CONTENT_LINK",
-    "region": "string",
-    "customer_id": "string",
-    "app_user_id": "string"
+    "region": "example",
+    "customer_id": "00000000-0000-0000-0000-000000000001",
+    "app_user_id": "usr_01j9example"
   }'
 }
 
@@ -264,8 +264,8 @@ billdog_getcustomersubscriptions() {
   curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/get-customer-subscriptions" \
     -H "Content-Type: application/json" \
     -d '{
-    "token": "string",
-    "session_id": "string"
+    "token": "bd_tok_example",
+    "session_id": "00000000-0000-0000-0000-000000000002"
   }'
 }
 
@@ -275,14 +275,14 @@ billdog_setcustomerattribution() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "app_user_id": "string",
+    "app_user_id": "usr_01j9example",
     "attribution": {
-      "network": "string",
-      "campaign": "string",
-      "media_source": "string",
-      "mediaSource": "string",
-      "adGroup": "string",
-      "creative": "string"
+      "network": "example",
+      "campaign": "example",
+      "media_source": "example",
+      "mediaSource": "example",
+      "adGroup": "example",
+      "creative": "example"
     }
   }'
 }
@@ -293,11 +293,11 @@ billdog_upgradesubscription() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "new_price_id": "string",
+    "new_price_id": "00000000-0000-0000-0000-000000000001",
     "web_purchase_id": "00000000-0000-0000-0000-000000000000",
     "customer_id": "00000000-0000-0000-0000-000000000000",
-    "app_user_id": "string",
-    "current_price_id": "string",
+    "app_user_id": "usr_01j9example",
+    "current_price_id": "00000000-0000-0000-0000-000000000001",
     "proration_behavior": "create_prorations",
     "billing_cycle_anchor": "unchanged"
   }'
@@ -309,12 +309,12 @@ billdog_recordexternalevent() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "user_id": "string",
-    "original_transaction_id": "string",
+    "user_id": "00000000-0000-0000-0000-000000000001",
+    "original_transaction_id": "2000000123456789",
     "event_type": "refund",
     "project_id": "00000000-0000-0000-0000-000000000000",
-    "event_date": "string",
-    "grace_period_expires_at": "string",
+    "event_date": "example",
+    "grace_period_expires_at": "example",
     "refunded_usd": 9.99
   }'
 }
@@ -325,13 +325,13 @@ billdog_recordexternalpurchase() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "user_id": "string",
-    "transaction_id": "string",
-    "product_id": "string",
-    "purchase_date": "string",
+    "user_id": "00000000-0000-0000-0000-000000000001",
+    "transaction_id": "2000000123456789",
+    "product_id": "com.example.app.pro_monthly",
+    "purchase_date": "example",
     "project_id": "00000000-0000-0000-0000-000000000000",
-    "provider": "string",
-    "provider_product_id": "string",
+    "provider": "example",
+    "provider_product_id": "00000000-0000-0000-0000-000000000001",
     "transaction_type": "initial_purchase",
     "will_auto_renew": true,
     "grace_period_days": 1
@@ -346,13 +346,13 @@ billdog_importstoresubscribers() {
     -d '{
     "subscribers": [
       {
-        "app_user_id": "string",
+        "app_user_id": "usr_01j9example",
         "store": "app_store",
-        "original_transaction_id": "string",
-        "transaction_id": "string",
-        "purchase_token": "string",
-        "order_id": "string",
-        "product_id": "string"
+        "original_transaction_id": "2000000123456789",
+        "transaction_id": "2000000123456789",
+        "purchase_token": "bd_tok_example",
+        "order_id": "00000000-0000-0000-0000-000000000001",
+        "product_id": "com.example.app.pro_monthly"
       }
     ]
   }'

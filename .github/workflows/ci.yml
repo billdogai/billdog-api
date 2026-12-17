@@ -1,0 +1,48 @@
+name: Validate Specs & Sync Bruno Branch
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate OpenAPI & Client Collections
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: pip install --quiet pyyaml
+
+      - name: Run specification & collection validator
+        run: python3 scripts/validate.py
+
+  sync-bruno:
+    name: Sync bruno Branch
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Split bruno/ directory to bruno branch
+        run: |
+          git subtree split --prefix=bruno -b bruno-sync
+          git push origin bruno-sync:refs/heads/bruno --force

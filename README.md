@@ -1,8 +1,10 @@
 # BillDog API Collections & OpenAPI Specifications
 
+[![Validate Specs & Sync Bruno Branch](https://github.com/billdogai/billdog-api/actions/workflows/ci.yml/badge.svg)](https://github.com/billdogai/billdog-api/actions/workflows/ci.yml)
+
 Official API specifications, runnable collections, IDE `.http` files, gateway configs, and registry bundles for the **[BillDog API](https://billdog.io/docs/api-reference)** (`https://api.billdog.io/v1`) — covering **120 paths / 130 public operations** across 18 categories for paywalls, subscriptions, offerings, experiments, analytics, messaging, surveys, virtual currencies, SCIM, and BillDog Auth.
 
-> **Using an AI coding assistant (Claude, Cursor, Windsurf, Codex, ChatGPT)?** Connect the remote **[BillDog MCP Server](https://github.com/billdogai/billdog-mcp)** (`https://api.billdog.io/mcp`) or point your agent at **[`billdog.io/llms.txt`](https://billdog.io/llms.txt)** instead of wiring raw REST calls by hand.
+> **Using an AI coding assistant (Claude, Cursor, Windsurf, Codex, ChatGPT)?** Connect the remote **[BillDog MCP Server](https://github.com/billdogai/billdog-mcp)** (`https://api.billdog.io/mcp`), or point agents and gateways at **[`billdog.io/llms.txt`](https://billdog.io/llms.txt)** and the RFC 9727 API Catalog at **[`billdog.io/.well-known/api-catalog`](https://billdog.io/.well-known/api-catalog)**.
 
 ## Quick Open / Import
 
@@ -19,7 +21,7 @@ Official API specifications, runnable collections, IDE `.http` files, gateway co
 | **cURL** | [Browse cURL Reference](./curl/README.md) | [`curl/`](./curl) (runnable per-category bash scripts) |
 | **OpenAPI 3.1 / 3.0** | [Live JSON Spec](https://billdog.io/openapi.json) | [`openapi/openapi.yaml`](./openapi/openapi.yaml), [`openapi/openapi-3.0.yaml`](./openapi/openapi-3.0.yaml) |
 | **APIs.guru Directory** | [APIs.guru Submission Spec](./apis-guru/README.md) | [`apis-guru/openapi.yaml`](./apis-guru/openapi.yaml) (OpenAPI 3.0.3 + `x-apisguru` metadata) |
-| **MCP Server (AI Agents)** | [**`billdogai/billdog-mcp`**](https://github.com/billdogai/billdog-mcp) (`https://api.billdog.io/mcp`) | Remote MCP server + [`billdog.io/llms.txt`](https://billdog.io/llms.txt) |
+| **MCP Server & Agent Discovery** | [**`billdogai/billdog-mcp`**](https://github.com/billdogai/billdog-mcp) (`https://api.billdog.io/mcp`) | [`llms.txt`](https://billdog.io/llms.txt) · [RFC 9727 API Catalog](https://billdog.io/.well-known/api-catalog) |
 
 ---
 
@@ -111,18 +113,42 @@ See [`curl/README.md`](./curl/README.md) for all 130 copy-pasteable cURL example
 ### 10. APIs.guru OpenAPI Directory
 [`apis-guru/openapi.yaml`](./apis-guru/openapi.yaml) is an OpenAPI 3.0.3 spec pre-annotated with `x-apisguru-categories`, `x-logo`, `x-origin`, and `x-providerName` for [`APIs-guru/openapi-directory`](https://github.com/APIs-guru/openapi-directory). See [`apis-guru/README.md`](./apis-guru/README.md) for submission steps.
 
-### 11. MCP Server (AI Assistants)
-- **Endpoint:** `https://api.billdog.io/mcp`
+### 11. MCP Server & Machine-Readable Discovery
+- **Remote MCP Endpoint:** `https://api.billdog.io/mcp`
 - **Repository & client setup (Claude, Cursor, Codex, ChatGPT, Windsurf):** **[github.com/billdogai/billdog-mcp](https://github.com/billdogai/billdog-mcp)**
+- **RFC 9727 API Catalog:** [`https://billdog.io/.well-known/api-catalog`](https://billdog.io/.well-known/api-catalog)
+- **LLM Documentation Index:** [`https://billdog.io/llms.txt`](https://billdog.io/llms.txt)
 
 ---
 
-## Regenerating
+## Official SDKs vs. Typed Codegen
 
-All collections, IDE `.http` files, SwaggerHub modular specs, and APIs.guru metadata are generated deterministically from BillDog's canonical `openapi.yaml`:
+If you are integrating BillDog into an app or backend, prefer an official SDK — it handles caching, StoreKit / Google Play receipts, device proof headers, and paywall rendering for you:
+
+- **Mobile & Web SDKs:** [iOS (Swift)](https://billdog.io/docs/ios) · [Android (Kotlin)](https://billdog.io/docs/android) · [React Native (TypeScript)](https://billdog.io/docs/react-native) · [Flutter (Dart)](https://billdog.io/docs/flutter) · [Web (JavaScript)](https://billdog.io/docs/web)
+- **Server SDKs & Tooling:** See **[github.com/billdogai](https://github.com/billdogai)** (including Go, Python, Rust, and MCP)
+
+For languages or internal services where you want generated HTTP types directly from the OpenAPI spec:
+
+```bash
+# TypeScript types from OpenAPI 3.1
+npx openapi-typescript https://raw.githubusercontent.com/billdogai/billdog-api/main/openapi/openapi.yaml -o billdog-api.d.ts
+
+# Any language via OpenAPI Generator (uses OpenAPI 3.0.3 for broadest generator support)
+npx @openapitools/openapi-generator-cli generate \
+  -i https://raw.githubusercontent.com/billdogai/billdog-api/main/openapi/openapi-3.0.yaml \
+  -g python -o ./billdog-client
+```
+
+---
+
+## Regenerating & Validating
+
+All collections, IDE `.http` files, SwaggerHub modular specs, and APIs.guru metadata are generated deterministically from BillDog's canonical `openapi.yaml` and validated in CI:
 
 ```bash
 python3 scripts/generate.py /path/to/openapi.yaml .
+python3 scripts/validate.py
 ```
 
 ## License

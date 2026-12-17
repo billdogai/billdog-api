@@ -10,13 +10,13 @@ billdog_registerdevicetoken() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "userId": "string",
-    "token": "string",
+    "userId": "example",
+    "token": "bd_tok_example",
     "platform": "ios",
     "web_push_keys": {
-      "p256dh": "string",
-      "auth": "string",
-      "vapid": "string"
+      "p256dh": "example",
+      "auth": "example",
+      "vapid": "example"
     }
   }'
 }
@@ -27,7 +27,7 @@ billdog_unregisterdevicetoken() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "token": "string",
+    "token": "bd_tok_example",
     "platform": "ios"
   }'
 }
@@ -38,7 +38,7 @@ billdog_revokedevicekey() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "device_id": "string"
+    "device_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000"
   }'
 }
 
@@ -48,13 +48,13 @@ billdog_setdeviceidentifiers() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "user_id": "string",
+    "user_id": "00000000-0000-0000-0000-000000000001",
     "platform": "ios",
-    "project_id": "string",
-    "idfa": "string",
-    "idfv": "string",
-    "att_status": "string",
-    "advertising_id": "string",
-    "android_id": "string"
+    "project_id": "00000000-0000-0000-0000-000000000000",
+    "idfa": "example",
+    "idfv": "example",
+    "att_status": "example",
+    "advertising_id": "00000000-0000-0000-0000-000000000001",
+    "android_id": "00000000-0000-0000-0000-000000000001"
   }'
 }

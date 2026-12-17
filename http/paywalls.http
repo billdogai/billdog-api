@@ -18,7 +18,7 @@ Content-Type: application/json
 
 {
   "api_key": "{{apiKey}}",
-  "wall_identifier": "string"
+  "wall_identifier": "example"
 }
 
 ### Fetch one named paywall
@@ -31,12 +31,12 @@ X-BillDog-API-Key: {{apiKey}}
 # X-BillDog-Device-Key: {{deviceKey}}
 
 {
-  "paywall_identifier": "string",
+  "paywall_identifier": "onboarding_paywall",
   "paywall_id": "00000000-0000-0000-0000-000000000000",
   "customer_id": "00000000-0000-0000-0000-000000000000",
-  "app_user_id": "string",
-  "country": "string",
-  "platform": "string"
+  "app_user_id": "usr_01j9example",
+  "country": "US",
+  "platform": "ios"
 }
 
 ### Fetch a paywall's draft configuration (preview tooling)
@@ -46,8 +46,8 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "paywall_identifier": "string",
-  "platform": "string"
+  "paywall_identifier": "onboarding_paywall",
+  "platform": "ios"
 }
 
 ### List the project's active paywalls (metadata only)
@@ -66,7 +66,7 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "paywall_identifier": "string",
+  "paywall_identifier": "onboarding_paywall",
   "current_version": 9.99
 }
 
@@ -80,10 +80,10 @@ X-BillDog-API-Key: {{apiKey}}
 # X-BillDog-Device-Key: {{deviceKey}}
 
 {
-  "app_user_id": "string",
+  "app_user_id": "usr_01j9example",
   "paywall_id": "00000000-0000-0000-0000-000000000000",
-  "component_id": "string",
+  "component_id": "00000000-0000-0000-0000-000000000001",
   "action_type": "grant_currency",
-  "idempotency_key": "string",
+  "idempotency_key": "idem_01j9example",
   "metadata": {}
 }

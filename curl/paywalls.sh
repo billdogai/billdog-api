@@ -19,7 +19,7 @@ billdog_fetchwall() {
     -H "Content-Type: application/json" \
     -d '{
     "api_key": "'"${BILLDOG_API_KEY}"'",
-    "wall_identifier": "string"
+    "wall_identifier": "example"
   }'
 }
 
@@ -29,12 +29,12 @@ billdog_fetchpaywall() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "paywall_identifier": "string",
+    "paywall_identifier": "onboarding_paywall",
     "paywall_id": "00000000-0000-0000-0000-000000000000",
     "customer_id": "00000000-0000-0000-0000-000000000000",
-    "app_user_id": "string",
-    "country": "string",
-    "platform": "string"
+    "app_user_id": "usr_01j9example",
+    "country": "US",
+    "platform": "ios"
   }'
 }
 
@@ -44,8 +44,8 @@ billdog_fetchpaywalldraft() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "paywall_identifier": "string",
-    "platform": "string"
+    "paywall_identifier": "onboarding_paywall",
+    "platform": "ios"
   }'
 }
 
@@ -64,7 +64,7 @@ billdog_checkpaywallversion() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "paywall_identifier": "string",
+    "paywall_identifier": "onboarding_paywall",
     "current_version": 9.99
   }'
 }
@@ -75,11 +75,11 @@ billdog_executepaywallaction() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "app_user_id": "string",
+    "app_user_id": "usr_01j9example",
     "paywall_id": "00000000-0000-0000-0000-000000000000",
-    "component_id": "string",
+    "component_id": "00000000-0000-0000-0000-000000000001",
     "action_type": "grant_currency",
-    "idempotency_key": "string",
+    "idempotency_key": "idem_01j9example",
     "metadata": {}
   }'
 }

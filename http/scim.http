@@ -4,7 +4,7 @@
 
 ### List or filter provisioned users
 # GET /scim-v2/Users (scimListUsers)
-# Optional query params: startIndex=1, count=200, filter=string
+# Optional query params: startIndex=1, count=200, filter=userName eq "user@example.com"
 GET {{baseUrl}}/scim-v2/Users
 Authorization: Bearer {{scimToken}}
 
@@ -15,31 +15,31 @@ Authorization: Bearer {{scimToken}}
 
 ### Read one provisioned user
 # GET /scim-v2/Users/{id} (scimGetUser)
-# Path params: id=string
-GET {{baseUrl}}/scim-v2/Users/string
+# Path params: id=00000000-0000-0000-0000-000000000001
+GET {{baseUrl}}/scim-v2/Users/00000000-0000-0000-0000-000000000001
 Authorization: Bearer {{scimToken}}
 
 ### Replace a user
 # PUT /scim-v2/Users/{id} (scimReplaceUser)
-# Path params: id=string
-PUT {{baseUrl}}/scim-v2/Users/string
+# Path params: id=00000000-0000-0000-0000-000000000001
+PUT {{baseUrl}}/scim-v2/Users/00000000-0000-0000-0000-000000000001
 Authorization: Bearer {{scimToken}}
 
 ### Update or deactivate a user
 # PATCH /scim-v2/Users/{id} (scimPatchUser)
-# Path params: id=string
-PATCH {{baseUrl}}/scim-v2/Users/string
+# Path params: id=00000000-0000-0000-0000-000000000001
+PATCH {{baseUrl}}/scim-v2/Users/00000000-0000-0000-0000-000000000001
 Authorization: Bearer {{scimToken}}
 
 ### Deprovision a user
 # DELETE /scim-v2/Users/{id} (scimDeleteUser)
-# Path params: id=string
-DELETE {{baseUrl}}/scim-v2/Users/string
+# Path params: id=00000000-0000-0000-0000-000000000001
+DELETE {{baseUrl}}/scim-v2/Users/00000000-0000-0000-0000-000000000001
 Authorization: Bearer {{scimToken}}
 
 ### List directory groups
 # GET /scim-v2/Groups (scimListGroups)
-# Optional query params: startIndex=1, count=200, filter=string
+# Optional query params: startIndex=1, count=200, filter=userName eq "user@example.com"
 GET {{baseUrl}}/scim-v2/Groups
 Authorization: Bearer {{scimToken}}
 
@@ -50,26 +50,26 @@ Authorization: Bearer {{scimToken}}
 
 ### Read one group with its members
 # GET /scim-v2/Groups/{id} (scimGetGroup)
-# Path params: id=string
-GET {{baseUrl}}/scim-v2/Groups/string
+# Path params: id=00000000-0000-0000-0000-000000000001
+GET {{baseUrl}}/scim-v2/Groups/00000000-0000-0000-0000-000000000001
 Authorization: Bearer {{scimToken}}
 
 ### Replace a group's name and members
 # PUT /scim-v2/Groups/{id} (scimReplaceGroup)
-# Path params: id=string
-PUT {{baseUrl}}/scim-v2/Groups/string
+# Path params: id=00000000-0000-0000-0000-000000000001
+PUT {{baseUrl}}/scim-v2/Groups/00000000-0000-0000-0000-000000000001
 Authorization: Bearer {{scimToken}}
 
 ### Rename a group or change its members
 # PATCH /scim-v2/Groups/{id} (scimPatchGroup)
-# Path params: id=string
-PATCH {{baseUrl}}/scim-v2/Groups/string
+# Path params: id=00000000-0000-0000-0000-000000000001
+PATCH {{baseUrl}}/scim-v2/Groups/00000000-0000-0000-0000-000000000001
 Authorization: Bearer {{scimToken}}
 
 ### Remove a group
 # DELETE /scim-v2/Groups/{id} (scimDeleteGroup)
-# Path params: id=string
-DELETE {{baseUrl}}/scim-v2/Groups/string
+# Path params: id=00000000-0000-0000-0000-000000000001
+DELETE {{baseUrl}}/scim-v2/Groups/00000000-0000-0000-0000-000000000001
 Authorization: Bearer {{scimToken}}
 
 ### The SCIM resource types served (User, Group)

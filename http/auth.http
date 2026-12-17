@@ -17,11 +17,11 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "identifier": "string",
+  "identifier": "pro_monthly",
   "identifier_kind": "email",
-  "password": "string",
-  "invitation_token": "string",
-  "captcha_token": "string"
+  "password": "CorrectHorseBatteryStaple1!",
+  "invitation_token": "bd_inv_example",
+  "captcha_token": "03AFcWeA_example_token"
 }
 
 ### Send a one-time code
@@ -31,7 +31,7 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "identifier": "string",
+  "identifier": "pro_monthly",
   "identifier_kind": "email",
   "purpose": "sign_in"
 }
@@ -44,12 +44,12 @@ X-BillDog-API-Key: {{apiKey}}
 
 {
   "strategy": "password",
-  "identifier": "string",
+  "identifier": "pro_monthly",
   "identifier_kind": "email",
-  "password": "string",
-  "code": "string",
-  "mfa_token": "string",
-  "jwt_template": "string"
+  "password": "CorrectHorseBatteryStaple1!",
+  "code": "123456",
+  "mfa_token": "bd_mfa_example",
+  "jwt_template": "default"
 }
 
 ### Refresh a session
@@ -59,8 +59,8 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "refresh_token": "string",
-  "jwt_template": "string"
+  "refresh_token": "bd_rt_example",
+  "jwt_template": "default"
 }
 
 ### Sign out
@@ -70,7 +70,7 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "refresh_token": "string",
+  "refresh_token": "bd_rt_example",
   "scope": "this",
   "session_id": "00000000-0000-0000-0000-000000000000"
 }
@@ -82,7 +82,7 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "refresh_token": "string"
+  "refresh_token": "bd_rt_example"
 }
 
 ### Is this token live right now?
@@ -92,7 +92,7 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "token": "string"
+  "token": "bd_tok_example"
 }
 
 ### Public keys for offline verification
@@ -108,10 +108,10 @@ X-BillDog-API-Key: {{apiKey}}
 
 {
   "mode": "reset",
-  "identifier": "string",
+  "identifier": "pro_monthly",
   "identifier_kind": "email",
-  "code": "string",
-  "new_password": "string"
+  "code": "123456",
+  "new_password": "example"
 }
 
 ### The signed-in user's own account view
@@ -121,7 +121,7 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "refresh_token": "string"
+  "refresh_token": "bd_rt_example"
 }
 
 ### Manage second factors
@@ -132,10 +132,10 @@ X-BillDog-API-Key: {{apiKey}}
 
 {
   "action": "list",
-  "refresh_token": "string",
+  "refresh_token": "bd_rt_example",
   "factor_id": "00000000-0000-0000-0000-000000000000",
-  "code": "string",
-  "issuer": "string"
+  "code": "123456",
+  "issuer": "example"
 }
 
 ### WebAuthn registration, sign-in and removal
@@ -146,12 +146,12 @@ X-BillDog-API-Key: {{apiKey}}
 
 {
   "action": "register-begin",
-  "refresh_token": "string",
-  "credential_id": "string",
-  "attestation_object": "string",
-  "authenticator_data": "string",
-  "client_data_json": "string",
-  "signature": "string"
+  "refresh_token": "bd_rt_example",
+  "credential_id": "00000000-0000-0000-0000-000000000001",
+  "attestation_object": "example",
+  "authenticator_data": "example",
+  "client_data_json": "example",
+  "signature": "example"
 }
 
 ### Organizations, members, invitations and domains
@@ -162,10 +162,10 @@ X-BillDog-API-Key: {{apiKey}}
 
 {
   "action": "create",
-  "refresh_token": "string",
+  "refresh_token": "bd_rt_example",
   "organization_id": "00000000-0000-0000-0000-000000000000",
-  "name": "string",
-  "slug": "string",
+  "name": "Pro Monthly",
+  "slug": "example",
   "logo_url": "https://example.com",
   "metadata": {},
   "user_id": "00000000-0000-0000-0000-000000000000"
@@ -179,12 +179,12 @@ X-BillDog-API-Key: {{apiKey}}
 
 {
   "provider": "google",
-  "id_token": "string",
-  "access_token": "string",
-  "invitation_token": "string",
-  "jwt_template": "string",
-  "given_name": "string",
-  "family_name": "string"
+  "id_token": "bd_tok_example",
+  "access_token": "bd_tok_example",
+  "invitation_token": "bd_inv_example",
+  "jwt_template": "default",
+  "given_name": "example",
+  "family_name": "example"
 }
 
 ### Begin a redirect sign-in (PKCE)
@@ -195,10 +195,10 @@ X-BillDog-API-Key: {{apiKey}}
 
 {
   "provider": "google",
-  "client_challenge": "string",
+  "client_challenge": "example",
   "redirect_uri": "https://example.com",
-  "native_return_uri": "string",
-  "jwt_template": "string"
+  "native_return_uri": "https://example.com",
+  "jwt_template": "default"
 }
 
 ### Complete a redirect sign-in
@@ -208,10 +208,10 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "code": "string",
-  "state": "string",
-  "client_verifier": "string",
-  "invitation_token": "string"
+  "code": "123456",
+  "state": "st_01j9example",
+  "client_verifier": "example",
+  "invitation_token": "bd_inv_example"
 }
 
 ### Route a work email to its enterprise connection
@@ -223,7 +223,7 @@ X-BillDog-API-Key: {{apiKey}}
 {
   "email": "user@example.com",
   "redirect_uri": "https://example.com",
-  "jwt_template": "string"
+  "jwt_template": "default"
 }
 
 ### Complete an OIDC enterprise sign-in
@@ -233,8 +233,8 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "code": "string",
-  "state": "string"
+  "code": "123456",
+  "state": "st_01j9example"
 }
 
 ### SAML assertion consumer service

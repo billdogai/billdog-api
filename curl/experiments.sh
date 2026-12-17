@@ -10,13 +10,13 @@ billdog_getexperimentconfig() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "user_id": "string",
+    "user_id": "00000000-0000-0000-0000-000000000001",
     "attributes": {},
     "groups": {},
-    "country": "string",
-    "platform": "string",
-    "app_version": "string",
-    "sdk_version": "string"
+    "country": "US",
+    "platform": "ios",
+    "app_version": "2.4.0",
+    "sdk_version": "1.1.0"
   }'
 }
 
@@ -28,7 +28,7 @@ billdog_recordexperimentevent() {
     -d '{
     "experiment_id": "00000000-0000-0000-0000-000000000000",
     "variant_id": "00000000-0000-0000-0000-000000000000",
-    "user_id": "string",
+    "user_id": "00000000-0000-0000-0000-000000000001",
     "event_type": "impression",
     "value": 9.99,
     "metadata": {}

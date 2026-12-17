@@ -12,13 +12,13 @@ X-BillDog-API-Key: {{apiKey}}
 # X-BillDog-Device-Key: {{deviceKey}}
 
 {
-  "userId": "string",
-  "token": "string",
+  "userId": "example",
+  "token": "bd_tok_example",
   "platform": "ios",
   "web_push_keys": {
-    "p256dh": "string",
-    "auth": "string",
-    "vapid": "string"
+    "p256dh": "example",
+    "auth": "example",
+    "vapid": "example"
   }
 }
 
@@ -29,7 +29,7 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "token": "string",
+  "token": "bd_tok_example",
   "platform": "ios"
 }
 
@@ -40,7 +40,7 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "device_id": "string"
+  "device_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000"
 }
 
 ### Store advertising identifiers and tracking consent status
@@ -53,12 +53,12 @@ X-BillDog-API-Key: {{apiKey}}
 # X-BillDog-Device-Key: {{deviceKey}}
 
 {
-  "user_id": "string",
+  "user_id": "00000000-0000-0000-0000-000000000001",
   "platform": "ios",
-  "project_id": "string",
-  "idfa": "string",
-  "idfv": "string",
-  "att_status": "string",
-  "advertising_id": "string",
-  "android_id": "string"
+  "project_id": "00000000-0000-0000-0000-000000000000",
+  "idfa": "example",
+  "idfv": "example",
+  "att_status": "example",
+  "advertising_id": "00000000-0000-0000-0000-000000000001",
+  "android_id": "00000000-0000-0000-0000-000000000001"
 }
