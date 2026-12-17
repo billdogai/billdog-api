@@ -1,0 +1,88 @@
+# BillDog API — SCIM
+# Compatible with JetBrains HTTP Client & VS Code REST Client (humao.rest-client)
+# Environments: http/http-client.env.json (override secrets in http/http-client.private.env.json)
+
+### List or filter provisioned users
+# GET /scim-v2/Users (scimListUsers)
+# Optional query params: startIndex=1, count=200, filter=string
+GET {{baseUrl}}/scim-v2/Users
+Authorization: Bearer {{scimToken}}
+
+### Provision a user
+# POST /scim-v2/Users (scimCreateUser)
+POST {{baseUrl}}/scim-v2/Users
+Authorization: Bearer {{scimToken}}
+
+### Read one provisioned user
+# GET /scim-v2/Users/{id} (scimGetUser)
+# Path params: id=string
+GET {{baseUrl}}/scim-v2/Users/string
+Authorization: Bearer {{scimToken}}
+
+### Replace a user
+# PUT /scim-v2/Users/{id} (scimReplaceUser)
+# Path params: id=string
+PUT {{baseUrl}}/scim-v2/Users/string
+Authorization: Bearer {{scimToken}}
+
+### Update or deactivate a user
+# PATCH /scim-v2/Users/{id} (scimPatchUser)
+# Path params: id=string
+PATCH {{baseUrl}}/scim-v2/Users/string
+Authorization: Bearer {{scimToken}}
+
+### Deprovision a user
+# DELETE /scim-v2/Users/{id} (scimDeleteUser)
+# Path params: id=string
+DELETE {{baseUrl}}/scim-v2/Users/string
+Authorization: Bearer {{scimToken}}
+
+### List directory groups
+# GET /scim-v2/Groups (scimListGroups)
+# Optional query params: startIndex=1, count=200, filter=string
+GET {{baseUrl}}/scim-v2/Groups
+Authorization: Bearer {{scimToken}}
+
+### Mirror a directory group
+# POST /scim-v2/Groups (scimCreateGroup)
+POST {{baseUrl}}/scim-v2/Groups
+Authorization: Bearer {{scimToken}}
+
+### Read one group with its members
+# GET /scim-v2/Groups/{id} (scimGetGroup)
+# Path params: id=string
+GET {{baseUrl}}/scim-v2/Groups/string
+Authorization: Bearer {{scimToken}}
+
+### Replace a group's name and members
+# PUT /scim-v2/Groups/{id} (scimReplaceGroup)
+# Path params: id=string
+PUT {{baseUrl}}/scim-v2/Groups/string
+Authorization: Bearer {{scimToken}}
+
+### Rename a group or change its members
+# PATCH /scim-v2/Groups/{id} (scimPatchGroup)
+# Path params: id=string
+PATCH {{baseUrl}}/scim-v2/Groups/string
+Authorization: Bearer {{scimToken}}
+
+### Remove a group
+# DELETE /scim-v2/Groups/{id} (scimDeleteGroup)
+# Path params: id=string
+DELETE {{baseUrl}}/scim-v2/Groups/string
+Authorization: Bearer {{scimToken}}
+
+### The SCIM resource types served (User, Group)
+# GET /scim-v2/ResourceTypes (scimResourceTypes)
+GET {{baseUrl}}/scim-v2/ResourceTypes
+Authorization: Bearer {{scimToken}}
+
+### The SCIM schemas served
+# GET /scim-v2/Schemas (scimSchemas)
+GET {{baseUrl}}/scim-v2/Schemas
+Authorization: Bearer {{scimToken}}
+
+### Advertised SCIM capabilities
+# GET /scim-v2/ServiceProviderConfig (scimServiceProviderConfig)
+GET {{baseUrl}}/scim-v2/ServiceProviderConfig
+Authorization: Bearer {{scimToken}}

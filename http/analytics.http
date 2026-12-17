@@ -1,0 +1,45 @@
+# BillDog API — Analytics
+# Compatible with JetBrains HTTP Client & VS Code REST Client (humao.rest-client)
+# Environments: http/http-client.env.json (override secrets in http/http-client.private.env.json)
+
+### Query project analytics via a public BI connector endpoint
+# POST /public-analytics-api (queryPublicAnalytics)
+POST {{baseUrl}}/public-analytics-api
+Content-Type: application/json
+Authorization: Bearer {{analyticsKey}}
+
+{
+  "source": "events",
+  "metric": "totals",
+  "range": {
+    "start": "2026-01-01T00:00:00Z",
+    "end": "2026-01-01T00:00:00Z",
+    "granularity": "day",
+    "compare_to": "previous_period"
+  },
+  "dims": [],
+  "filters": {},
+  "environment": "production",
+  "property_filters": [
+    {
+      "dim": "string",
+      "op": "eq",
+      "value": "string",
+      "values": [
+        {}
+      ]
+    }
+  ],
+  "series": [
+    {
+      "name": "string",
+      "aggregation": {
+        "type": "total",
+        "property": "string",
+        "group_type": "string"
+      },
+      "event_name": "string"
+    }
+  ],
+  "formula": "string"
+}

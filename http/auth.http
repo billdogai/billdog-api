@@ -1,0 +1,254 @@
+# BillDog API — Auth
+# Compatible with JetBrains HTTP Client & VS Code REST Client (humao.rest-client)
+# Environments: http/http-client.env.json (override secrets in http/http-client.private.env.json)
+
+### What this project requires before a sign-up is accepted
+# POST /auth-config (authConfig)
+POST {{baseUrl}}/auth-config
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{}
+
+### Begin a sign-up
+# POST /auth-sign-up (authSignUp)
+POST {{baseUrl}}/auth-sign-up
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "identifier": "string",
+  "identifier_kind": "email",
+  "password": "string",
+  "invitation_token": "string",
+  "captcha_token": "string"
+}
+
+### Send a one-time code
+# POST /auth-prepare (authPrepare)
+POST {{baseUrl}}/auth-prepare
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "identifier": "string",
+  "identifier_kind": "email",
+  "purpose": "sign_in"
+}
+
+### Submit a factor
+# POST /auth-attempt (authAttempt)
+POST {{baseUrl}}/auth-attempt
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "strategy": "password",
+  "identifier": "string",
+  "identifier_kind": "email",
+  "password": "string",
+  "code": "string",
+  "mfa_token": "string",
+  "jwt_template": "string"
+}
+
+### Refresh a session
+# POST /auth-token (authRefreshToken)
+POST {{baseUrl}}/auth-token
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "refresh_token": "string",
+  "jwt_template": "string"
+}
+
+### Sign out
+# POST /auth-revoke (authRevoke)
+POST {{baseUrl}}/auth-revoke
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "refresh_token": "string",
+  "scope": "this",
+  "session_id": "00000000-0000-0000-0000-000000000000"
+}
+
+### List a user's sessions
+# POST /auth-sessions (authListSessions)
+POST {{baseUrl}}/auth-sessions
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "refresh_token": "string"
+}
+
+### Is this token live right now?
+# POST /auth-introspect (authIntrospect)
+POST {{baseUrl}}/auth-introspect
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "token": "string"
+}
+
+### Public keys for offline verification
+# GET /auth-jwks (authJwks)
+# Optional query params: environment=production
+GET {{baseUrl}}/auth-jwks?project_id=00000000-0000-0000-0000-000000000000
+
+### Set a password — by reset code, or as a signed-in change
+# POST /auth-set-password (authSetPassword)
+POST {{baseUrl}}/auth-set-password
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "mode": "reset",
+  "identifier": "string",
+  "identifier_kind": "email",
+  "code": "string",
+  "new_password": "string"
+}
+
+### The signed-in user's own account view
+# POST /auth-account (authAccount)
+POST {{baseUrl}}/auth-account
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "refresh_token": "string"
+}
+
+### Manage second factors
+# POST /auth-user-factors (authUserFactors)
+POST {{baseUrl}}/auth-user-factors
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "action": "list",
+  "refresh_token": "string",
+  "factor_id": "00000000-0000-0000-0000-000000000000",
+  "code": "string",
+  "issuer": "string"
+}
+
+### WebAuthn registration, sign-in and removal
+# POST /auth-passkey (authPasskey)
+POST {{baseUrl}}/auth-passkey
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "action": "register-begin",
+  "refresh_token": "string",
+  "credential_id": "string",
+  "attestation_object": "string",
+  "authenticator_data": "string",
+  "client_data_json": "string",
+  "signature": "string"
+}
+
+### Organizations, members, invitations and domains
+# POST /auth-org (authOrganizations)
+POST {{baseUrl}}/auth-org
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "action": "create",
+  "refresh_token": "string",
+  "organization_id": "00000000-0000-0000-0000-000000000000",
+  "name": "string",
+  "slug": "string",
+  "logo_url": "https://example.com",
+  "metadata": {},
+  "user_id": "00000000-0000-0000-0000-000000000000"
+}
+
+### Exchange a provider token for a session
+# POST /auth-oauth-verify (authOauthVerify)
+POST {{baseUrl}}/auth-oauth-verify
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "provider": "google",
+  "id_token": "string",
+  "access_token": "string",
+  "invitation_token": "string",
+  "jwt_template": "string",
+  "given_name": "string",
+  "family_name": "string"
+}
+
+### Begin a redirect sign-in (PKCE)
+# POST /auth-oauth-start (authOauthStart)
+POST {{baseUrl}}/auth-oauth-start
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "provider": "google",
+  "client_challenge": "string",
+  "redirect_uri": "https://example.com",
+  "native_return_uri": "string",
+  "jwt_template": "string"
+}
+
+### Complete a redirect sign-in
+# POST /auth-oauth-callback (authOauthCallback)
+POST {{baseUrl}}/auth-oauth-callback
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "code": "string",
+  "state": "string",
+  "client_verifier": "string",
+  "invitation_token": "string"
+}
+
+### Route a work email to its enterprise connection
+# POST /auth-sso-start (authSsoStart)
+POST {{baseUrl}}/auth-sso-start
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "email": "user@example.com",
+  "redirect_uri": "https://example.com",
+  "jwt_template": "string"
+}
+
+### Complete an OIDC enterprise sign-in
+# POST /auth-sso-callback (authSsoCallback)
+POST {{baseUrl}}/auth-sso-callback
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "code": "string",
+  "state": "string"
+}
+
+### SAML assertion consumer service
+# POST /auth-sso-acs/{connection_id} (authSamlAcs)
+# Path params: connection_id=00000000-0000-0000-0000-000000000000
+POST {{baseUrl}}/auth-sso-acs/00000000-0000-0000-0000-000000000000
+
+### SP metadata for the IdP
+# GET /auth-sso-acs/{connection_id}/metadata (authSamlMetadata)
+# Path params: connection_id=00000000-0000-0000-0000-000000000000
+GET {{baseUrl}}/auth-sso-acs/00000000-0000-0000-0000-000000000000/metadata
+
+### Erase the signed-in user's account (Apple 5.1.1(v) & GDPR)
+# POST /auth-account-delete (authAccountDelete)
+POST {{baseUrl}}/auth-account-delete
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}

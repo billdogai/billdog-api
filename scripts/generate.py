@@ -2,10 +2,14 @@
 """
 Generate all public BillDog API client collections & specifications from openapi.yaml:
   - openapi/    : Clean OpenAPI 3.1.0 and 3.0.3 (YAML + JSON), public edge only
+  - postman/    : Native Postman Collection v2.1 + Production & Sandbox environments
   - bruno/      : Native Bruno (.bru) collection + environments
   - apidog/     : Apidog-ready OpenAPI 3.1.0 spec
   - hoppscotch/ : Native Hoppscotch Collection JSON (v11) + Environment JSON
   - insomnia/   : Native Insomnia Export v4 JSON (workspace, envs, folders, requests)
+  - http/       : IDE `.http` files (VS Code REST Client & JetBrains HTTP Client) + env JSON
+  - swaggerhub/ : Modular OpenAPI 3.1.0 APIs + billdog-common Domain
+  - apis-guru/  : APIs.guru OpenAPI Directory 3.0.3 spec with x-apisguru metadata
   - kong/       : Kong decK declarative config (kong.yaml) + Konnect portal spec
   - curl/       : Complete cURL API reference (README.md) + runnable per-tag bash scripts
 """
@@ -19,10 +23,13 @@ import os
 import re
 import shutil
 import sys
+import uuid
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+from generate_swaggerhub import generate_swaggerhub
 
 PUBLIC_SERVER_URL = "https://api.billdog.io/v1"
 PUBLIC_SERVER_DESC = "BillDog Production API (public edge)"
@@ -66,6 +73,10 @@ def safe_filename(text: str) -> str:
 def stable_id(prefix: str, key: str) -> str:
     h = hashlib.sha256(key.encode("utf-8")).hexdigest()[:24]
     return f"{prefix}_{h}"
+
+
+def stable_uuid(key: str) -> str:
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"https://api.billdog.io/{key}"))
 
 
 def clean_public_text(text: str) -> str:
@@ -1026,6 +1037,308 @@ export BILLDOG_SCIM_TOKEN=""
     (curl_dir / "README.md").write_text("\n".join(md_lines), encoding="utf-8")
 
 
+def generate_postman(ops: list[dict], out_dir: Path) -> None:
+    pm_dir = out_dir / "postman"
+    pm_dir.mkdir(parents=True, exist_ok=True)
+
+    by_tag: dict[str, list[dict]] = {}
+    for op in ops:
+        by_tag.setdefault(op["tag"], []).append(op)
+
+    folders = []
+    for tag, tag_ops in by_tag.items():
+        items = []
+        for op in tag_ops:
+            pm_path = re.sub(r"\{([^}]+)\}", r":\1", op["path"])
+            path_segments = [seg for seg in pm_path.lstrip("/").split("/") if seg]
+
+            req_q = [qp for qp in op["query_params"] if qp["required"]]
+            raw_qs = ""
+            if req_q:
+                raw_qs = "?" + "&".join(f"{qp['name']}={qp['example']}" for qp in req_q)
+            raw_url = f"{{{{baseUrl}}}}{pm_path}{raw_qs}"
+
+            url_obj: dict[str, Any] = {
+                "raw": raw_url,
+                "host": ["{{baseUrl}}"],
+                "path": path_segments,
+            }
+            if op["query_params"]:
+                url_obj["query"] = [
+                    {
+                        "key": qp["name"],
+                        "value": qp["example"],
+                        "description": qp["description"],
+                        "disabled": not bool(qp["required"]),
+                    }
+                    for qp in op["query_params"]
+                ]
+            if op["path_vars"]:
+                url_obj["variable"] = [
+                    {
+                        "key": pv["name"],
+                        "value": pv["example"],
+                        "description": pv["description"],
+                    }
+                    for pv in op["path_vars"]
+                ]
+
+            headers = [
+                {
+                    "key": h["name"],
+                    "value": h["value"],
+                    "type": "text",
+                    "disabled": not bool(h["enabled"]),
+                }
+                for h in op["headers"]
+            ]
+
+            req_obj: dict[str, Any] = {
+                "method": op["method"],
+                "header": headers,
+                "url": url_obj,
+                "description": op["description"],
+            }
+            if op["has_body"]:
+                body_obj = op["body_json"] if op["body_json"] is not None else {}
+                req_obj["body"] = {
+                    "mode": "raw",
+                    "raw": json.dumps(body_obj, indent=2, ensure_ascii=False),
+                    "options": {"raw": {"language": "json"}},
+                }
+
+            items.append({
+                "name": op["summary"],
+                "request": req_obj,
+                "response": [],
+            })
+
+        folders.append({
+            "name": tag,
+            "item": items,
+        })
+
+    collection = {
+        "info": {
+            "_postman_id": stable_uuid("postman-collection:billdog-api"),
+            "name": "BillDog API",
+            "description": (
+                "Official Postman Collection v2.1 for the BillDog REST API (`https://api.billdog.io/v1`) — "
+                "covering paywalls, subscriptions, offerings, placements, experiments, analytics, messaging, "
+                "surveys, virtual currencies, SCIM 2.0, and BillDog Auth.\n\n"
+                "Full documentation: https://billdog.io/docs/api-reference"
+            ),
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        },
+        "item": folders,
+        "variable": [
+            {"key": "baseUrl", "value": PUBLIC_SERVER_URL, "type": "string"},
+            {"key": "apiKey", "value": "bd_public_test_your_key_here", "type": "string"},
+            {"key": "secretKey", "value": "bd_secret_test_your_key_here", "type": "string"},
+            {"key": "sessionToken", "value": "", "type": "string"},
+            {"key": "deviceId", "value": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000", "type": "string"},
+            {"key": "deviceKey", "value": "", "type": "string"},
+            {"key": "analyticsKey", "value": "bd_mcp_your_key_here", "type": "string"},
+            {"key": "scimToken", "value": "", "type": "string"},
+        ],
+    }
+
+    (pm_dir / "billdog-api.postman_collection.json").write_text(
+        json.dumps(collection, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
+    for env_slug, env_name, pub_placeholder, sec_placeholder in (
+        ("production", "BillDog Production", "bd_public_live_your_key_here", "bd_secret_live_your_key_here"),
+        ("sandbox", "BillDog Sandbox", "bd_public_test_your_key_here", "bd_secret_test_your_key_here"),
+    ):
+        pm_env = {
+            "id": stable_uuid(f"postman-env:{env_slug}"),
+            "name": env_name,
+            "values": [
+                {"key": "baseUrl", "value": PUBLIC_SERVER_URL, "type": "default", "enabled": True},
+                {"key": "apiKey", "value": pub_placeholder, "type": "secret", "enabled": True},
+                {"key": "secretKey", "value": sec_placeholder, "type": "secret", "enabled": True},
+                {"key": "sessionToken", "value": "", "type": "secret", "enabled": True},
+                {"key": "deviceId", "value": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000", "type": "default", "enabled": True},
+                {"key": "deviceKey", "value": "", "type": "secret", "enabled": True},
+                {"key": "analyticsKey", "value": "bd_mcp_your_key_here", "type": "secret", "enabled": True},
+                {"key": "scimToken", "value": "", "type": "secret", "enabled": True},
+            ],
+            "_postman_variable_scope": "environment",
+        }
+        (pm_dir / f"billdog-{env_slug}.postman_environment.json").write_text(
+            json.dumps(pm_env, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+
+
+def generate_http(ops: list[dict], out_dir: Path) -> None:
+    """Generate VS Code REST Client & JetBrains HTTP Client `.http` files + env JSON."""
+    http_dir = out_dir / "http"
+    if http_dir.exists():
+        shutil.rmtree(http_dir)
+    http_dir.mkdir(parents=True, exist_ok=True)
+
+    env_json = {
+        "production": {
+            "baseUrl": PUBLIC_SERVER_URL,
+            "apiKey": "bd_public_live_your_key_here",
+            "secretKey": "bd_secret_live_your_key_here",
+            "sessionToken": "",
+            "deviceId": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000",
+            "deviceKey": "",
+            "analyticsKey": "bd_mcp_your_key_here",
+            "scimToken": "",
+        },
+        "sandbox": {
+            "baseUrl": PUBLIC_SERVER_URL,
+            "apiKey": "bd_public_test_your_key_here",
+            "secretKey": "bd_secret_test_your_key_here",
+            "sessionToken": "",
+            "deviceId": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000",
+            "deviceKey": "",
+            "analyticsKey": "bd_mcp_your_key_here",
+            "scimToken": "",
+        },
+    }
+    (http_dir / "http-client.env.json").write_text(
+        json.dumps(env_json, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    (http_dir / "http-client.private.env.json.example").write_text(
+        json.dumps(
+            {
+                "production": {
+                    "apiKey": "bd_public_live_your_key_here",
+                    "secretKey": "bd_secret_live_your_key_here",
+                    "analyticsKey": "bd_mcp_your_key_here",
+                },
+                "sandbox": {
+                    "apiKey": "bd_public_test_your_key_here",
+                    "secretKey": "bd_secret_test_your_key_here",
+                    "analyticsKey": "bd_mcp_your_key_here",
+                },
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    by_tag: dict[str, list[dict]] = {}
+    for op in ops:
+        by_tag.setdefault(op["tag"], []).append(op)
+
+    readme_lines = [
+        "# BillDog API — IDE `.http` Files (VS Code & JetBrains)",
+        "",
+        f"Base URL: `{PUBLIC_SERVER_URL}`",
+        "",
+        "Works directly inside:",
+        "- **JetBrains IDEs** (IntelliJ IDEA, WebStorm, PyCharm, GoLand, Rider) — built-in HTTP Client",
+        "- **VS Code / Cursor** — [REST Client (`humao.rest-client`)](https://marketplace.visualstudio.com/items?itemName=humao.rest-client)",
+        "",
+        "## Quick Start",
+        "",
+        "### JetBrains HTTP Client",
+        "1. Copy `http/http-client.private.env.json.example` to `http/http-client.private.env.json` (gitignored) and add your keys.",
+        "2. Open any `.http` file below, pick the `production` or `sandbox` environment, and click the green play icon.",
+        "",
+        "### VS Code / Cursor REST Client",
+        "Add the environments from `http/http-client.env.json` to your workspace `.vscode/settings.json` under `rest-client.environmentVariables` (or define `@baseUrl` / `@apiKey` at the top of a file), then click **Send Request** above any endpoint.",
+        "",
+        "## Files by Category",
+        "",
+    ]
+
+    for tag, tag_ops in by_tag.items():
+        tag_slug = slugify(tag)
+        readme_lines.append(f"- [{tag}](./{tag_slug}.http) — {len(tag_ops)} endpoints")
+
+        file_lines = [
+            f"# BillDog API — {tag}",
+            "# Compatible with JetBrains HTTP Client & VS Code REST Client (humao.rest-client)",
+            "# Environments: http/http-client.env.json (override secrets in http/http-client.private.env.json)",
+            "",
+        ]
+        for op in tag_ops:
+            url_path = op["path"]
+            for pv in op["path_vars"]:
+                url_path = url_path.replace("{" + pv["name"] + "}", pv["example"])
+            req_q = [qp for qp in op["query_params"] if qp["required"]]
+            qs = ""
+            if req_q:
+                qs = "?" + "&".join(f"{qp['name']}={qp['example']}" for qp in req_q)
+
+            file_lines.append(f"### {op['summary']}")
+            file_lines.append(f"# {op['method']} {op['path']} ({op['operationId']})")
+            if op["path_vars"]:
+                pv_desc = ", ".join(f"{pv['name']}={pv['example']}" for pv in op["path_vars"])
+                file_lines.append(f"# Path params: {pv_desc}")
+            opt_q = [qp for qp in op["query_params"] if not qp["required"]]
+            if opt_q:
+                opt_desc = ", ".join(f"{qp['name']}={qp['example']}" for qp in opt_q)
+                file_lines.append(f"# Optional query params: {opt_desc}")
+
+            file_lines.append(f"{op['method']} {{{{baseUrl}}}}{url_path}{qs}")
+            for h in op["headers"]:
+                prefix = "" if h["enabled"] else "# "
+                file_lines.append(f"{prefix}{h['name']}: {h['value']}")
+
+            if op["has_body"]:
+                body_obj = op["body_json"] if op["body_json"] is not None else {}
+                file_lines.append("")
+                file_lines.append(json.dumps(body_obj, indent=2, ensure_ascii=False))
+            file_lines.append("")
+
+        (http_dir / f"{tag_slug}.http").write_text("\n".join(file_lines), encoding="utf-8")
+
+    (http_dir / "README.md").write_text("\n".join(readme_lines) + "\n", encoding="utf-8")
+
+
+def generate_apis_guru(spec_30: dict, out_dir: Path) -> None:
+    """Generate an APIs.guru OpenAPI Directory-ready OpenAPI 3.0.3 spec."""
+    ag_dir = out_dir / "apis-guru"
+    ag_dir.mkdir(parents=True, exist_ok=True)
+
+    ag_spec = copy.deepcopy(spec_30)
+    info = ag_spec.setdefault("info", {})
+    info["x-apisguru-categories"] = ["payment", "analytics", "developer_tools"]
+    info["x-logo"] = {
+        "url": "https://billdog.io/billdog-logo.png",
+        "backgroundColor": "#FFFFFF",
+    }
+    info["x-origin"] = [
+        {
+            "format": "openapi",
+            "url": "https://raw.githubusercontent.com/billdogai/billdog-api/main/openapi/openapi-3.0.yaml",
+            "version": "3.0",
+        }
+    ]
+    info["x-providerName"] = "billdog.io"
+
+    with open(ag_dir / "openapi.yaml", "w", encoding="utf-8") as f:
+        yaml.safe_dump(ag_spec, f, sort_keys=False, allow_unicode=True, width=120)
+
+    version = info.get("version", "1.0.0")
+    ag_readme = f"""# BillDog API — APIs.guru OpenAPI Directory Spec
+
+This directory contains a clean OpenAPI 3.0.3 specification annotated with `x-apisguru-categories`, `x-logo`, `x-origin`, and `x-providerName` metadata for inclusion in [`APIs-guru/openapi-directory`](https://github.com/APIs-guru/openapi-directory).
+
+## Submitting / Updating on APIs.guru
+
+1. Fork and clone `https://github.com/APIs-guru/openapi-directory`.
+2. Copy [`openapi.yaml`](./openapi.yaml) to:
+   ```text
+   APIs/billdog.io/{version}/openapi.yaml
+   ```
+3. Run the directory validator and open a Pull Request, or submit via the [APIs.guru Add API form](https://apis.guru/add-api/) pointing to:
+   ```text
+   https://raw.githubusercontent.com/billdogai/billdog-api/main/apis-guru/openapi.yaml
+   ```
+"""
+    (ag_dir / "README.md").write_text(ag_readme, encoding="utf-8")
+
+
 def main() -> None:
     if len(sys.argv) < 3:
         print("Usage: generate.py <source_openapi.yaml> <output_repo_dir>")
@@ -1041,13 +1354,17 @@ def main() -> None:
     spec_31, spec_30 = generate_openapi(source_spec, out_dir)
     ops = extract_operations(spec_31)
 
+    generate_postman(ops, out_dir)
     generate_bruno(ops, out_dir)
     generate_hoppscotch(ops, out_dir)
     generate_insomnia(ops, out_dir)
+    generate_http(ops, out_dir)
     generate_kong(spec_30, ops, out_dir)
     generate_curl(ops, out_dir)
+    generate_apis_guru(spec_30, out_dir)
+    generate_swaggerhub(out_dir)
 
-    print(f"Generated all 6 public API client packages for {len(ops)} operations across {len(spec_31.get('paths', {}))} paths in {out_dir}")
+    print(f"Generated all public API client packages & specs for {len(ops)} operations across {len(spec_31.get('paths', {}))} paths in {out_dir}")
 
 
 if __name__ == "__main__":

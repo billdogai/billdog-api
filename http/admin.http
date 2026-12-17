@@ -1,0 +1,30 @@
+# BillDog API — Admin
+# Compatible with JetBrains HTTP Client & VS Code REST Client (humao.rest-client)
+# Environments: http/http-client.env.json (override secrets in http/http-client.private.env.json)
+
+### Get remote project-level configuration for SDKs
+# POST /sdk-config (sdkConfig)
+POST {{baseUrl}}/sdk-config
+X-BillDog-API-Key: {{apiKey}}
+
+### Fetch renderer version info for SDK updates
+# POST /sdk-renderer-version (sdkRendererVersion)
+POST {{baseUrl}}/sdk-renderer-version
+Content-Type: application/json
+
+{
+  "platform": "android"
+}
+
+### Validate API key
+# POST /validate-api-key (validateApiKey)
+POST {{baseUrl}}/validate-api-key
+Content-Type: application/json
+
+{
+  "api_key": "{{apiKey}}"
+}
+
+### Check API health status
+# GET /health-check (healthCheck)
+GET {{baseUrl}}/health-check

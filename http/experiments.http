@@ -1,0 +1,40 @@
+# BillDog API — Experiments
+# Compatible with JetBrains HTTP Client & VS Code REST Client (humao.rest-client)
+# Environments: http/http-client.env.json (override secrets in http/http-client.private.env.json)
+
+### Assign variant allocations and variables for user
+# POST /experiment-config (getExperimentConfig)
+POST {{baseUrl}}/experiment-config
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "user_id": "string",
+  "attributes": {},
+  "groups": {},
+  "country": "string",
+  "platform": "string",
+  "app_version": "string",
+  "sdk_version": "string"
+}
+
+### Track exposure or conversion for experiment
+# POST /experiment-event (recordExperimentEvent)
+POST {{baseUrl}}/experiment-event
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "experiment_id": "00000000-0000-0000-0000-000000000000",
+  "variant_id": "00000000-0000-0000-0000-000000000000",
+  "user_id": "string",
+  "event_type": "impression",
+  "value": 9.99,
+  "metadata": {}
+}

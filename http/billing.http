@@ -1,0 +1,15 @@
+# BillDog API — Billing
+# Compatible with JetBrains HTTP Client & VS Code REST Client (humao.rest-client)
+# Environments: http/http-client.env.json (override secrets in http/http-client.private.env.json)
+
+### Create a Stripe customer billing portal session link
+# POST /create-stripe-portal-session (createStripePortalSession)
+POST {{baseUrl}}/create-stripe-portal-session
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "customer_id": "string",
+  "return_url": "https://example.com",
+  "project_id": "00000000-0000-0000-0000-000000000000"
+}

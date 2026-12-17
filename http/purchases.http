@@ -1,0 +1,396 @@
+# BillDog API — Purchases
+# Compatible with JetBrains HTTP Client & VS Code REST Client (humao.rest-client)
+# Environments: http/http-client.env.json (override secrets in http/http-client.private.env.json)
+
+### Redeem the token of a completed web checkout and grant its entitlements
+# POST /redeem-purchase (redeemPurchase)
+POST {{baseUrl}}/redeem-purchase
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "token": "string",
+  "app_user_id": "string",
+  "device_id": "string",
+  "platform": "string"
+}
+
+### How one web checkout of the proven customer stands
+# POST /web-checkout-status (getWebCheckoutStatus)
+POST {{baseUrl}}/web-checkout-status
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "checkout_id": "00000000-0000-0000-0000-000000000000",
+  "app_user_id": "string",
+  "customer_id": "00000000-0000-0000-0000-000000000000"
+}
+
+### Sign an App Store promotional offer for StoreKit
+# POST /generate-offer-signature (generateOfferSignature)
+POST {{baseUrl}}/generate-offer-signature
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "product_id": "string",
+  "offer_id": "string",
+  "application_username": "string"
+}
+
+### Record a simulated Test Store purchase for a sandbox test user
+# POST /sdk-create-test-purchase (sdkCreateTestPurchase)
+POST {{baseUrl}}/sdk-create-test-purchase
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "product_id": "string",
+  "scenario": "successful_purchase",
+  "test_user_id": "string",
+  "custom_attributes": {}
+}
+
+### Move a sandbox test user's clock forward, renewing or expiring their test purchases
+# POST /sdk-advance-time (sdkAdvanceTime)
+POST {{baseUrl}}/sdk-advance-time
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "duration_seconds": 9.99,
+  "test_user_id": "string"
+}
+
+### Reset a sandbox test user's clock to real time
+# POST /sdk-reset-time (sdkResetTime)
+POST {{baseUrl}}/sdk-reset-time
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "test_user_id": "string"
+}
+
+### Read a sandbox test user and their Test Store purchases
+# POST /sdk-get-test-user (sdkGetTestUser)
+POST {{baseUrl}}/sdk-get-test-user
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "test_user_id": "default_test_user"
+}
+
+### Delete a sandbox test user's Test Store purchase rows
+# POST /sdk-clear-purchases (sdkClearPurchases)
+POST {{baseUrl}}/sdk-clear-purchases
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "test_user_id": "default_test_user"
+}
+
+### Record a purchase made by the SDK's simulated store as a sandbox purchase
+# POST /record-simulated-purchase (recordSimulatedPurchase)
+POST {{baseUrl}}/record-simulated-purchase
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "product_id": "string",
+  "store": "app_store",
+  "app_user_id": "string",
+  "simulation_id": "00000000-0000-0000-0000-000000000000",
+  "country": "string"
+}
+
+### Retrieve active subscriber subscriptions and entitlements
+# POST /get-subscriptions (getSubscriptions)
+POST {{baseUrl}}/get-subscriptions
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "app_user_id": "string",
+  "include_expired": false
+}
+
+### Record a store purchase (v1; maps onto the store-evidence ledger)
+# POST /process-purchase (processPurchase)
+POST {{baseUrl}}/process-purchase
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "app_user_id": "string",
+  "platform": "ios",
+  "receipt": "string",
+  "product_identifier": "string",
+  "currency": "string",
+  "source": "INTERNAL",
+  "app_account_token": "string",
+  "presented_offering_id": "string",
+  "presented_placement_id": "string"
+}
+
+### Post store purchase evidence (v2 purchase intake, up to 25 items)
+# POST /record-store-evidence (recordStoreEvidence)
+POST {{baseUrl}}/record-store-evidence
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "schema_version": 1,
+  "app_user_id": "string",
+  "sdk": {
+    "platform": "ios",
+    "version": "string"
+  },
+  "items": [
+    {
+      "client_entry_id": "00000000-0000-0000-0000-000000000000",
+      "evidence": {
+        "store": {},
+        "transaction_id": {},
+        "original_transaction_id": {},
+        "product_id": {},
+        "signed_transaction": {},
+        "app_transaction": {},
+        "quantity": {}
+      },
+      "intent": "purchase",
+      "source": "INTERNAL",
+      "trigger": "purchase",
+      "finalization_owner": "billdog",
+      "captured_at": "2026-01-01T00:00:00Z",
+      "previous_app_user_id": "string",
+      "attribution": {
+        "presented_offering_id": "string",
+        "presented_paywall_id": "string",
+        "presented_placement_id": "string",
+        "experiment_id": "string",
+        "variant_id": "string"
+      }
+    }
+  ]
+}
+
+### Re-affirm a customer's grants and return them
+# POST /restore-purchases (restorePurchases)
+POST {{baseUrl}}/restore-purchases
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "app_user_id": "string"
+}
+
+### Check customer trial eligibility
+# POST /check-trial-eligibility (checkTrialEligibility)
+POST {{baseUrl}}/check-trial-eligibility
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "product_id": "string",
+  "app_user_id": "string"
+}
+
+### Check trial eligibility for multiple products
+# POST /check-trial-eligibility-batch (checkTrialEligibilityBatch)
+POST {{baseUrl}}/check-trial-eligibility-batch
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "product_ids": [
+    "string"
+  ],
+  "app_user_id": "string"
+}
+
+### Check upgrade eligibility and preview proration
+# POST /check-upgrade-eligibility (checkUpgradeEligibility)
+POST {{baseUrl}}/check-upgrade-eligibility
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "target_product_id": "string",
+  "app_user_id": "string"
+}
+
+### Start a Stripe web checkout
+# POST /create-web-checkout (createWebCheckout)
+POST {{baseUrl}}/create-web-checkout
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "source": "app_to_web",
+  "product_id": "string",
+  "checkout_token": "string",
+  "project_id": "string",
+  "customer_id": "string",
+  "app_user_id": "string",
+  "email": "user@example.com",
+  "success_url": "string"
+}
+
+### Record store external purchase tokens
+# POST /external-purchase-tokens (recordExternalPurchaseTokens)
+POST {{baseUrl}}/external-purchase-tokens
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "store": "app_store",
+  "tokens": [
+    "string"
+  ],
+  "program": "EXTERNAL_CONTENT_LINK",
+  "region": "string",
+  "customer_id": "string",
+  "app_user_id": "string"
+}
+
+### Retrieve a web buyer's purchases from a management link or checkout session
+# POST /get-customer-subscriptions (getCustomerSubscriptions)
+POST {{baseUrl}}/get-customer-subscriptions
+Content-Type: application/json
+
+{
+  "token": "string",
+  "session_id": "string"
+}
+
+### Set attribution and campaign mapping details for a customer
+# POST /set-customer-attribution (setCustomerAttribution)
+POST {{baseUrl}}/set-customer-attribution
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "app_user_id": "string",
+  "attribution": {
+    "network": "string",
+    "campaign": "string",
+    "media_source": "string",
+    "mediaSource": "string",
+    "adGroup": "string",
+    "creative": "string"
+  }
+}
+
+### Change the Stripe price of a customer's active web subscription
+# POST /upgrade-subscription (upgradeSubscription)
+POST {{baseUrl}}/upgrade-subscription
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "new_price_id": "string",
+  "web_purchase_id": "00000000-0000-0000-0000-000000000000",
+  "customer_id": "00000000-0000-0000-0000-000000000000",
+  "app_user_id": "string",
+  "current_price_id": "string",
+  "proration_behavior": "create_prorations",
+  "billing_cycle_anchor": "unchanged"
+}
+
+### Record non-revenue custom subscription state changes
+# POST /record-external-event (recordExternalEvent)
+POST {{baseUrl}}/record-external-event
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "user_id": "string",
+  "original_transaction_id": "string",
+  "event_type": "refund",
+  "project_id": "00000000-0000-0000-0000-000000000000",
+  "event_date": "string",
+  "grace_period_expires_at": "string",
+  "refunded_usd": 9.99
+}
+
+### Record a purchase from the merchant's server
+# POST /record-external-purchase (recordExternalPurchase)
+POST {{baseUrl}}/record-external-purchase
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "user_id": "string",
+  "transaction_id": "string",
+  "product_id": "string",
+  "purchase_date": "string",
+  "project_id": "00000000-0000-0000-0000-000000000000",
+  "provider": "string",
+  "provider_product_id": "string",
+  "transaction_type": "initial_purchase",
+  "will_auto_renew": true,
+  "grace_period_days": 1
+}
+
+### Import existing App Store and Google Play subscribers from your server
+# POST /import-store-subscribers (importStoreSubscribers)
+POST {{baseUrl}}/import-store-subscribers
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "subscribers": [
+    {
+      "app_user_id": "string",
+      "store": "app_store",
+      "original_transaction_id": "string",
+      "transaction_id": "string",
+      "purchase_token": "string",
+      "order_id": "string",
+      "product_id": "string"
+    }
+  ]
+}

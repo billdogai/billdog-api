@@ -1,0 +1,81 @@
+# BillDog API — Surveys
+# Compatible with JetBrains HTTP Client & VS Code REST Client (humao.rest-client)
+# Environments: http/http-client.env.json (override secrets in http/http-client.private.env.json)
+
+### Fetch survey config with eligibility targeting
+# POST /bdsurvey-fetch (bdsurveyFetch)
+POST {{baseUrl}}/bdsurvey-fetch
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "survey_id": "00000000-0000-0000-0000-000000000000",
+  "collector_id": "00000000-0000-0000-0000-000000000000",
+  "collector_type": "string",
+  "customer_id": "string",
+  "anonymous_id": "string",
+  "country": "string"
+}
+
+### Record user survey response state
+# POST /bdsurvey-submit (bdsurveySubmit)
+POST {{baseUrl}}/bdsurvey-submit
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "survey_id": "00000000-0000-0000-0000-000000000000",
+  "action": "submit",
+  "collector_id": "00000000-0000-0000-0000-000000000000",
+  "collector_type": "string",
+  "respondent_id": "00000000-0000-0000-0000-000000000000",
+  "answers": [
+    {
+      "question_id": "00000000-0000-0000-0000-000000000000",
+      "choice_id": "00000000-0000-0000-0000-000000000000",
+      "answer_text": "string",
+      "answer_number": 9.99,
+      "answer_json": "string"
+    }
+  ],
+  "context": {}
+}
+
+### Retrieve active surveys mapping targeted users
+# POST /bdsurvey-list (bdsurveyList)
+POST {{baseUrl}}/bdsurvey-list
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "customer_id": "string",
+  "anonymous_id": "string",
+  "country": "string",
+  "platform": "string",
+  "app_version": "string",
+  "sdk_version": "string"
+}
+
+### Retrieve eligible survey IDs for client disk caching
+# POST /bdsurvey-manifest (bdsurveyManifest)
+POST {{baseUrl}}/bdsurvey-manifest
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "user_id": "string",
+  "app_user_id": "string",
+  "anonymous_id": "string"
+}

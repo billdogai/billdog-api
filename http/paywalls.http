@@ -1,0 +1,89 @@
+# BillDog API — Paywalls
+# Compatible with JetBrains HTTP Client & VS Code REST Client (humao.rest-client)
+# Environments: http/http-client.env.json (override secrets in http/http-client.private.env.json)
+
+### List active paywalls for a project
+# POST /list-walls (listWalls)
+POST {{baseUrl}}/list-walls
+Content-Type: application/json
+
+{
+  "api_key": "{{apiKey}}"
+}
+
+### Fetch paywall configuration
+# POST /fetch-wall (fetchWall)
+POST {{baseUrl}}/fetch-wall
+Content-Type: application/json
+
+{
+  "api_key": "{{apiKey}}",
+  "wall_identifier": "string"
+}
+
+### Fetch one named paywall
+# POST /fetch-paywall (fetchPaywall)
+POST {{baseUrl}}/fetch-paywall
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "paywall_identifier": "string",
+  "paywall_id": "00000000-0000-0000-0000-000000000000",
+  "customer_id": "00000000-0000-0000-0000-000000000000",
+  "app_user_id": "string",
+  "country": "string",
+  "platform": "string"
+}
+
+### Fetch a paywall's draft configuration (preview tooling)
+# POST /fetch-paywall-draft (fetchPaywallDraft)
+POST {{baseUrl}}/fetch-paywall-draft
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "paywall_identifier": "string",
+  "platform": "string"
+}
+
+### List the project's active paywalls (metadata only)
+# POST /list-paywalls (listPaywalls)
+POST {{baseUrl}}/list-paywalls
+Content-Type: application/json
+
+{
+  "api_key": "{{apiKey}}"
+}
+
+### Check if paywall has updates
+# POST /check-wall-version (checkPaywallVersion)
+POST {{baseUrl}}/check-wall-version
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "paywall_identifier": "string",
+  "current_version": 9.99
+}
+
+### Securely execute server-side tap actions
+# POST /execute-paywall-action (executePaywallAction)
+POST {{baseUrl}}/execute-paywall-action
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "app_user_id": "string",
+  "paywall_id": "00000000-0000-0000-0000-000000000000",
+  "component_id": "string",
+  "action_type": "grant_currency",
+  "idempotency_key": "string",
+  "metadata": {}
+}

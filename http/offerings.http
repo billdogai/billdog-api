@@ -1,0 +1,133 @@
+# BillDog API — Offerings
+# Compatible with JetBrains HTTP Client & VS Code REST Client (humao.rest-client)
+# Environments: http/http-client.env.json (override secrets in http/http-client.private.env.json)
+
+### List all offerings for a project
+# POST /list-offerings (listOfferings)
+POST {{baseUrl}}/list-offerings
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "limit": 20,
+  "offset": 0,
+  "is_current": true,
+  "is_default": true,
+  "identifier": "string",
+  "expand": "string"
+}
+
+### Create a new offering
+# POST /create-offering (createOffering)
+POST {{baseUrl}}/create-offering
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "identifier": "string",
+  "display_name": "string",
+  "description": "string",
+  "metadata": {},
+  "notes": "string",
+  "is_current": false,
+  "is_default": false,
+  "wall_id": "00000000-0000-0000-0000-000000000000"
+}
+
+### Update an existing offering
+# POST /update-offering (updateOffering)
+POST {{baseUrl}}/update-offering
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "offering_id": "00000000-0000-0000-0000-000000000000",
+  "display_name": "string",
+  "description": "string",
+  "notes": "string",
+  "metadata": {},
+  "is_current": true,
+  "is_default": true
+}
+
+### Delete an offering
+# POST /delete-offering (deleteOffering)
+POST {{baseUrl}}/delete-offering
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "offering_id": "00000000-0000-0000-0000-000000000000"
+}
+
+### List packages for an offering
+# POST /list-offering-packages (listOfferingPackages)
+POST {{baseUrl}}/list-offering-packages
+Content-Type: application/json
+
+{
+  "api_key": "{{apiKey}}",
+  "offering_id": "00000000-0000-0000-0000-000000000000",
+  "limit": 20,
+  "offset": 0,
+  "expand": "string"
+}
+
+### Add, update, remove or reorder an offering's packages
+# POST /manage-offering-packages (manageOfferingPackages)
+POST {{baseUrl}}/manage-offering-packages
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "offering_id": "00000000-0000-0000-0000-000000000000",
+  "action": "add",
+  "package_id": "00000000-0000-0000-0000-000000000000",
+  "product_id": "00000000-0000-0000-0000-000000000000",
+  "package_identifier": "string",
+  "position": 9.99,
+  "metadata": {},
+  "app_store_promo_offer_id": "string"
+}
+
+### Check if offering has updates
+# POST /check-offering-version (checkOfferingVersion)
+POST {{baseUrl}}/check-offering-version
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "offering_identifier": "string",
+  "current_offering_version": 9.99,
+  "current_paywall_version": 9.99
+}
+
+### List all placements for a project
+# POST /list-placements (listPlacements)
+POST {{baseUrl}}/list-placements
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "limit": 20,
+  "offset": 0,
+  "expand": "offerings"
+}
+
+### Create, update or delete a placement, or set its offerings
+# POST /manage-placement (managePlacement)
+POST {{baseUrl}}/manage-placement
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "action": "create",
+  "placement_id": "00000000-0000-0000-0000-000000000000",
+  "identifier": "string",
+  "display_name": "string",
+  "description": "string",
+  "metadata": {},
+  "offering_ids": [
+    "00000000-0000-0000-0000-000000000000"
+  ]
+}

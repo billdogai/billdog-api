@@ -1,0 +1,16 @@
+# BillDog API — Auth Admin
+# Compatible with JetBrains HTTP Client & VS Code REST Client (humao.rest-client)
+# Environments: http/http-client.env.json (override secrets in http/http-client.private.env.json)
+
+### List, upsert, delete or preview the extra claims a session token carries
+# POST /manage-jwt-templates (manageJwtTemplates)
+POST {{baseUrl}}/manage-jwt-templates
+Content-Type: application/json
+X-BillDog-API-Key: {{secretKey}}
+
+{
+  "action": "list",
+  "name": "string",
+  "claims": {},
+  "ttl_seconds": 1
+}

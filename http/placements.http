@@ -1,0 +1,22 @@
+# BillDog API — Placements
+# Compatible with JetBrains HTTP Client & VS Code REST Client (humao.rest-client)
+# Environments: http/http-client.env.json (override secrets in http/http-client.private.env.json)
+
+### The one placement / offering delivery endpoint (hosted and headless)
+# POST /get-wall-for-placement (getWallForPlacement)
+POST {{baseUrl}}/get-wall-for-placement
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "platform": "ios",
+  "placement_identifier": "string",
+  "render_mode": "hosted",
+  "customer_id": "00000000-0000-0000-0000-000000000000",
+  "app_user_id": "string",
+  "country": "string",
+  "app_version": "string"
+}

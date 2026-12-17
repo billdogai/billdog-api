@@ -1,0 +1,18 @@
+# BillDog API — Feedback
+# Compatible with JetBrains HTTP Client & VS Code REST Client (humao.rest-client)
+# Environments: http/http-client.env.json (override secrets in http/http-client.private.env.json)
+
+### Submit customer feedback or support ticket
+# POST /feedback (submitFeedback)
+POST {{baseUrl}}/feedback
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "message": "string",
+  "email": "string",
+  "category": "general",
+  "metadata": {},
+  "distinct_id": "string",
+  "session_id": "string"
+}

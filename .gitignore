@@ -1,4 +1,5 @@
 curl/env.sh
+http/http-client.private.env.json
 .DS_Store
 __pycache__/
 *.pyc

@@ -1,0 +1,180 @@
+# BillDog API — Events
+# Compatible with JetBrains HTTP Client & VS Code REST Client (humao.rest-client)
+# Environments: http/http-client.env.json (override secrets in http/http-client.private.env.json)
+
+### Batch ingest multiple analytics and paywall events
+# POST /ingest-events (ingestEvents)
+POST {{baseUrl}}/ingest-events
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "events": [
+    {
+      "event_name": "string",
+      "name": "string",
+      "event_timestamp": "string",
+      "timestamp": "string",
+      "properties": {},
+      "session_id": "string"
+    }
+  ],
+  "meta": {},
+  "sent_at": "string",
+  "platform": "string",
+  "sdk_version": "string",
+  "consent": {}
+}
+
+### Record one captured exception, grouped into an issue
+# POST /errors (captureError)
+POST {{baseUrl}}/errors
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "error_name": "string",
+  "message": "string",
+  "stack_trace": [],
+  "release": "",
+  "environment": "string",
+  "properties": {},
+  "device_info": {},
+  "timestamp": "2026-01-01T00:00:00Z"
+}
+
+### Upload a release's source map so error stacks are readable
+# POST /upload-sourcemap (uploadSourcemap)
+POST {{baseUrl}}/upload-sourcemap
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "release": "string",
+  "file_name": "string",
+  "sourcemap": "string"
+}
+
+### Store a group's properties for group (B2B) analytics
+# POST /groups (setGroup)
+POST {{baseUrl}}/groups
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "group_type": "string",
+  "group_key": "string",
+  "properties": {}
+}
+
+### Record one LLM call (a span of a trace) for LLM observability
+# POST /llm/trace (traceLlmCall)
+POST {{baseUrl}}/llm/trace
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "traceId": "string",
+  "spanId": "string",
+  "model": "string",
+  "inputText": "string",
+  "outputText": "string",
+  "parentSpanId": "",
+  "promptTokens": 0,
+  "completionTokens": 0,
+  "durationMs": 0,
+  "costUsd": 0,
+  "properties": {}
+}
+
+### Fetch a prompt template from the dashboard's prompt store
+# GET /llm/prompts/{name} (getLlmPrompt)
+# Path params: name=string
+# Optional query params: version=1
+GET {{baseUrl}}/llm/prompts/string
+X-BillDog-API-Key: {{apiKey}}
+
+### Track conversion funnel metrics for marketing campaigns
+# POST /record-campaign-event (recordCampaignEvent)
+POST {{baseUrl}}/record-campaign-event
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "campaignId": "00000000-0000-0000-0000-000000000000",
+  "eventType": "impression",
+  "customerId": "string",
+  "revenueUsd": 9.99,
+  "metadata": {}
+}
+
+### Ingest session replay events/attachments from clients
+# POST /record-session-replay (recordSessionReplay)
+POST {{baseUrl}}/record-session-replay
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "session_token": "string",
+  "platform": "web",
+  "started_at": "string",
+  "ended_at": "string",
+  "event_count": 1,
+  "events": [
+    {}
+  ],
+  "project_id": "string",
+  "customer_id": "string",
+  "anonymous_id": "string",
+  "sdk_version": "string",
+  "user_agent": "string",
+  "chunk_index": 1
+}
+
+### Ingest status logs for paywall user interactions
+# POST /track-paywall-action (trackPaywallAction)
+POST {{baseUrl}}/track-paywall-action
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "project_id": "00000000-0000-0000-0000-000000000000",
+  "action_type": "string",
+  "action_config": "string",
+  "status": "started",
+  "paywall_id": "00000000-0000-0000-0000-000000000000",
+  "survey_id": "00000000-0000-0000-0000-000000000000",
+  "user_id": "string",
+  "error": "string"
+}
+
+### Check and track trigger states for in-app messaging
+# POST /trigger-inapp-message (triggerInAppMessage)
+POST {{baseUrl}}/trigger-inapp-message
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "action": "check",
+  "user_profile_id": "string",
+  "trigger_id": "string",
+  "event_name": "string",
+  "event_properties": {},
+  "screen_name": "string",
+  "session_id": "string"
+}

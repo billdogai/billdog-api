@@ -30,7 +30,7 @@ docs {
   `SERVICE_UNAVAILABLE` (retry). Returns every flag of the project that does not back
   an experiment, as definitions for local evaluation. A flag whose release
   conditions need the database (segment, cohort, survey answer, event
-  history, group property) has `requires_server_evaluation: true`: the SDK
+  history, group property, entitlement, subscription status) has `requires_server_evaluation: true`: the SDK
   must call `/feature-flags/evaluate` or use its default, never
   approximate.
 }

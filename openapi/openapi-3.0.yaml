@@ -7307,6 +7307,13 @@ paths:
                             type:
                               type: string
                               description: '`experiment_type`, or `paywall` when unset.'
+                            shipped:
+                              type: boolean
+                              description: 'The experiment ended and this variant was shipped as everyone''s
+
+                                default: apply it, but it is not an assignment (the SDKs send no
+
+                                `ab_variant_assigned` for it).'
                             variant:
                               type: object
                               properties:
@@ -7475,9 +7482,13 @@ paths:
                         type: string
                         description: 'Only when not counted: `no_assignment`, `variant_mismatch`,
 
-                          `server_only`, `not_exposed`, or the conversion recorder''s
+                          `server_only`, `not_exposed`, `not_running` (an impression for
 
-                          reason (e.g. `already_converted`).'
+                          an experiment that is not running), `experiment_ended` (a
+
+                          conversion after the experiment ended and its attribution grace passed), or
+
+                          the conversion recorder''s reason (e.g. `already_converted`).'
                   meta:
                     type: object
         '400':
@@ -7524,7 +7535,7 @@ paths:
 
         conditions need the database (segment, cohort, survey answer, event
 
-        history, group property) has `requires_server_evaluation: true`: the SDK
+        history, group property, entitlement, subscription status) has `requires_server_evaluation: true`: the SDK
 
         must call `/feature-flags/evaluate` or use its default, never
 

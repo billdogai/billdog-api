@@ -1,0 +1,64 @@
+# BillDog API — Devices
+# Compatible with JetBrains HTTP Client & VS Code REST Client (humao.rest-client)
+# Environments: http/http-client.env.json (override secrets in http/http-client.private.env.json)
+
+### Bind an APNs / FCM push token to the proven customer
+# POST /register-device-token (registerDeviceToken)
+POST {{baseUrl}}/register-device-token
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "userId": "string",
+  "token": "string",
+  "platform": "ios",
+  "web_push_keys": {
+    "p256dh": "string",
+    "auth": "string",
+    "vapid": "string"
+  }
+}
+
+### Deactivate a push token in the key's project
+# POST /unregister-device-token (unregisterDeviceToken)
+POST {{baseUrl}}/unregister-device-token
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "token": "string",
+  "platform": "ios"
+}
+
+### Kill a copied device key (project secret key only)
+# POST /revoke-device-key (revokeDeviceKey)
+POST {{baseUrl}}/revoke-device-key
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "device_id": "string"
+}
+
+### Store advertising identifiers and tracking consent status
+# POST /set-device-identifiers (setDeviceIdentifiers)
+POST {{baseUrl}}/set-device-identifiers
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "user_id": "string",
+  "platform": "ios",
+  "project_id": "string",
+  "idfa": "string",
+  "idfv": "string",
+  "att_status": "string",
+  "advertising_id": "string",
+  "android_id": "string"
+}

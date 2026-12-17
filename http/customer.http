@@ -1,0 +1,307 @@
+# BillDog API — Customer
+# Compatible with JetBrains HTTP Client & VS Code REST Client (humao.rest-client)
+# Environments: http/http-client.env.json (override secrets in http/http-client.private.env.json)
+
+### Manually grant or revoke promotional entitlements
+# POST /promote-entitlement (promoteEntitlement)
+POST {{baseUrl}}/promote-entitlement
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "app_user_id": "string",
+  "entitlement_identifier": "string",
+  "action": "grant",
+  "expires_at": "2026-01-01T00:00:00Z",
+  "reason": "string"
+}
+
+### Retrieve consolidated entitlement grants and subscription statuses for customer
+# POST /compute-entitlements (computeEntitlements)
+POST {{baseUrl}}/compute-entitlements
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "app_user_id": "string"
+}
+
+### Update core billing database contact details for customer
+# POST /set-customer-attributes (setCustomerAttributes)
+POST {{baseUrl}}/set-customer-attributes
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "app_user_id": "string",
+  "attributes": {
+    "email": "string",
+    "phoneNumber": "string",
+    "displayName": "string",
+    "custom": {}
+  }
+}
+
+### The customer's subscriptions, entitlements, contact fields and attribution
+# POST /get-customer-info (getCustomerInfo)
+POST {{baseUrl}}/get-customer-info
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "app_user_id": "string"
+}
+
+### Does this customer hold this entitlement
+# POST /check-entitlement (checkEntitlement)
+POST {{baseUrl}}/check-entitlement
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "entitlement_identifier": "string",
+  "app_user_id": "string"
+}
+
+### Claim the journey actions queued for the caller
+# POST /check-pending-actions (checkPendingActions)
+POST {{baseUrl}}/check-pending-actions
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "customer_id": "00000000-0000-0000-0000-000000000000",
+  "app_user_id": "string"
+}
+
+### Report the outcome of a queued journey action
+# POST /complete-pending-action (completePendingAction)
+POST {{baseUrl}}/complete-pending-action
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "action_id": "00000000-0000-0000-0000-000000000000",
+  "result": "string",
+  "metadata": {},
+  "customer_id": "00000000-0000-0000-0000-000000000000",
+  "app_user_id": "string"
+}
+
+### Apply operations to one person's profile properties
+# POST /user-properties (userProperties)
+POST {{baseUrl}}/user-properties
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "distinct_id": "string",
+  "operations": [
+    {
+      "operation": "$set",
+      "key": "string",
+      "value": "string",
+      "keys": [
+        "string"
+      ]
+    }
+  ],
+  "project_id": "00000000-0000-0000-0000-000000000000"
+}
+
+### Discover behavioural segments in the project's customers
+# POST /discover-segments (discoverSegments)
+POST {{baseUrl}}/discover-segments
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "project_id": "00000000-0000-0000-0000-000000000000",
+  "force_refresh": false
+}
+
+### Virtual currency balances, transactions and adjustments (path-routed)
+# POST /virtual-currency (virtualCurrency)
+POST {{baseUrl}}/virtual-currency
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "customer_id": "00000000-0000-0000-0000-000000000000",
+  "app_user_id": "string",
+  "currency_id": "string",
+  "currency_code": "string",
+  "transaction_type": "grant",
+  "type": "EARN"
+}
+
+### List the project's currencies
+# GET /virtual-currency/currencies (listVirtualCurrencies)
+GET {{baseUrl}}/virtual-currency/currencies
+X-BillDog-API-Key: {{apiKey}}
+
+### One currency, with its circulation stats
+# GET /virtual-currency/currencies/{id} (getVirtualCurrency)
+# Path params: id=string
+GET {{baseUrl}}/virtual-currency/currencies/string
+X-BillDog-API-Key: {{apiKey}}
+
+### A customer's balances (query string)
+# GET /virtual-currency/balances (getVirtualCurrencyBalancesQuery)
+# Optional query params: customer_id=00000000-0000-0000-0000-000000000000, app_user_id=string, currency_id=string, project_id=00000000-0000-0000-0000-000000000000
+GET {{baseUrl}}/virtual-currency/balances
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+### A customer's balances (JSON body, as the SDKs send it)
+# POST /virtual-currency/balances (getVirtualCurrencyBalances)
+POST {{baseUrl}}/virtual-currency/balances
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "customer_id": "00000000-0000-0000-0000-000000000000",
+  "app_user_id": "string",
+  "currency_id": "string"
+}
+
+### Grant or spend currency for a customer
+# POST /virtual-currency/transactions (recordVirtualCurrencyTransaction)
+POST {{baseUrl}}/virtual-currency/transactions
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "amount": 1,
+  "customer_id": "00000000-0000-0000-0000-000000000000",
+  "app_user_id": "string",
+  "currency_id": "string",
+  "currency_code": "string",
+  "type": "EARN",
+  "transaction_type": "grant"
+}
+
+### A customer's transaction history (query string)
+# GET /virtual-currency/transactions/history (getVirtualCurrencyHistoryQuery)
+# Optional query params: customer_id=00000000-0000-0000-0000-000000000000, app_user_id=string, currency_id=string, limit=50, project_id=00000000-0000-0000-0000-000000000000
+GET {{baseUrl}}/virtual-currency/transactions/history
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+### A customer's transaction history (JSON body, as the SDKs send it)
+# POST /virtual-currency/transactions/history (getVirtualCurrencyHistory)
+POST {{baseUrl}}/virtual-currency/transactions/history
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "customer_id": "00000000-0000-0000-0000-000000000000",
+  "app_user_id": "string",
+  "currency_id": "string",
+  "limit": 50
+}
+
+### Move several currencies for one customer, atomically
+# POST /virtual-currency/adjustments (applyVirtualCurrencyAdjustments)
+POST {{baseUrl}}/virtual-currency/adjustments
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+
+{
+  "legs": [
+    {
+      "currency_id": "string",
+      "amount": 1
+    }
+  ],
+  "customer_id": "00000000-0000-0000-0000-000000000000",
+  "app_user_id": "string",
+  "reason": "string",
+  "metadata": {},
+  "idempotency_key": "string"
+}
+
+### Spend virtual currency to grant a package's entitlements
+# POST /redeem-with-currency (redeemWithCurrency)
+POST {{baseUrl}}/redeem-with-currency
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "package_id": "00000000-0000-0000-0000-000000000000",
+  "idempotency_key": "string",
+  "customer_id": "00000000-0000-0000-0000-000000000000",
+  "app_user_id": "string"
+}
+
+### Assess user access restriction status
+# POST /check-user-access (checkUserAccess)
+POST {{baseUrl}}/check-user-access
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "appUserId": "string",
+  "customer_id": "string"
+}
+
+### Set a customer's messaging channel preferences (and, server-side, contact profile)
+# POST /sync-subscriber (syncSubscriber)
+POST {{baseUrl}}/sync-subscriber
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "external_id": "string",
+  "email": "string",
+  "phone_number": "string",
+  "display_name": "string",
+  "tags": [
+    "string"
+  ],
+  "custom_attributes": {},
+  "push_subscribed": true
+}

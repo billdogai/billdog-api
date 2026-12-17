@@ -1,0 +1,20 @@
+# BillDog API — Notifications
+# Compatible with JetBrains HTTP Client & VS Code REST Client (humao.rest-client)
+# Environments: http/http-client.env.json (override secrets in http/http-client.private.env.json)
+
+### Update scheduled, sent, or cancelled local subscription notification status
+# POST /update-subscription-notification (updateSubscriptionNotification)
+POST {{baseUrl}}/update-subscription-notification
+Content-Type: application/json
+X-BillDog-API-Key: {{apiKey}}
+# X-BillDog-Session: {{sessionToken}}
+# X-BillDog-Device: {{deviceId}}
+# X-BillDog-Device-Key: {{deviceKey}}
+
+{
+  "subscription_id": "00000000-0000-0000-0000-000000000000",
+  "customer_id": "00000000-0000-0000-0000-000000000000",
+  "notification_scheduled_at": "string",
+  "notification_sent_at": "string",
+  "notification_cancelled_at": "string"
+}

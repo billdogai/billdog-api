@@ -15,14 +15,13 @@ from __future__ import annotations
 
 import copy
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
 import yaml
 
-ROOT = Path("/Users/Brij/.gemini/antigravity/scratch/billdog-api")
-SRC = ROOT / "openapi" / "openapi.yaml"
-OUT = ROOT / "swaggerhub"
+DEFAULT_ROOT = Path(__file__).resolve().parent.parent
 
 HTTP_METHODS = ("get", "post", "put", "patch", "delete")
 
@@ -143,9 +142,12 @@ def verify_refs(spec: dict, label: str) -> None:
     assert not missing, f"{label}: broken refs {missing}"
 
 
-def main() -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
-    full = yaml.safe_load(SRC.read_text(encoding="utf-8"))
+def generate_swaggerhub(root: Path | None = None) -> None:
+    repo_root = (root or DEFAULT_ROOT).resolve()
+    src = repo_root / "openapi" / "openapi.yaml"
+    out = repo_root / "swaggerhub"
+    out.mkdir(parents=True, exist_ok=True)
+    full = yaml.safe_load(src.read_text(encoding="utf-8"))
     full_components = full.get("components", {})
     all_tags = {t["name"]: t for t in full.get("tags", [])}
 
@@ -167,7 +169,7 @@ def main() -> None:
         "components": copy.deepcopy(full_components),
     }
     verify_refs(domain_spec, "billdog-common")
-    with open(OUT / "billdog-common.yaml", "w", encoding="utf-8") as f:
+    with open(out / "billdog-common.yaml", "w", encoding="utf-8") as f:
         yaml.safe_dump(domain_spec, f, sort_keys=False, allow_unicode=True, width=120)
     print(f"billdog-common.yaml: Domain ({sum(len(v) for v in full_components.values())} components)")
 
@@ -214,11 +216,18 @@ def main() -> None:
             "components": prune_components(full_components, [suite_paths], sec_names),
         }
         verify_refs(suite_spec, suite["slug"])
-        with open(OUT / f"{suite['slug']}.yaml", "w", encoding="utf-8") as f:
+        with open(out / f"{suite['slug']}.yaml", "w", encoding="utf-8") as f:
             yaml.safe_dump(suite_spec, f, sort_keys=False, allow_unicode=True, width=120)
         print(f"{suite['slug']}.yaml: {len(suite_paths)} paths / {op_count} ops")
 
-    assert covered_ops == 130, f"Expected all 130 ops covered, got {covered_ops}"
+    total_ops = sum(
+        1
+        for pi in full.get("paths", {}).values()
+        if isinstance(pi, dict)
+        for m in HTTP_METHODS
+        if m in pi
+    )
+    assert covered_ops == total_ops, f"Expected all {total_ops} ops covered, got {covered_ops}"
 
     # 3. billdog-webhooks (OpenAPI 3.1.0 webhooks spec)
     webhooks = copy.deepcopy(full.get("webhooks", {}))
@@ -240,9 +249,14 @@ def main() -> None:
         "components": prune_components(full_components, [webhooks], set()),
     }
     verify_refs(webhooks_spec, "billdog-webhooks")
-    with open(OUT / "billdog-webhooks.yaml", "w", encoding="utf-8") as f:
+    with open(out / "billdog-webhooks.yaml", "w", encoding="utf-8") as f:
         yaml.safe_dump(webhooks_spec, f, sort_keys=False, allow_unicode=True, width=120)
     print(f"billdog-webhooks.yaml: {len(webhooks)} webhook(s)")
+
+
+def main() -> None:
+    root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else DEFAULT_ROOT
+    generate_swaggerhub(root)
 
 
 if __name__ == "__main__":
