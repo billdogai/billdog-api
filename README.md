@@ -1,7 +1,5 @@
 # BillDog API Collections & OpenAPI Specifications
 
-[![Validate Specs & Sync Bruno Branch](https://github.com/billdogai/billdog-api/actions/workflows/ci.yml/badge.svg)](https://github.com/billdogai/billdog-api/actions/workflows/ci.yml)
-
 Official API specifications, runnable collections, IDE `.http` files, gateway configs, and registry bundles for the **[BillDog API](https://billdog.io/docs/api-reference)** (`https://api.billdog.io/v1`) — covering **120 paths / 130 public operations** across 18 categories for paywalls, subscriptions, offerings, experiments, analytics, messaging, surveys, virtual currencies, SCIM, and BillDog Auth.
 
 > **Using an AI coding assistant (Claude, Cursor, Windsurf, Codex, ChatGPT)?** Connect the remote **[BillDog MCP Server](https://github.com/billdogai/billdog-mcp)** (`https://api.billdog.io/mcp`), or point agents and gateways at **[`billdog.io/llms.txt`](https://billdog.io/llms.txt)** and the RFC 9727 API Catalog at **[`billdog.io/.well-known/api-catalog`](https://billdog.io/.well-known/api-catalog)**.
