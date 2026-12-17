@@ -1,0 +1,570 @@
+openapi: 3.1.0
+info:
+  title: BillDog SDK Config & Health API
+  version: 1.0.0
+  description: 'SDK remote project configuration, paywall renderer version discovery, API key validation, and API health checks.
+
+    Documentation: https://billdog.io/docs/api-reference'
+  contact:
+    name: BillDog Support
+    url: https://billdog.io/support
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+servers:
+- url: https://api.billdog.io/v1
+  description: BillDog Production API (public edge)
+tags:
+- name: Admin
+  description: SDK remote configuration, renderer versions, API key validation, and health checks
+paths:
+  /sdk-config:
+    post:
+      operationId: sdkConfig
+      summary: Get remote project-level configuration for SDKs
+      description: 'Any project key (public
+
+        or secret), read from the `X-BillDog-API-Key` header ONLY: there is no
+
+        request body and a body `api_key` is never read (a request without the
+
+        header is 401 `MISSING_API_KEY`). The function answers any method; the iOS
+
+        SDK uses GET. No customer proof is needed.
+
+
+        `data` is the project''s stored `sdk_config` deep-merged over the defaults, plus three
+
+        server-derived blocks a stored config can never set: `purchases` (per
+
+        store, `status` `ready` / `credentials_missing` / `ownership_unproven` and
+
+        `app_identifier`; omitted when it cannot be read), `web_push`
+
+        (`{ enabled, vapid_public_key }`, only when push is on and a VAPID key is
+
+        active) and `web_checkout.external_purchase` (the policy
+
+        `create-web-checkout` enforces). `meta` is `{ project_id, api_version,
+
+        timestamp }`. Cached `private, max-age=300`, `Vary: x-billdog-api-key`.
+
+
+        Ten requests without a key from one IP in 5 minutes are 429
+
+        `RATE_LIMITED` with `Retry-After`; a bad key is also throttled by the
+
+        shared key validator.'
+      tags:
+      - Admin
+      security:
+      - apiKey: []
+      responses:
+        '200':
+          description: SDK remote config settings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      analytics:
+                        type: object
+                        additionalProperties: true
+                      auto_track:
+                        type: object
+                        additionalProperties: true
+                      privacy:
+                        type: object
+                        additionalProperties: true
+                      persistence:
+                        type: object
+                        additionalProperties: true
+                      network:
+                        type: object
+                        additionalProperties: true
+                      rate_limits:
+                        type: object
+                        additionalProperties: true
+                      identity:
+                        type: object
+                        additionalProperties: true
+                      autocapture:
+                        type: object
+                        additionalProperties: true
+                      heatmaps:
+                        type: object
+                        additionalProperties: true
+                      web_vitals:
+                        type: object
+                        additionalProperties: true
+                      session_replay:
+                        type: object
+                        additionalProperties: true
+                      error_tracking:
+                        type: object
+                        additionalProperties: true
+                      purchases:
+                        type: object
+                        additionalProperties: true
+                        description: Per store (`app_store`, `play_store`) `{ status, app_identifier }`. Omitted when store
+                          readiness cannot be read.
+                      web_push:
+                        type: object
+                        properties:
+                          enabled:
+                            type: boolean
+                          vapid_public_key:
+                            type: string
+                      web_checkout:
+                        type: object
+                        additionalProperties: true
+                        properties:
+                          external_purchase:
+                            type: object
+                            additionalProperties: true
+                  meta:
+                    type: object
+                    properties:
+                      project_id:
+                        type: string
+                        format: uuid
+                      api_version:
+                        type: string
+                      timestamp:
+                        type: string
+                        format: date-time
+        '401':
+          description: '`MISSING_API_KEY` (no `X-BillDog-API-Key` header), or the key
+
+            validator''s code (`INVALID_KEY`, `INVALID_KEY_FORMAT`, `KEY_REVOKED`,
+
+            `KEY_EXPIRED`, `WRONG_KEY_TYPE`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: '`PROJECT_NOT_FOUND`: the key''s project row could not be read.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /sdk-renderer-version:
+    post:
+      operationId: sdkRendererVersion
+      summary: Fetch renderer version info for SDK updates
+      description: 'Public; no
+
+        key is read. Reads `manifest.json` from the renderer bucket and returns
+
+        the immutable versioned bundle URL
+
+        (`https://renderers.billdog.io/<platform>/paywall-renderer-<version>.html`
+
+        unless the manifest records one). With no manifest it returns a default
+
+        (`currentVersion` `1.0.0`, the `-latest` URL, empty `sha256`,
+
+        `sizeBytes` 0). An unknown or missing `platform` is 400
+
+        `INVALID_REQUEST`.'
+      tags:
+      - Admin
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - platform
+              properties:
+                platform:
+                  type: string
+                  enum:
+                  - android
+                  - ios
+                  - react-native
+                  - flutter
+      responses:
+        '200':
+          description: Current renderer version manifest
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      currentVersion:
+                        type: string
+                      minSdkVersion:
+                        type: string
+                      downloadUrl:
+                        type: string
+                      sha256:
+                        type: string
+                      sizeBytes:
+                        type: integer
+                      releasedAt:
+                        type: string
+                      forceUpdate:
+                        type: boolean
+                      changelog:
+                        type: string
+                      available:
+                        type: boolean
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /validate-api-key:
+    post:
+      operationId: validateApiKey
+      summary: Validate API key
+      description: 'The key to check
+
+        is the body `api_key` ONLY (trimmed); the `X-BillDog-API-Key` header is
+
+        not read. A missing `api_key` is 400 `MISSING_REQUIRED_FIELD`. A key
+
+        that fails is NOT answered `valid: false`: it is the key validator''s
+
+        error (401 `INVALID_KEY` / `INVALID_KEY_FORMAT` / `KEY_REVOKED` /
+
+        `KEY_EXPIRED` / `WRONG_KEY_TYPE`, 403 `ACCOUNT_SUSPENDED` /
+
+        `PROJECT_DISABLED` / `PROJECT_ARCHIVED` / `PROJECT_DELETED`, 429
+
+        `RATE_LIMITED` after repeated failures from one IP). `permissions` is
+
+        normalised by prefix: a public key `{ read: true, write: false,
+
+        client_write: true }`; a secret key `client_write: true` and `write`
+
+        true only for the project''s own secret keys.'
+      tags:
+      - Admin
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - api_key
+              properties:
+                api_key:
+                  type: string
+      responses:
+        '200':
+          description: API key validation result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/ApiKeyValidationResponse'
+                  meta:
+                    type: object
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /health-check:
+    get:
+      operationId: healthCheck
+      summary: Check API health status
+      description: 'Public; no key. Checks
+
+        the database and storage. `data.status` is `healthy`, `degraded`
+
+        (storage unreachable: still 200) or `unhealthy` (database unreachable:
+
+        503, with the same body). The function answers any method.'
+      tags:
+      - Admin
+      security: []
+      responses:
+        '200':
+          description: Health status (`healthy` or `degraded`)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/HealthCheckResponse'
+                  meta:
+                    type: object
+        '503':
+          description: '`unhealthy`: the same success envelope with `data.status` `unhealthy`; or the `INTERNAL_ERROR` envelope
+            if the check itself threw.'
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  properties:
+                    success:
+                      type: boolean
+                    data:
+                      $ref: '#/components/schemas/HealthCheckResponse'
+                    meta:
+                      type: object
+                - $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-BillDog-API-Key
+      description: 'BillDog project key.
+
+        Public keys `bd_public_live_…` / `bd_public_test_…` belong in clients;
+
+        secret keys `bd_secret_live_…` / `bd_secret_test_…` belong on your
+
+        server. The key is read from this header first, then, on endpoints
+
+        that parse a JSON body for it, from the body field `api_key`. Nothing
+
+        else carries a key: `Authorization: Bearer` is never read as one (it
+
+        holds a JWT or nothing), and a `?api_key=` query parameter is ignored.
+
+        The prefix selects the environment (`test` = sandbox, `live` =
+
+        production).'
+  schemas:
+    Error:
+      type: object
+      description: 'The error envelope every edge function emits: `{ success: false, error:
+
+        { code, message, details? }, meta: { request_id, api_version,
+
+        timestamp } }`. Authority refusals put their refinement under
+
+        `error.details` (`reason`, `proof`, `selector`, `max_age_seconds`, …).'
+      required:
+      - success
+      - error
+      properties:
+        success:
+          type: boolean
+          enum:
+          - false
+          description: Always false for error responses (mirrors success-response envelope).
+        error:
+          type: object
+          required:
+          - code
+          - message
+          properties:
+            code:
+              type: string
+              description: 'Stable machine-readable error code from the server handler.
+
+                Examples: INVALID_API_KEY, KEY_EXPIRED, UNAUTHORIZED,
+
+                INSUFFICIENT_PERMISSIONS, RATE_LIMITED, NOT_FOUND,
+
+                VALIDATION_ERROR, DATABASE_ERROR, EXTERNAL_SERVICE_ERROR.'
+              example: INVALID_API_KEY
+            message:
+              type: string
+              description: Human-readable explanation. Not safe to display verbatim to end users (may leak diagnostic info);
+                use `code` for routing UX.
+              example: Invalid API key
+            details:
+              type: object
+              description: Optional structured detail (varies by code; e.g. validation errors carry the failing field).
+              additionalProperties: true
+        meta:
+          type: object
+          description: Per-request metadata (request id, timestamp, processing time).
+          properties:
+            request_id:
+              type: string
+            timestamp:
+              type: string
+              format: date-time
+            processing_ms:
+              type: integer
+    ApiKeyValidationResponse:
+      type: object
+      description: '`data` of validate-api-key. An invalid key is an error answer, never `valid: false`.'
+      required:
+      - valid
+      - project_id
+      - environment
+      properties:
+        valid:
+          type: boolean
+          enum:
+          - true
+        project_id:
+          type: string
+          format: uuid
+        permissions:
+          type: object
+          properties:
+            read:
+              type: boolean
+            write:
+              type: boolean
+              description: False for a public key; true for a project secret key.
+            client_write:
+              type: boolean
+              description: True for project public and secret keys (client-side writes such as events). the server handler.
+        environment:
+          type: string
+          enum:
+          - production
+          - sandbox
+    HealthCheckResponse:
+      type: object
+      description: '`data` of health-check (`health-check/index.ts:16-23`).'
+      required:
+      - status
+      - checks
+      properties:
+        status:
+          type: string
+          enum:
+          - healthy
+          - degraded
+          - unhealthy
+        checks:
+          type: object
+          required:
+          - database
+          - storage
+          - functions
+          properties:
+            database:
+              $ref: '#/components/schemas/HealthCheckItem'
+            storage:
+              $ref: '#/components/schemas/HealthCheckItem'
+            functions:
+              $ref: '#/components/schemas/HealthCheckItem'
+    HealthCheckItem:
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          type: string
+        latency_ms:
+          type: integer
+        error:
+          type: string
+  responses:
+    BadRequest:
+      description: Validation failed on request body or query params.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: 'Authentication failed. `error.code` is one of:
+
+        `INVALID_API_KEY` (no key sent), `INVALID_KEY` (unknown key, or the key''s
+
+        prefix disagrees with its stored environment), `INVALID_KEY_FORMAT`,
+
+        `KEY_REVOKED`, `KEY_EXPIRED`, `UNAUTHORIZED`, `MISSING_API_KEY` (no
+
+        `X-BillDog-API-Key` header on sdk-config), `WRONG_KEY_TYPE` (a key of
+
+        another family, such as an analytics `bd_mcp_` key, on an SDK endpoint).
+
+        Auth endpoints answer every key failure as `INVALID_API_KEY`.
+
+        A key that could not be checked is not a 401: it is a 503
+
+        `SERVICE_UNAVAILABLE`, and the same request can be retried.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: 'Caller authenticated but lacks permission. `error.code` is one of:
+
+        `INSUFFICIENT_PERMISSIONS`, `ACCESS_DENIED`, `FORBIDDEN`, `PROJECT_DISABLED`,
+
+        `PROJECT_ARCHIVED`, `PROJECT_DELETED`, or `ACCOUNT_SUSPENDED` (live keys
+
+        whose owner account is suspended for non-payment).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RateLimited:
+      description: 'Per-API-key or per-IP rate limit exceeded. `error.code` is
+
+        `RATE_LIMITED`. Every 429 sends a `Retry-After` header (seconds): the
+
+        limiter''s own window where it knows one, otherwise 60.'
+      headers:
+        Retry-After:
+          required: true
+          schema:
+            type: integer
+          description: Seconds the client should wait before retrying.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ServerError:
+      description: 'Internal server error. `error.code` is one of: `INTERNAL_ERROR`,
+
+        `DATABASE_ERROR`, `CONFIGURATION_ERROR`, `EXTERNAL_SERVICE_ERROR`,
+
+        `PROJECT_VALIDATION_ERROR` (the key''s project could not be checked).
+
+        An `INTERNAL_ERROR` or `DATABASE_ERROR` says only that the request failed:
+
+        its `message` is the code''s fixed message ("An internal error occurred",
+
+        "Database operation failed") and it has no `details`, unless an endpoint
+
+        documents a fixed sentence of its own. Quote `meta.request_id` to support:
+
+        the cause is logged under it.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

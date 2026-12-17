@@ -1,0 +1,4280 @@
+openapi: 3.1.0
+info:
+  title: BillDog CEP, Journeys & Customer API
+  version: 1.0.0
+  description: 'BillDog Customer Engagement Platform (CEP): customer profiles, entitlements, Journeys queued actions, virtual
+    currencies, push device tokens, targeted in-app surveys, subscription notifications, and feedback.
+
+    Documentation: https://billdog.io/customer-engagement'
+  contact:
+    name: BillDog Support
+    url: https://billdog.io/support
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+servers:
+- url: https://api.billdog.io/v1
+  description: BillDog Production API (public edge)
+tags:
+- name: Customer
+  description: Customer profiles, entitlements, virtual currency, properties, and access checks
+- name: Devices
+  description: Push notification device token registration and device identity management
+- name: Surveys
+  description: Targeted in-app survey fetching and response submission
+- name: Notifications
+  description: Subscription and local notification status updates
+- name: Feedback
+  description: Customer feedback and support ticket submission
+paths:
+  /feedback:
+    post:
+      operationId: submitFeedback
+      summary: Submit customer feedback or support ticket
+      description: 'Needs any project key
+
+        (public or secret), from the `X-BillDog-API-Key` header or the body
+
+        `api_key`; no customer proof. A missing, invalid or
+
+        throttled key is 401 `UNAUTHORIZED`; a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry).
+
+
+        The feedback is saved with the key''s environment. Nothing lists it yet:
+
+        no dashboard page and no endpoint reads it back.'
+      tags:
+      - Feedback
+      security:
+      - apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - message
+              properties:
+                api_key:
+                  type: string
+                  description: Only when the key is not in the `X-BillDog-API-Key` header.
+                email:
+                  type: string
+                  description: Optional email address of the customer submitting feedback. A valid email or an empty string.
+                category:
+                  type: string
+                  default: general
+                  description: Category of the feedback (e.g. general, bug, suggestion).
+                message:
+                  type: string
+                  minLength: 1
+                  description: The feedback message content.
+                metadata:
+                  type: object
+                  default: {}
+                  description: Arbitrary custom metadata to attach to the ticket.
+                distinct_id:
+                  type: string
+                  description: The unique identifier of the customer.
+                session_id:
+                  type: string
+                  description: The active session identifier.
+      responses:
+        '200':
+          description: Feedback saved.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      success:
+                        type: boolean
+                        enum:
+                        - true
+                      ticket_id:
+                        type: string
+                        format: uuid
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: '`UNAUTHORIZED`: no key, or the key failed validation.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          description: '`SERVICE_UNAVAILABLE`: the key could not be checked. Retry the request.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /update-subscription-notification:
+    post:
+      operationId: updateSubscriptionNotification
+      summary: Update scheduled, sent, or cancelled local subscription notification status
+      description: 'Records a subscription''s local trial-reminder lifecycle on the
+
+        `subscriptions` row and its latest `notification_history` row.
+
+
+        AUTHORITY: the row is named by
+
+        `subscription_id`; who may touch it comes from the caller''s PROOF. A
+
+        session may update only a subscription of its own customer; a device key
+
+        only a subscription of its own anonymous customer, even after `logIn` (no
+
+        label is read, and nothing is created: an unknown device is 401
+
+        `PROOF_INVALID`); the
+
+        project secret key any subscription of its project and environment. A
+
+        body `customer_id` must be the session''s or device''s own customer (403
+
+        `ACCESS_DENIED`, `target_mismatch`); the secret key''s `customer_id` is not
+
+        checked. A public key alone is 403 `PROOF_REQUIRED`. A subscription that
+
+        is not the caller''s (another customer''s, project''s or environment''s, or
+
+        none) is 404 `NOT_FOUND`. An invalid proof, or a static `identity_hash`,
+
+        is 401 `PROOF_INVALID`. The key is read from the `X-BillDog-API-Key`
+
+        header, then the body `api_key`.'
+      tags:
+      - Notifications
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - subscription_id
+              properties:
+                api_key:
+                  type: string
+                subscription_id:
+                  type: string
+                  format: uuid
+                  description: The subscription ID to update notifications for.
+                customer_id:
+                  type: string
+                  format: uuid
+                  description: Optional. Must be the proven customer's own id (session / device); not checked for the secret
+                    key.
+                notification_scheduled_at:
+                  type: string
+                  description: When the local notification was scheduled. ISO 8601; a value that is not a date is a 500.
+                notification_sent_at:
+                  type: string
+                  description: When the local notification was delivered. Also confirms the subscription's latest unconfirmed
+                    `notification_history` row (`delivery_status` `delivered`). ISO 8601; a value that is not a date is a
+                    500.
+                notification_cancelled_at:
+                  type: string
+                  description: When the local notification was cancelled. Also marks the latest `scheduled` `notification_history`
+                    row `cancelled`. ISO 8601; a value that is not a date is a 500.
+      responses:
+        '200':
+          description: Notification status updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        enum:
+                        - Subscription notification status updated successfully
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /promote-entitlement:
+    post:
+      operationId: promoteEntitlement
+      x-billdog-key: secret
+      summary: Manually grant or revoke promotional entitlements
+      description: 'SERVER-ONLY: requires the PROJECT''s own secret key
+
+        (`requireProjectSecretKey`). A public key, and a `bd_secret_` key owned by an
+
+        end user, organization or auth connection, are 403 `PROOF_REQUIRED`
+
+        (`details.reason` `secret_key_required` / `key_not_project_owned`); a session
+
+        or device proof does not help. No key at all is 401 `INVALID_API_KEY`. The
+
+        key is read from the `X-BillDog-API-Key` header, then the body `api_key`.
+
+
+        `app_user_id` NAMES the target in the key''s project and environment: a
+
+        person id that does not exist yet is created; an anonymous-device id is only
+
+        looked up (404 `CUSTOMER_NOT_FOUND` when unknown). The grant is
+
+        `source_type: manual` in the key''s environment; an `entitlement_identifier`
+
+        the project does not have yet is created. `grant` with no `expires_at` is a
+
+        lifetime grant. A second grant only extends the first: an earlier date, or a
+
+        date on a lifetime grant, changes nothing (revoke, then grant again, to shorten
+
+        it). `revoke` ends the manual grant now; access from a purchase stays. Every call writes an
+
+        `audit_logs` row naming the key.
+
+
+        The function also answers `DELETE` (a revoke) with `app_user_id`,
+
+        `entitlement_identifier` and optional `reason` as query parameters or in a
+
+        JSON body.'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - app_user_id
+              - entitlement_identifier
+              - action
+              properties:
+                api_key:
+                  type: string
+                  description: Optional; the `X-BillDog-API-Key` header is read first.
+                app_user_id:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                entitlement_identifier:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                action:
+                  type: string
+                  enum:
+                  - grant
+                  - revoke
+                expires_at:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                  description: For `grant`, in UTC ending in `Z` (an offset is 400); omitted or null is a lifetime grant.
+                    Ignored for `revoke`.
+                reason:
+                  type: string
+                  maxLength: 500
+                  description: Free text recorded on the audit row.
+      responses:
+        '200':
+          description: Promo promotion updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      app_user_id:
+                        type: string
+                      customer_id:
+                        type: string
+                        format: uuid
+                      action:
+                        type: string
+                        enum:
+                        - grant
+                        - revoke
+                      entitlement_identifier:
+                        type: string
+                      materialization_result:
+                        type: object
+                        description: Entitlement ids granted / revoked / skipped (a revoke that matched no row), and errors.
+                        properties:
+                          granted:
+                            type: array
+                            items:
+                              type: string
+                              format: uuid
+                          revoked:
+                            type: array
+                            items:
+                              type: string
+                              format: uuid
+                          skipped:
+                            type: array
+                            items:
+                              type: string
+                              format: uuid
+                          errors:
+                            type: array
+                            items:
+                              type: string
+                      active_entitlements:
+                        type: array
+                        description: The customer's active grants in the key's environment after the change.
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            entitlement_id:
+                              type: string
+                              format: uuid
+                            entitlement_identifier:
+                              type: string
+                            source_type:
+                              type: string
+                            granted_at:
+                              type:
+                              - string
+                              - 'null'
+                              format: date-time
+                            expires_at:
+                              type:
+                              - string
+                              - 'null'
+                              format: date-time
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+  /compute-entitlements:
+    post:
+      operationId: computeEntitlements
+      summary: Retrieve consolidated entitlement grants and subscription statuses for customer
+      description: 'Read-only:
+
+        nothing is written. `product_entitlement_mapping` is always `{}` (read
+
+        `productEntitlementMapping` from `/get-customer-info`). `product_ids`,
+
+        `will_renew`, `renewed_at`, `latest_product_id` and the `trial` /
+
+        `grace_period` states are filled only for App Store and Google Play
+
+        purchases: an active web subscription has `will_renew` false,
+
+        `is_lifetime` true and `expires_at` null.
+
+
+        AUTHORITY: the customer comes from the
+
+        caller''s PROOF, never from a body selector alone. A session acts on its own
+
+        customer (an `app_user_id` naming another is 403 `ACCESS_DENIED`,
+
+        `target_mismatch`); a device key on its own anonymous customer, or on the
+
+        person a logged-in (non-anonymous) `app_user_id` names (an anonymous label
+
+        is ignored; an unknown label leaves the device''s own customer; a label held
+
+        by a BillDog Auth sign-in subject is 403 `PROOF_REQUIRED`,
+
+        `session_required`); a fresh device''s customer is created on first sight.
+
+        The project secret key acts on the customer `app_user_id` names (required
+
+        for it: 400 `MISSING_REQUIRED_FIELD` otherwise); an id the project has never
+
+        seen is answered with an empty map. A public key alone is 403
+
+        `PROOF_REQUIRED`. An invalid proof, or a static `identity_hash`, is 401
+
+        `PROOF_INVALID`. No key at all is 400 `MISSING_REQUIRED_FIELD`. The key is
+
+        read from the `X-BillDog-API-Key` header, then the body `api_key`.'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                api_key:
+                  type: string
+                app_user_id:
+                  type: string
+                  description: Optional for a session or device (the proof names the customer); required for the secret key.
+      responses:
+        '200':
+          description: Entitlement rollup payload
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      user_id:
+                        type:
+                        - string
+                        - 'null'
+                        description: The target customer's app_user_id (else the label the body sent).
+                      entitlements:
+                        type: object
+                        description: Keyed by entitlement identifier; the best grant per entitlement (active over expired,
+                          longest expiry).
+                        additionalProperties:
+                          type: object
+                          properties:
+                            identifier:
+                              type: string
+                            is_active:
+                              type: boolean
+                            expires_at:
+                              type:
+                              - string
+                              - 'null'
+                              format: date-time
+                            product_ids:
+                              type: array
+                              items:
+                                type: string
+                            will_renew:
+                              type: boolean
+                            is_lifetime:
+                              type: boolean
+                            state:
+                              type: string
+                              enum:
+                              - active
+                              - trial
+                              - grace_period
+                              - revoked
+                              - expired
+                              - unknown
+                            starts_at:
+                              type:
+                              - string
+                              - 'null'
+                              format: date-time
+                            renewed_at:
+                              type:
+                              - string
+                              - 'null'
+                              format: date-time
+                            latest_product_id:
+                              type:
+                              - string
+                              - 'null'
+                            granted_at:
+                              type:
+                              - string
+                              - 'null'
+                              format: date-time
+                      active_subscriptions:
+                        type: array
+                        items:
+                          type: string
+                        description: Product ids of the subscriptions that stand now.
+                      product_entitlement_mapping:
+                        type: object
+                        additionalProperties:
+                          type: array
+                          items:
+                            type: string
+                      is_in_trial:
+                        type: boolean
+                      is_in_grace_period:
+                        type: boolean
+                      has_expired_subscription:
+                        type: boolean
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+  /set-customer-attributes:
+    post:
+      operationId: setCustomerAttributes
+      summary: Update core billing database contact details for customer
+      description: 'AUTHORITY: the customer comes from the
+
+        caller''s PROOF, never from a body selector alone. A session acts on its own
+
+        customer (an `app_user_id` naming another is 403 `ACCESS_DENIED`,
+
+        `target_mismatch`); a device key on its own anonymous customer (created on
+
+        first sight, key hash bound), or on the person a logged-in (non-anonymous)
+
+        `app_user_id` names (an anonymous label is ignored). An unknown person label
+
+        becomes an alias on the device''s customer, or a new customer when the device
+
+        already carries another person''s label; a label held by a BillDog Auth
+
+        sign-in subject is 403 `PROOF_REQUIRED` (`session_required`). The project
+
+        secret key acts on the customer `app_user_id` names, created if it is an
+
+        unknown person id. A public key alone is 403 `PROOF_REQUIRED` and nothing is
+
+        written. An invalid proof, or a static `identity_hash`, is 401
+
+        `PROOF_INVALID`. The key is read from the `X-BillDog-API-Key` header, then
+
+        the body `api_key`.
+
+
+        Contact fields are written only when vouched for: the secret key''s as sent;
+
+        a session''s only when the value is one of the BillDog Auth user''s own
+
+        verified identifiers; a device''s never. Unvouched values are parked (no
+
+        sender reads them) and returned in `skipped`.
+
+
+        `attributes.email`, `phoneNumber` and `displayName` are customer fields.
+
+        Every other key of `attributes`, and every key of `attributes.custom`, is a
+
+        custom attribute MERGED into the customer''s custom attributes: a `null`
+
+        value removes that key and keys not named are kept. Keys are 1-100
+
+        characters, a value at most 4096 bytes of JSON, at most 500 per request
+
+        and per customer (400 `VALIDATION_ERROR` otherwise). The whole body is at
+
+        most 64 KB (413).'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - app_user_id
+              properties:
+                api_key:
+                  type: string
+                  description: Optional in the body; the `X-BillDog-API-Key` header is read first.
+                app_user_id:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                attributes:
+                  type: object
+                  additionalProperties: true
+                  description: Optional. Keys other than the four below are custom attributes.
+                  properties:
+                    email:
+                      type:
+                      - string
+                      - 'null'
+                      maxLength: 320
+                    phoneNumber:
+                      type:
+                      - string
+                      - 'null'
+                      maxLength: 32
+                    displayName:
+                      type:
+                      - string
+                      - 'null'
+                      maxLength: 255
+                    custom:
+                      type:
+                      - object
+                      - 'null'
+                      additionalProperties: true
+      responses:
+        '200':
+          description: Attributes updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        enum:
+                        - Attributes updated successfully
+                        - No attributes to update
+                      app_user_id:
+                        type: string
+                        description: The body's `app_user_id`, echoed.
+                      updated:
+                        type: array
+                        items:
+                          type: string
+                        description: Customer columns written (`email`, `phone_number`, `display_name`, `contact_unverified`,
+                          `custom_attributes`).
+                      skipped:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            field:
+                              type: string
+                              enum:
+                              - email
+                              - phoneNumber
+                            reason:
+                              type: string
+                              enum:
+                              - contact_not_vouched
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+  /get-customer-info:
+    post:
+      operationId: getCustomerInfo
+      summary: The customer's subscriptions, entitlements, contact fields and attribution
+      description: 'The caller must
+
+        PROVE whose record this is: a session (its own customer; a person-scoped
+
+        `app_user_id` must be its own label, else 403 `ACCESS_DENIED`
+
+        `target_mismatch`; an anonymous one is ignored), a device key (its own
+
+        anonymous customer, or the person a logged-in (non-anonymous)
+
+        `app_user_id` names; an anonymous label is ignored; a first call from a
+
+        fresh device CREATES that customer with the key hash bound; an unknown
+
+        person label becomes an alias on the device''s customer, or a new
+
+        customer when the device already carries another person''s label, with
+
+        `isNewUser: true`; a label held by a BillDog Auth sign-in subject is 403
+
+        `PROOF_REQUIRED`, `session_required`), or a secret key (the customer
+
+        `app_user_id` names, created if it is an unknown person id; an unknown
+
+        anonymous id is 404). A public key alone is 403 `PROOF_REQUIRED`:
+
+        nothing is read, created or bumped. The key is read from the
+
+        `X-BillDog-API-Key` header, then the body `api_key`.'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - app_user_id
+              properties:
+                api_key:
+                  type: string
+                  description: Optional in the body; the `X-BillDog-API-Key` header is read first.
+                app_user_id:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+      responses:
+        '200':
+          description: Customer information.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    $ref: '#/components/schemas/CustomerInfoResponse'
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+  /check-entitlement:
+    post:
+      operationId: checkEntitlement
+      summary: Does this customer hold this entitlement
+      description: 'Source of
+
+        truth is `customer_entitlements` (materialized grants). The caller must
+
+        PROVE whose status it asks for: a session (its own customer; a
+
+        person-scoped `app_user_id` must be its own label), a device key (its own
+
+        anonymous customer, or the person a logged-in (non-anonymous)
+
+        `app_user_id` names; an anonymous label is ignored and an unknown one
+
+        leaves the device''s own customer), or a secret key (the customer
+
+        `app_user_id` names; unknown → `has_access: false`). A public key alone
+
+        is 403 `PROOF_REQUIRED`. A fresh device''s anonymous customer is created
+
+        on its first call (key hash bound), so a first launch is answered. The
+
+        key needs the `entitlements:read` scope (403 `INSUFFICIENT_PERMISSIONS`).
+
+        The key is read from the `X-BillDog-API-Key` header, then the body
+
+        `api_key`.'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - entitlement_identifier
+              properties:
+                api_key:
+                  type: string
+                  description: Optional in the body; the `X-BillDog-API-Key` header is read first.
+                app_user_id:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: Optional; the proof names the customer. A secret key must name its target.
+                entitlement_identifier:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: Trimmed and inner whitespace collapsed before matching.
+      responses:
+        '200':
+          description: Entitlement status.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    required:
+                    - has_access
+                    - entitlement_identifier
+                    properties:
+                      has_access:
+                        type: boolean
+                      entitlement_identifier:
+                        type: string
+                      expires_at:
+                        type:
+                        - string
+                        - 'null'
+                        format: date-time
+                        description: The longest active expiry; null for a lifetime grant
+                        for a web subscription until Stripe ends it: null
+                        or when has_access is false. Absent when `reason` is `customer_not_found`.: null
+                      reason:
+                        type: string
+                        enum:
+                        - customer_not_found
+                        - entitlement_not_granted
+                        description: Present only when `has_access` is false.
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+  /register-device-token:
+    post:
+      operationId: registerDeviceToken
+      summary: Bind an APNs / FCM push token to the proven customer
+      description: 'A push
+
+        token decides whose notifications land on a screen, so the customer
+
+        comes from the caller''s PROOF, never from the body `userId` alone: a
+
+        session (its own customer; a person-scoped `userId` must be its own
+
+        label), a device key (its own anonymous customer, created here if new,
+
+        or the person a logged-in (non-anonymous) `userId` names; an anonymous
+
+        label is ignored; an unknown person label becomes an alias on the
+
+        device''s customer, or a new customer when the device already carries
+
+        another person''s label; a label held by a BillDog Auth sign-in subject
+
+        is 403 `PROOF_REQUIRED`, `session_required`), or a secret key (the
+
+        customer `userId` names, created if it is an unknown person id). A
+
+        public key alone is 403 `PROOF_REQUIRED`. The key is read from the
+
+        `X-BillDog-API-Key` header, then the body `api_key`.
+
+
+        Seize rule: a token has one active holder. A holder whose own
+
+        `app_user_id` is anonymous (a guest, also one who later logged in with
+
+        a new id) is released and the token moves. Any other holder is moved
+
+        only for a session or the secret key; a device key gets 403
+
+        `PROOF_REQUIRED` with `details.reason: ''token_held_by_person''`. When the
+
+        user of a device changes, call `/unregister-device-token` first: an
+
+        inactive row holds nothing.
+
+
+        `token_type` is `apns` for iOS, `webpush` for a web row sent with
+
+        `web_push_keys` (then `token` is the subscription endpoint, a public
+
+        https URL), else `fcm`.'
+      tags:
+      - Devices
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - userId
+              - token
+              - platform
+              properties:
+                api_key:
+                  type: string
+                userId:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: An app user id label (never a customers.id UUID).
+                token:
+                  type: string
+                  minLength: 1
+                  maxLength: 4096
+                  description: 'iOS: the APNs device token as hex, never an FCM token. Android: the FCM registration token.
+                    Web: the subscription endpoint, or a Firebase JS token without `web_push_keys`.'
+                platform:
+                  type: string
+                  enum:
+                  - ios
+                  - android
+                  - web
+                web_push_keys:
+                  type: object
+                  description: A browser Push API subscription's keys (platform `web` only; 400 otherwise). Absent for a web
+                    row, `token` is a Firebase JS registration token.
+                  required:
+                  - p256dh
+                  - auth
+                  properties:
+                    p256dh:
+                      type: string
+                      maxLength: 200
+                      description: 65-byte uncompressed P-256 public key, base64url.
+                    auth:
+                      type: string
+                      maxLength: 64
+                      description: 16 bytes, base64url.
+                    vapid:
+                      type: string
+                      maxLength: 200
+                      description: The project VAPID public key the subscription was made with.
+      responses:
+        '200':
+          description: Token registered.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        enum:
+                        - Device token registered
+                      device_token:
+                        type: object
+                        description: The `device_tokens` row.
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          customer_id:
+                            type: string
+                            format: uuid
+                          platform:
+                            type: string
+                            enum:
+                            - ios
+                            - android
+                            - web
+                          token_type:
+                            type: string
+                            enum:
+                            - apns
+                            - fcm
+                            - webpush
+                          is_active:
+                            type: boolean
+                          created_at:
+                            type: string
+                            format: date-time
+                          updated_at:
+                            type: string
+                            format: date-time
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+  /unregister-device-token:
+    post:
+      operationId: unregisterDeviceToken
+      summary: Deactivate a push token in the key's project
+      description: 'Sets every
+
+        ACTIVE `device_tokens` row in the key''s project whose `token` equals the body
+
+        `token` (narrowed to one `platform` when given) to `is_active: false`. Rows
+
+        are never deleted. The SDKs call this on push opt-out.
+
+
+        AUTHORITY: the project only. Unlike `/register-device-token`, no customer
+
+        proof is read: any valid key for the project (a public key is enough) can
+
+        deactivate any active token in that project by its value; session and
+
+        device headers are ignored. Idempotent: an unknown, already-inactive or
+
+        other-platform token is a 200 with `deactivated: 0`.
+
+
+        The key may also be sent as the body field `api_key` (the camelCase `apiKey`
+
+        is stripped by validation and not read). Any method other than OPTIONS is
+
+        handled the same way (no 405).'
+      tags:
+      - Devices
+      security:
+      - apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - token
+              description: Max body 64 KB (413).
+              properties:
+                api_key:
+                  type: string
+                  minLength: 1
+                token:
+                  type: string
+                  minLength: 1
+                  maxLength: 4096
+                platform:
+                  type: string
+                  enum:
+                  - ios
+                  - android
+                  - web
+                  description: Omit to deactivate the token on every platform.
+      responses:
+        '200':
+          description: Matching active rows deactivated (0 when none matched).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    required:
+                    - message
+                    - deactivated
+                    properties:
+                      message:
+                        type: string
+                        enum:
+                        - Device token unregistered
+                      deactivated:
+                        type: integer
+                        minimum: 0
+                        description: Number of rows set inactive.
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /check-pending-actions:
+    post:
+      operationId: checkPendingActions
+      summary: Claim the journey actions queued for the caller
+      description: 'The SDK''s
+
+        poll for the actions a journey queued for the CALLER (`present_paywall`,
+
+        `present_survey`, `custom_action`). Every action returned is claimed
+
+        (`pending` → `delivered`) in the same statement, so it is handed to
+
+        exactly one poll; at most 10 per poll, oldest first. A claim is a
+
+        10-minute lease: an action delivered and never reported is returned
+
+        again on a later poll. WHO: a secret key names the customer
+
+        (`customer_id` or `app_user_id`; one is required, 400
+
+        `MISSING_REQUIRED_FIELD` otherwise), a session is its own customer (a
+
+        selector may only name it), a device key its own anonymous customer
+
+        (created on its first poll, key bound), or the person a logged-in
+
+        (non-anonymous) `app_user_id` names (an anonymous label is ignored; an
+
+        unknown one leaves the device''s own customer; a label held by a BillDog
+
+        Auth sign-in subject is 403 `PROOF_REQUIRED`, `session_required`); a
+
+        public key alone is 403 `PROOF_REQUIRED`. A selector naming another
+
+        customer is 403 `ACCESS_DENIED` (`target_mismatch`).
+
+
+        The body must be JSON (send `{}` with no selectors); an empty or
+
+        non-JSON body is 400 `INVALID_REQUEST`. The key is read from the
+
+        `X-BillDog-API-Key` header, then the body `api_key`.
+
+
+        The standard envelope: success is `{ success: true, data: { actions: [...] }, meta }`;
+
+        errors are `{ success: false, error: { code, message } }`.'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                api_key:
+                  type: string
+                  maxLength: 512
+                customer_id:
+                  type: string
+                  format: uuid
+                  description: Selector; a customers.id UUID (anything else is 400 `VALIDATION_ERROR`). Names the target for
+                    a secret key; must be the proven customer otherwise.
+                app_user_id:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: Selector; the app user id. Names the target for a secret key, or the logged-in person for a
+                    device key; a session's must be its own label.
+      responses:
+        '200':
+          description: The claimed actions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    required:
+                    - actions
+                    properties:
+                      actions:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            action_type:
+                              type: string
+                              enum:
+                              - present_paywall
+                              - present_survey
+                              - custom_action
+                            action_config:
+                              type: object
+                              additionalProperties: true
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+  /complete-pending-action:
+    post:
+      operationId: completePendingAction
+      summary: Report the outcome of a queued journey action
+      description: 'Completes
+
+        the action and resumes the journey it belongs to. A session completes
+
+        only an action queued for ITS customer; a device key only one queued for
+
+        its own anonymous customer, or for the person a logged-in
+
+        (non-anonymous) `app_user_id` names (an anonymous label is ignored;
+
+        nothing is created, so an unknown device is 401 `PROOF_INVALID`); a
+
+        project secret key any action of a customer in its project and
+
+        environment (a selector, when sent, must name the action''s customer).
+
+        An action that is not the target''s, or that a client may not complete
+
+        (`goal_check`, `wait_for_event`), is 404: existence is never revealed. A
+
+        public key alone is 403 `PROOF_REQUIRED`. The completion is atomic: of
+
+        two concurrent completions exactly one wins. A `result` of `dismissed`,
+
+        `cancelled` or `skipped` (or an object whose `outcome` / `status` is
+
+        one) ends the journey instead of advancing it. The key is read from the
+
+        `X-BillDog-API-Key` header, then the body `api_key`.
+
+
+        The standard envelope: `data` is `{ action_id, status: ''completed'' }`.'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - action_id
+              - result
+              properties:
+                api_key:
+                  type: string
+                  maxLength: 512
+                action_id:
+                  type: string
+                  format: uuid
+                result:
+                  oneOf:
+                  - type: string
+                  - type: object
+                    additionalProperties: true
+                metadata:
+                  type: object
+                  additionalProperties: true
+                customer_id:
+                  type: string
+                  format: uuid
+                  description: Selector; a customers.id UUID (anything else is 400 `VALIDATION_ERROR`).
+                app_user_id:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: Selector; for a device key, a logged-in person's label names that person.
+      responses:
+        '200':
+          description: Completed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      action_id:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        enum:
+                        - completed
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/TargetMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /revoke-device-key:
+    post:
+      operationId: revokeDeviceKey
+      x-billdog-key: secret
+      summary: Kill a copied device key (project secret key only)
+      description: 'Whoever holds
+
+        a copy of a device key IS that guest as far as any proof can tell, so
+
+        the holder can never revoke or rotate it. Only the PROJECT''s secret key
+
+        may (`requireProjectSecretKey`); a public key, or a secret key the
+
+        project does not own, is 403 `PROOF_REQUIRED` before the body is read.
+
+        The key is read from the `X-BillDog-API-Key` header only (a body
+
+        `api_key` is not read); no key is 401 `UNAUTHORIZED`. A `device_id`
+
+        that is not an anonymous device id is 400 `INVALID_FIELD_VALUE`.
+
+        Methods other than POST are 405 `METHOD_NOT_ALLOWED`.
+
+        Revocation is one-way: afterwards that key is 401 `PROOF_INVALID`
+
+        (`revoked`) for good. The iOS and Android SDKs switch to a new guest id
+
+        and key by themselves, and a guest gets store purchases back by
+
+        restoring them. The web SDK does not: call `rotateDeviceProof`.
+
+        Anything else the guest had (web purchases, granted entitlements,
+
+        virtual currency) stays with the old id.'
+      tags:
+      - Devices
+      security:
+      - apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - device_id
+              properties:
+                device_id:
+                  type: string
+                  minLength: 21
+                  maxLength: 255
+                  description: The anonymous device id (`$BillDogAnonymousID:…`).
+      responses:
+        '200':
+          description: The key's state, whatever it was. All four outcomes are 200.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    required:
+                    - device_id
+                    - outcome
+                    - customer_id
+                    - environment
+                    properties:
+                      device_id:
+                        type: string
+                      outcome:
+                        type: string
+                        enum:
+                        - revoked
+                        - already_revoked
+                        - keyless
+                        - absent
+                        description: '`keyless`: the device''s customer exists but never had a key; `absent`: no customer
+                          for that id in this project and environment.'
+                      customer_id:
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+                      environment:
+                        type: string
+                        enum:
+                        - production
+                        - sandbox
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+  /set-device-identifiers:
+    post:
+      operationId: setDeviceIdentifiers
+      summary: Store advertising identifiers and tracking consent status
+      description: 'AUTHORITY: the customer comes from the
+
+        caller''s PROOF, never from a body selector alone. A session acts on its own
+
+        customer (a `user_id` naming another is 403 `ACCESS_DENIED`,
+
+        `target_mismatch`); a device key on its own anonymous customer (created on
+
+        first sight, key hash bound), or on the person a logged-in (non-anonymous)
+
+        `user_id` names (an anonymous label is ignored; an unknown person label
+
+        becomes an alias on the device''s customer, or a new customer when the
+
+        device already carries another person''s label; a label held by a BillDog
+
+        Auth sign-in subject is 403 `PROOF_REQUIRED`, `session_required`); the
+
+        project secret key on the customer `user_id` names, created if it is an
+
+        unknown person id. A public key alone is 403 `PROOF_REQUIRED` and nothing is
+
+        written. An invalid proof, or a static `identity_hash`, is 401
+
+        `PROOF_INVALID`. The demo project is read-only (403). The key is read from
+
+        the `X-BillDog-API-Key` header, then the body `api_key`.
+
+
+        The key decides the project: a UUID `project_id` that is not the key''s is
+
+        403 `ACCESS_DENIED`; any other value (the SDKs send BillDog''s backend
+
+        project ref, or `""`) is ignored. The call replaces the customer''s whole
+
+        `device_identifiers`: for `ios` it keeps `idfa`, `idfv`, `att_status`; for
+
+        `android` `advertising_id`, `android_id`; both keep
+
+        `is_limit_ad_tracking_enabled`.'
+      tags:
+      - Devices
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - user_id
+              - platform
+              properties:
+                api_key:
+                  type: string
+                project_id:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+                  description: Optional. A UUID must be the key's project; anything else is ignored.
+                user_id:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                platform:
+                  type: string
+                  enum:
+                  - ios
+                  - android
+                idfa:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+                idfv:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+                att_status:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 64
+                advertising_id:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+                android_id:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+                is_limit_ad_tracking_enabled:
+                  type:
+                  - boolean
+                  - 'null'
+      responses:
+        '200':
+          description: Identifiers stored.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      stored:
+                        type: boolean
+                        enum:
+                        - true
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+  /user-properties:
+    post:
+      operationId: userProperties
+      summary: Apply operations to one person's profile properties
+      description: 'AUTHORITY: the customer comes from the
+
+        caller''s PROOF, never from a body selector alone. A session acts on its own
+
+        customer (a person-scoped `distinct_id` naming another is 403
+
+        `ACCESS_DENIED`, `target_mismatch`; an anonymous one is ignored); a device
+
+        key on its own anonymous customer (created on first sight), or on the person
+
+        a logged-in (non-anonymous) `distinct_id` names (an anonymous label is
+
+        ignored; an unknown one leaves the device''s own customer; nothing is aliased
+
+        or created; a label held by a BillDog Auth sign-in subject is 403
+
+        `PROOF_REQUIRED`, `session_required`). The project secret key acts on the
+
+        customer `distinct_id` names, or, for a person BillDog does not know, on
+
+        the document keyed by `distinct_id` itself. A known customer''s properties
+
+        are written to its one document (keyed by its own app_user_id). A public key
+
+        alone is 403 `PROOF_REQUIRED` and nothing is written. An invalid proof, or
+
+        a static `identity_hash`, is 401 `PROOF_INVALID`. The key is read from the
+
+        `X-BillDog-API-Key` header, then the body `api_key`.
+
+
+        `project_id` is optional; when sent it must be the key''s project (403
+
+        `ACCESS_DENIED`). For a session or device, operations on the project''s
+
+        server-only property prefixes are dropped.
+
+
+        When the project requires consent (EU projects by default), the base64
+
+        JSON `x-billdog-consent` header must carry `purposes.analytics: true`,
+
+        for a secret key too; otherwise the answer is 200 with nothing written.
+
+        A body `consent` is not read. When the project does not require
+
+        consent, every call is written.
+
+
+        Requests for the same person at the same time are all kept. A call sent
+
+        again adds again (`$add`, `$append`). Test and live people are separate,
+
+        even with the same id. The whole body is at most 64 KB (413).'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - distinct_id
+              - operations
+              properties:
+                api_key:
+                  type: string
+                project_id:
+                  type: string
+                  format: uuid
+                  description: Optional; derived from the key. When sent it must match.
+                distinct_id:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                operations:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required:
+                    - operation
+                    properties:
+                      operation:
+                        type: string
+                        enum:
+                        - $set
+                        - $set_once
+                        - $add
+                        - $append
+                        - $union
+                        - $unset
+                        - $remove
+                      key:
+                        type: string
+                        minLength: 1
+                        maxLength: 255
+                        description: Send it with every operation; only `$unset` may use `keys` instead. A missing key is
+                          not refused.
+                      value:
+                        description: Any JSON value.
+                      keys:
+                        type: array
+                        items:
+                          type: string
+                          minLength: 1
+                          maxLength: 255
+                        description: The keys an `$unset` removes.
+      responses:
+        '200':
+          description: 'Mutated properties state: `data` is `{ properties }`. When the project
+
+            requires consent and the header does not grant it, it is `{ processed: 0, dropped_for_consent, purpose }`; when
+            every
+
+            operation named a server-only prefix, `{ processed: 0, dropped_server_only }`.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      properties:
+                        type: object
+                        additionalProperties: true
+                      processed:
+                        type: integer
+                      dropped_for_consent:
+                        type: integer
+                      dropped_server_only:
+                        type: integer
+                      purpose:
+                        type: string
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+  /discover-segments:
+    post:
+      operationId: discoverSegments
+      x-billdog-key: secret
+      summary: Discover behavioural segments in the project's customers
+      description: '.
+
+        A dashboard JWT in `Authorization: Bearer` with `project_id`, or the
+
+        project''s live secret key (`X-BillDog-API-Key` or body `api_key`). A
+
+        public or test key, or a body `project_id` other than the key''s, is 403
+
+        `INSUFFICIENT_PERMISSIONS`.
+
+        Discovery runs at most once a day: unless `force_refresh` is true, a run
+
+        less than 24 hours old is answered from the stored segments with
+
+        `cached: true` and `next_refresh_hours`. A fresh run replaces the
+
+        project''s stored auto-discovered segments and answers
+
+        `analyzed_customers`.'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                api_key:
+                  type: string
+                project_id:
+                  type: string
+                  format: uuid
+                  description: Required on the dashboard (JWT) path; a cross-check for a key.
+                force_refresh:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: The discovered segments.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      segments_discovered:
+                        type: integer
+                      segments:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                      cached:
+                        type: boolean
+                      next_refresh_hours:
+                        type: integer
+                        description: Only when `cached` is true.
+                      analyzed_customers:
+                        type: integer
+                        description: Only on a fresh run.
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /virtual-currency:
+    post:
+      operationId: virtualCurrency
+      summary: Virtual currency balances, transactions and adjustments (path-routed)
+      description: 'One function,
+
+        routed by the path after `/virtual-currency` (`/virtual-currency` itself is
+
+        not a route); each route is also declared as its own operation below:
+
+
+        - `GET /currencies`, `GET /currencies/{id}` — the project''s currencies (API key).
+
+        - `POST|PUT|DELETE /currencies…` — dashboard session only (403 `INSUFFICIENT_PERMISSIONS` for an API key).
+
+        - `GET|POST /balances` — the customer''s balance(s); `currency_id` optional.
+
+        - `POST /transactions/history`, `GET /transactions/history` (or `GET /transactions?customer_id=`) — the customer''s
+        ledger (`limit` default 50, clamped to 200).
+
+        - `POST /transactions` — record a transaction; an API key with write permission (the secret key; 403 `INSUFFICIENT_PERMISSIONS`
+        for a public key) or a dashboard member with a write role. `amount` must be positive; `idempotency_key` makes a retry
+        move nothing.
+
+        - `POST /adjustments` — signed `legs` applied atomically, with `idempotency_key`; same write rule.
+
+        - `POST /exchange` — retired; after the write check it answers 400 `INVALID_REQUEST` pointing at `/adjustments`.
+
+
+        A currency is named by its id (UUID) or its code (e.g. `COINS`), on every
+
+        route. Not enough balance is 400 `VALIDATION_ERROR`.
+
+
+        WHOSE wallet (customer authority): a session acts on its own customer
+
+        (`customer_id` / `app_user_id` may only name it), a device key on its own
+
+        anonymous customer, or on the person a logged-in (non-anonymous)
+
+        `app_user_id` names (an anonymous label is ignored; an unknown one leaves
+
+        the device''s own customer; a `customer_id` may only name the target), a
+
+        secret key on the customer `customer_id` / `app_user_id` names. An
+
+        `app_user_id` may also come from the `?app_user_id=` query. A public key
+
+        alone is 403 `PROOF_REQUIRED`. A wallet read or spend never creates a
+
+        customer: an unknown device is 401 `PROOF_INVALID`. The key is read from
+
+        the `X-BillDog-API-Key` header, then the JSON body `api_key`; without one,
+
+        `Authorization: Bearer <dashboard JWT>` with `?project_id=` is a dashboard
+
+        call (a project member, `customer_id` required).'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                api_key:
+                  type: string
+                customer_id:
+                  type: string
+                  format: uuid
+                  description: Names the target for a secret key or a dashboard call; must agree with the proof otherwise.
+                app_user_id:
+                  type: string
+                currency_id:
+                  type: string
+                  description: A currency id (UUID) or code.
+                currency_code:
+                  type: string
+                  description: '`POST /transactions` simplified form.'
+                transaction_type:
+                  type: string
+                  enum:
+                  - grant
+                  - deduct
+                  description: '`POST /transactions` simplified form.'
+                type:
+                  type: string
+                  enum:
+                  - EARN
+                  - SPEND
+                  - PURCHASE
+                  - GRANT
+                  description: '`POST /transactions` full form.'
+                amount:
+                  type: number
+                  description: '`POST /transactions`; a positive number.'
+                reason:
+                  type: string
+                notes:
+                  type: string
+                metadata:
+                  type: object
+                  additionalProperties: true
+                idempotency_key:
+                  type: string
+                  description: '`POST /transactions` and `POST /adjustments`.'
+                legs:
+                  type: array
+                  description: '`POST /adjustments`: each leg a currency (id or code) and a signed whole number (negative
+                    debits, positive credits).'
+                  items:
+                    type: object
+                    properties:
+                      currency_id:
+                        type: string
+                      amount:
+                        type: integer
+                limit:
+                  type: integer
+                  description: Default 50; values above 200 are clamped to 200.
+      responses:
+        '200':
+          description: '`data` by route: `/currencies` → `{ currencies }` or `{ currency, stats }`;
+
+            `/balances` → `{ balance, last_updated, currency }` (one currency) or
+
+            `{ balances: [{ currency, balance }] }`; `/transactions/history` →
+
+            `{ transactions: [{ id, currency_id, currency_name, currency_code, amount, balance_after, type, reason, metadata,
+            created_at }], total }`
+
+            (`total` is the number of rows returned);
+
+            `POST /transactions` → `{ new_balance, transaction_id, type, idempotent_replay }`;
+
+            `POST /adjustments` → `{ legs, idempotent_replay }`.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    additionalProperties: true
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+  /virtual-currency/currencies:
+    get:
+      operationId: listVirtualCurrencies
+      summary: List the project's currencies
+      description: '(`handleListCurrencies`).
+
+        Any project key or a dashboard member. Each currency row carries its
+
+        `virtual_currency_products` links. Creating, changing or deleting a
+
+        currency is dashboard-only (403 `INSUFFICIENT_PERMISSIONS` for an API key).'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      responses:
+        '200':
+          description: The currencies, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      currencies:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                  meta:
+                    type: object
+                    additionalProperties: true
+  /virtual-currency/currencies/{id}:
+    get:
+      operationId: getVirtualCurrency
+      summary: One currency, with its circulation stats
+      description: '(`handleGetCurrency`).
+
+        `id` is the currency''s UUID or its code. 404 `NOT_FOUND` when the project
+
+        has no such currency.'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: The currency id (UUID) or code.
+      responses:
+        '200':
+          description: The currency and its stats.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      currency:
+                        type: object
+                        additionalProperties: true
+                      stats:
+                        type: object
+                        additionalProperties: true
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /virtual-currency/balances:
+    get:
+      operationId: getVirtualCurrencyBalancesQuery
+      summary: A customer's balances (query string)
+      description: '(`handleGetBalance`).
+
+        Whose wallet follows the proof (see `/virtual-currency`); the secret key
+
+        names the customer with `customer_id` or `app_user_id`. A public key alone
+
+        is 403 `PROOF_REQUIRED`; a customer the project does not have is 404.
+
+        With `currency_id`, one balance; without it, every active currency.'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      parameters:
+      - name: customer_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+        description: Names the customer for a secret key; must be the proven customer otherwise.
+      - name: app_user_id
+        in: query
+        schema:
+          type: string
+        description: Names the customer for a secret key (see `/virtual-currency`).
+      - name: currency_id
+        in: query
+        schema:
+          type: string
+        description: One currency
+        by id (UUID) or code.: null
+      - name: project_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+        description: Dashboard calls only.
+      responses:
+        '200':
+          $ref: '#/components/responses/VirtualCurrencyBalances'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+    post:
+      operationId: getVirtualCurrencyBalances
+      summary: A customer's balances (JSON body, as the SDKs send it)
+      description: '(`handleGetBalance`).
+
+        The same read as `GET /virtual-currency/balances`, with the fields in the body.'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                api_key:
+                  type: string
+                customer_id:
+                  type: string
+                  format: uuid
+                  description: Names the customer for a secret key; must be the proven customer otherwise.
+                app_user_id:
+                  type: string
+                currency_id:
+                  type: string
+                  description: One currency
+                  by id (UUID) or code.: null
+      responses:
+        '200':
+          $ref: '#/components/responses/VirtualCurrencyBalances'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+  /virtual-currency/transactions:
+    post:
+      operationId: recordVirtualCurrencyTransaction
+      x-billdog-key: secret
+      summary: Grant or spend currency for a customer
+      description: '(`handleRecordTransaction`).
+
+        Needs write permission: the project secret key, or a dashboard member with a
+
+        write role. A public key is 403 `INSUFFICIENT_PERMISSIONS`. The customer is
+
+        named by `customer_id` or `app_user_id` and must exist (404). `amount` must
+
+        be positive; `type` is matched case-insensitively and `DEDUCT` means
+
+        `SPEND`. A dashboard form may send `currency_code` + `transaction_type`
+
+        (`grant` / `deduct`) + `notes` instead. Not enough balance is 400
+
+        `VALIDATION_ERROR`; a repeat `idempotency_key` moves nothing and answers
+
+        `idempotent_replay: true`. A key already used for another customer, currency,
+
+        `type` or `amount` is 400 `INVALID_FIELD_VALUE`: give a refund `GRANT` its
+
+        own key.'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - amount
+              properties:
+                api_key:
+                  type: string
+                customer_id:
+                  type: string
+                  format: uuid
+                  description: The customer (or `app_user_id`).
+                app_user_id:
+                  type: string
+                  description: The customer (or `customer_id`).
+                currency_id:
+                  type: string
+                  description: A currency id (UUID) or code.
+                currency_code:
+                  type: string
+                  description: Dashboard form
+                  with `transaction_type`.: null
+                type:
+                  type: string
+                  enum:
+                  - EARN
+                  - SPEND
+                  - PURCHASE
+                  - GRANT
+                  - DEDUCT
+                transaction_type:
+                  type: string
+                  enum:
+                  - grant
+                  - deduct
+                  description: Dashboard form
+                  with `currency_code`.: null
+                amount:
+                  type: integer
+                  minimum: 1
+                  description: A positive whole number; a fraction is 400 `INVALID_FIELD_VALUE`.
+                reason:
+                  type: string
+                notes:
+                  type: string
+                  description: Dashboard form; the ledger reason.
+                metadata:
+                  type: object
+                  additionalProperties: true
+                idempotency_key:
+                  type: string
+      responses:
+        '200':
+          description: The transaction was applied (or replayed).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      new_balance:
+                        type: number
+                      transaction_id:
+                        type: string
+                        format: uuid
+                      type:
+                        type: string
+                        enum:
+                        - earn
+                        - spend
+                        - purchase
+                        - grant
+                        description: The stored (lower-case) type.
+                      idempotent_replay:
+                        type: boolean
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+  /virtual-currency/transactions/history:
+    get:
+      operationId: getVirtualCurrencyHistoryQuery
+      summary: A customer's transaction history (query string)
+      description: '(`handleGetTransactionHistory`).
+
+        Whose ledger follows the proof (see `/virtual-currency`). Newest first;
+
+        `limit` defaults to 50 and is clamped to 200. `GET /virtual-currency/transactions?customer_id=`
+
+        is the same read.'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      parameters:
+      - name: customer_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+        description: Names the customer for a secret key; must be the proven customer otherwise.
+      - name: app_user_id
+        in: query
+        schema:
+          type: string
+        description: Names the customer for a secret key (see `/virtual-currency`).
+      - name: currency_id
+        in: query
+        schema:
+          type: string
+        description: One currency
+        by id (UUID) or code.: null
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          default: 50
+          maximum: 200
+      - name: project_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+        description: Dashboard calls only.
+      responses:
+        '200':
+          $ref: '#/components/responses/VirtualCurrencyHistory'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+    post:
+      operationId: getVirtualCurrencyHistory
+      summary: A customer's transaction history (JSON body, as the SDKs send it)
+      description: '(`handleGetTransactionHistory`).
+
+        The same read as `GET /virtual-currency/transactions/history`, with the fields in the body.'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                api_key:
+                  type: string
+                customer_id:
+                  type: string
+                  format: uuid
+                app_user_id:
+                  type: string
+                currency_id:
+                  type: string
+                  description: One currency
+                  by id (UUID) or code.: null
+                limit:
+                  type: integer
+                  default: 50
+                  maximum: 200
+      responses:
+        '200':
+          $ref: '#/components/responses/VirtualCurrencyHistory'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+  /virtual-currency/adjustments:
+    post:
+      operationId: applyVirtualCurrencyAdjustments
+      x-billdog-key: secret
+      summary: Move several currencies for one customer, atomically
+      description: '(`handleAdjustments`).
+
+        Same write rule as `POST /virtual-currency/transactions`. Each leg names a
+
+        currency (id or code) and a signed whole number (negative debits). All
+
+        legs apply together or none do. BillDog holds no exchange rate.'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - legs
+              properties:
+                api_key:
+                  type: string
+                customer_id:
+                  type: string
+                  format: uuid
+                app_user_id:
+                  type: string
+                legs:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required:
+                    - currency_id
+                    - amount
+                    properties:
+                      currency_id:
+                        type: string
+                      amount:
+                        type: integer
+                reason:
+                  type: string
+                metadata:
+                  type: object
+                  additionalProperties: true
+                idempotency_key:
+                  type: string
+      responses:
+        '200':
+          description: The legs as applied.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      legs:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                      idempotent_replay:
+                        type: boolean
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+  /redeem-with-currency:
+    post:
+      operationId: redeemWithCurrency
+      summary: Spend virtual currency to grant a package's entitlements
+      description: 'The SPEND
+
+        counterpart to purchasing with money; moves no money and completes
+
+        synchronously. WHOSE coins: a session (its own customer), a device key
+
+        (its own customer), a secret key (the customer `customer_id` or
+
+        `app_user_id` names). Both body ids may only agree with a session or
+
+        device proof (403 `ACCESS_DENIED`, `target_mismatch`): a device can''t
+
+        spend the coins of a user who first logged in on another device. Use
+
+        that user''s session, or your server. A public key alone is 403
+
+        `PROOF_REQUIRED`. A redemption never creates a customer: an unknown device is 401 `PROOF_INVALID`. The project''s
+        plan
+
+        must include currency redemption (403 `FEATURE_NOT_IN_PLAN`, fail closed).
+
+
+        `idempotency_key` is REQUIRED (8–128 chars, `[A-Za-z0-9._:-]`),
+
+        generated once per redemption and re-sent on every retry. Debit and
+
+        grant run in ONE database transaction (`redeem_with_currency_atomic`,
+
+        migration `20260927000300`): either both happen or neither. A replay
+
+        returns the original outcome with `idempotent_replay: true` and writes
+
+        nothing. The price is the dashboard''s (`offering_packages.price_currency_units`);
+
+        a package with no currency price is 400 `INVALID_REQUEST`.
+
+        Each new key charges the full price. For a time-limited product the new
+
+        period starts when the customer''s earlier redemption of it ends; one they
+
+        already redeemed for life is 409 `ALREADY_EXISTS` and nothing is charged;
+
+        a consumable is charged each time. Access from anywhere else (a store
+
+        subscription) is not checked. A product with no entitlement is charged
+
+        too (`entitlements_granted` is empty). For a user signed in with `logIn`,
+
+        redeem with the secret key and their `customer_id`.
+
+        The key is read from the `X-BillDog-API-Key` header only — not the body
+
+        (no key is 401 `UNAUTHORIZED`).'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - package_id
+              - idempotency_key
+              properties:
+                package_id:
+                  type: string
+                  format: uuid
+                idempotency_key:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                  pattern: ^[A-Za-z0-9._:-]+$
+                customer_id:
+                  type: string
+                  format: uuid
+                  description: Names the target for a secret key; for a session or device it may only agree with the proof.
+                app_user_id:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: Your app's user id (the SDK's `logIn` id), under the same rule as `customer_id`.
+      responses:
+        '200':
+          description: Redeemed (or replayed).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    required:
+                    - redeemed
+                    - transaction_id
+                    - new_balance
+                    - entitlements_granted
+                    - expires_at
+                    - idempotent_replay
+                    properties:
+                      redeemed:
+                        type: boolean
+                        enum:
+                        - true
+                      transaction_id:
+                        type: string
+                      new_balance:
+                        type: number
+                      entitlements_granted:
+                        type: array
+                        items:
+                          type: string
+                      expires_at:
+                        type:
+                        - string
+                        - 'null'
+                        format: date-time
+                      idempotent_replay:
+                        type: boolean
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '402':
+          description: '`INSUFFICIENT_FUNDS` — not enough coins; nothing was debited.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/TargetMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`ALREADY_EXISTS` — already redeemed for life; nothing was debited.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /bdsurvey-fetch:
+    post:
+      operationId: bdsurveyFetch
+      summary: Fetch survey config with eligibility targeting
+      description: '(+ `./respondent.ts`).
+
+        Also answers GET with the same fields as query parameters, except
+
+        `custom_attributes` and `experiment_variants`, read only from a POST body
+
+        (the key never from the query string). One of `survey_id` / `collector_id` is required
+
+        (400 `MISSING_REQUIRED_FIELD`).
+
+        AUTHORITY: the customer comes from the
+
+        caller''s PROOF, never from a body selector (`customer_id`: a
+
+        `customers.id`, or the app''s own user id, which may be a UUID). A session acts on its own
+
+        customer (a selector naming another is 403 `ACCESS_DENIED`,
+
+        `target_mismatch`); a device key on its own anonymous customer (created
+
+        on first sight), or on the person a logged-in (non-anonymous) label
+
+        names (an anonymous label is ignored; an unknown label falls back to the
+
+        device''s customer); the project secret key on the customer it names (an
+
+        id the project does not know is answered for nobody). A public key alone is 403 `PROOF_REQUIRED`; respondent history
+
+        (show-once, completed) is read only for the proven customer. The keyless
+
+        `collector_id` branch (hosted survey link) reads nothing keyed by a
+
+        request string. An invalid proof, or a static `identity_hash`, is 401
+
+        `PROOF_INVALID`. A body `anonymous_id` only seeds the variant /
+
+        presentation hash.
+
+
+        A survey that is not active is 400 `VALIDATION_ERROR` in API-key mode
+
+        (`should_show: false`, `survey_inactive` in collector mode); an unknown
+
+        survey is 404 `NOT_FOUND`. For a survey in an A/B variant group the returned
+
+        `id` can be another variant''s: send that id to `bdsurvey-submit`. (Through a
+
+        collector, a variant''s id is refused there with 400.) When the project
+
+        requires consent (EU projects by default) and the `X-BillDog-Consent` header
+
+        (base64 of `{"v":1,"purposes":{"survey":true}}`) does not grant `survey`,
+
+        the answer is `should_show: false`, `consent_required`.'
+      tags:
+      - Surveys
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                api_key:
+                  type: string
+                survey_id:
+                  type: string
+                  format: uuid
+                collector_id:
+                  type: string
+                  format: uuid
+                collector_type:
+                  type: string
+                customer_id:
+                  type: string
+                  maxLength: 255
+                anonymous_id:
+                  type: string
+                  maxLength: 255
+                country:
+                  type: string
+                platform:
+                  type: string
+                app_version:
+                  type: string
+                sdk_version:
+                  type: string
+                custom_attributes:
+                  type: object
+                  additionalProperties: true
+                experiment_variants:
+                  type: object
+                  description: experiment id → variant, for experiment-variant audience rules.
+                  additionalProperties:
+                    type: string
+      responses:
+        '200':
+          description: Survey targeting details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    description: 'The SurveyConfig (`id`, `name`, `description`, `type`,
+
+                      `version`, `variant_group`, `variant_name`,
+
+                      `presentation_percentage`, `settings`, `mobile_display`,
+
+                      `pages`, with `should_show: true`), or `{ should_show: false,
+
+                      reason, survey_id? | collector_id?, collector_type? }` when
+
+                      nothing is shown. `presentation_percentage` (here and in
+
+                      `settings`) is always 100: the server has already drawn the
+
+                      sample. A `collector_id` request is not sampled.
+
+                      `settings.show_branding` comes from the project''s plan, never from the stored
+
+                      survey: `true` with `settings.branding_text` on a plan
+
+                      without `surveys.remove_branding` (every plan except CortX
+
+                      AI, Paywalls plans included), `false` on CortX AI.'
+                    additionalProperties: true
+                    properties:
+                      should_show:
+                        type: boolean
+                      reason:
+                        type: string
+                        enum:
+                        - collector_not_found
+                        - collector_type_mismatch
+                        - collector_inactive
+                        - collector_not_opened
+                        - collector_closed
+                        - consent_required
+                        - quota_exceeded
+                        - survey_inactive
+                        - audience_not_matched
+                        - survey_not_active
+                        - outside_schedule
+                        - collector_not_active
+                        - not_started_yet
+                        - survey_ended
+                        - already_completed
+                        - presentation_percentage_filtered
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /bdsurvey-submit:
+    post:
+      operationId: bdsurveySubmit
+      summary: Record user survey response state
+      description: 'POST only. A key
+
+        (header or body `api_key`) or a `collector_id` is required (else 401
+
+        `UNAUTHORIZED`).
+
+        AUTHORITY: the customer comes from the
+
+        caller''s PROOF, never from a body selector (`customer_id`: a
+
+        `customers.id`, or the app''s own user id, which may be a UUID; `app_user_id` is a label). A
+
+        session acts on its own customer (a selector naming another is 403
+
+        `ACCESS_DENIED`, `target_mismatch`); a device key on its own anonymous
+
+        customer (created on first use), or on the person a logged-in
+
+        (non-anonymous) label names (an anonymous label is ignored; an unknown
+
+        label becomes an alias on the device''s customer, or a new customer if
+
+        the device already carries another person''s label; a BillDog Auth
+
+        person''s label is 403 `PROOF_REQUIRED` `session_required`); the project
+
+        secret key on the customer it names (a person label may be created), or
+
+        on nobody when it names none. A public key alone is 403
+
+        `PROOF_REQUIRED`. The keyless `collector_id` branch (hosted survey link)
+
+        attributes the answer to no customer; with a key, the proof decides. An invalid proof, or a static
+
+        `identity_hash`, is 401 `PROOF_INVALID`.
+
+
+        `start` opens an in-progress respondent; `partial` (needs
+
+        `respondent_id` and `answers`) replaces its partial answers; `abandon`
+
+        (needs `respondent_id`) closes it; `submit` (default; needs `answers`)
+
+        completes it atomically. An unusable collector is 404 / 400. On `submit` an
+
+        unknown survey is 404 and an inactive one 400; on `start` both are 500
+
+        `DATABASE_ERROR`. A full survey quota, or a full question or choice quota
+
+        set to close the survey, is 400 `VALIDATION_ERROR` with `details.reason`
+
+        `quota_exceeded` (500 `DATABASE_ERROR` when the full choice is in
+
+        `answer_json.selected_choices`, or a concurrent submit took the last place).
+
+        When a free account with no card has used its monthly survey allowance, a
+
+        production `submit` is 200 with `quota_limited: ["surveys"]` and no `data`,
+
+        and nothing is stored. Completing a started response keeps the customer,
+
+        `anonymous_id`, `session_id` and `platform` of its `start`. A replay with the same
+
+        `idempotency_key` (body, or `X-Idempotency-Key` / `Idempotency-Key`
+
+        header) and the same answers returns the stored respondent. A key already
+
+        used for other answers or another survey is 400 `INVALID_FIELD_VALUE`
+
+        (`details.field: idempotency_key`), and nothing is stored. Without a key, a
+
+        `submit` with other answers for a completed `respondent_id` is 400
+
+        `VALIDATION_ERROR` (`details.field: respondent_id`), like a `partial` on it. When consent is required and
+
+        missing, the answer is acknowledged and nothing is stored.'
+      tags:
+      - Surveys
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - survey_id
+              properties:
+                api_key:
+                  type: string
+                action:
+                  type: string
+                  enum:
+                  - submit
+                  - start
+                  - abandon
+                  - partial
+                  default: submit
+                survey_id:
+                  type: string
+                  format: uuid
+                collector_id:
+                  type: string
+                  format: uuid
+                collector_type:
+                  type: string
+                respondent_id:
+                  type: string
+                  format: uuid
+                  description: The respondent `start` returned; required for `partial` and `abandon`.
+                answers:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                    - question_id
+                    properties:
+                      question_id:
+                        type: string
+                        format: uuid
+                      choice_id:
+                        type: string
+                        format: uuid
+                      answer_text:
+                        type: string
+                      answer_number:
+                        type: number
+                      answer_json:
+                        description: Any JSON value.
+                context:
+                  type: object
+                  additionalProperties: true
+                  description: Copied into the `survey_completed` event's properties (server fields win).
+                customer_id:
+                  type: string
+                  maxLength: 255
+                app_user_id:
+                  type: string
+                  maxLength: 255
+                anonymous_id:
+                  type: string
+                  maxLength: 255
+                session_id:
+                  type: string
+                  maxLength: 255
+                platform:
+                  type: string
+                device_info:
+                  type: object
+                  additionalProperties: true
+                duration_ms:
+                  type: integer
+                idempotency_key:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+      responses:
+        '200':
+          description: Response submission outcome
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      respondent_id:
+                        type: string
+                        format: uuid
+                      survey_id:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        enum:
+                        - in_progress
+                        - abandoned
+                        - completed
+                      answers_count:
+                        type: integer
+                        description: On `submit` and `partial`.
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '402':
+          description: '`BILLING_LIMIT_REACHED`: the account''s spend limit is enforced (API-key mode).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /bdsurvey-list:
+    post:
+      operationId: bdsurveyList
+      summary: Retrieve active surveys mapping targeted users
+      description: 'Returns the project''s
+
+        active surveys the proven customer is eligible for, newest first. A
+
+        missing key is 401 `UNAUTHORIZED`.
+
+        AUTHORITY: the customer comes from the
+
+        caller''s PROOF, never from a body selector (`customer_id`: a
+
+        `customers.id`, or the app''s own user id, which may be a UUID). A session acts on its own
+
+        customer (a selector naming another is 403 `ACCESS_DENIED`,
+
+        `target_mismatch`); a device key on its own anonymous customer (created
+
+        on first sight), or on the person a logged-in (non-anonymous) label
+
+        names (an anonymous label is ignored); the project secret key on the
+
+        customer it names (a label never seen, or no selector: nobody). A public
+
+        key alone is 403 `PROOF_REQUIRED`; respondent history is read only for
+
+        the proven customer. A body `anonymous_id` is not used. An invalid
+
+        proof, or a static `identity_hash`, is 401 `PROOF_INVALID`.'
+      tags:
+      - Surveys
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                api_key:
+                  type: string
+                customer_id:
+                  type: string
+                  maxLength: 255
+                anonymous_id:
+                  type: string
+                  maxLength: 255
+                country:
+                  type: string
+                platform:
+                  type: string
+                app_version:
+                  type: string
+                sdk_version:
+                  type: string
+                custom_attributes:
+                  type: object
+                  additionalProperties: true
+                experiment_variants:
+                  type: object
+                  additionalProperties:
+                    type: string
+      responses:
+        '200':
+          description: Active surveys list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      surveys:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            description:
+                              type:
+                              - string
+                              - 'null'
+                            type:
+                              type: string
+                            status:
+                              type: string
+                              enum:
+                              - active
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+  /bdsurvey-manifest:
+    post:
+      operationId: bdsurveyManifest
+      summary: Retrieve eligible survey IDs for client disk caching
+      description: 'A missing key is
+
+        400 `VALIDATION_ERROR` (path `api_key`). A cache hint, not what to show: no
+
+        targeting context is read, so surveys targeted by country, platform, app or
+
+        SDK version, experiment variant or a sent attribute are left out, and
+
+        `bdsurvey-fetch` can still decline a listed one.
+
+        AUTHORITY: the customer comes from the
+
+        caller''s PROOF, never from a body selector (`user_id`: a
+
+        `customers.id`, or the app''s own user id, which may be a UUID; `app_user_id` is a label). A
+
+        session acts on its own customer (a selector naming another is 403
+
+        `ACCESS_DENIED`, `target_mismatch`); a device key on its own anonymous
+
+        customer (created on first sight: this runs at SDK init), or on the
+
+        person a logged-in (non-anonymous) label names (an anonymous label is
+
+        ignored); the project secret key on the customer it names (a label never
+
+        seen, or no selector: nobody). A public key alone is 403
+
+        `PROOF_REQUIRED`; eligibility is read only for the proven customer. A
+
+        body `anonymous_id` is not used. An invalid proof, or a static
+
+        `identity_hash`, is 401 `PROOF_INVALID`.'
+      tags:
+      - Surveys
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                api_key:
+                  type: string
+                user_id:
+                  type: string
+                app_user_id:
+                  type: string
+                anonymous_id:
+                  type: string
+      responses:
+        '200':
+          description: Survey manifest details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      survey_ids:
+                        type: array
+                        items:
+                          type: string
+                          format: uuid
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+  /check-user-access:
+    post:
+      operationId: checkUserAccess
+      summary: Assess user access restriction status
+      description: 'Whether the
+
+        customer''s access is restricted (banned). No failure answers
+
+        `access_allowed: true`: a missing or invalid key is 401, a malformed body
+
+        400, a database error 500 (fail closed).
+
+
+        AUTHORITY: the customer comes from the
+
+        caller''s PROOF, never from a body selector alone. A session acts on its own
+
+        customer (a selector naming another is 403 `ACCESS_DENIED`,
+
+        `target_mismatch`); a device key on its own anonymous customer (created on
+
+        first launch, so a fresh install is answered), or on the person a logged-in
+
+        (non-anonymous) `appUserId` names (an anonymous label is ignored; an unknown
+
+        one leaves the device''s own customer; a label held by a BillDog Auth sign-in
+
+        subject is 403 `PROOF_REQUIRED`, `session_required`); the project secret key
+
+        on the customer `appUserId` / `customer_id` names (one is required; an id
+
+        the project has never seen is not restricted). A public key alone is 403
+
+        `PROOF_REQUIRED` and no restriction is read. An invalid proof, or a static
+
+        `identity_hash`, is 401 `PROOF_INVALID`. The key is read from the
+
+        `X-BillDog-API-Key` header, then the body `api_key`. A restricted answer
+
+        writes an `access_restriction_audit_log` row.'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                api_key:
+                  type: string
+                appUserId:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                customer_id:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: The customers.id the SDK knows. Compared with the proof for a session or device; names the
+                    target for the secret key.
+      responses:
+        '200':
+          description: Access evaluation response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    required:
+                    - access_allowed
+                    properties:
+                      access_allowed:
+                        type: boolean
+                      message:
+                        type: string
+                        description: '`Access granted` when access is allowed.'
+                      restriction:
+                        type: object
+                        description: Present only when `access_allowed` is false.
+                        properties:
+                          reason:
+                            type: string
+                            description: The restriction reason, or `access_restricted` when only the customer flag is set.
+                          since:
+                            type: string
+                            format: date-time
+                          message:
+                            type: string
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+  /sync-subscriber:
+    post:
+      operationId: syncSubscriber
+      summary: Set a customer's messaging channel preferences (and, server-side, contact profile)
+      description: 'The SDKs call this to
+
+        record push opt-in / opt-out.
+
+
+        AUTHORITY: the customer comes from the
+
+        caller''s PROOF, never from the body alone. A project secret key names any
+
+        customer by `external_id` (a person-scoped id is created if unknown, with a
+
+        verified alias; an anonymous-device id is only looked up, else 404
+
+        `CUSTOMER_NOT_FOUND`). A session acts on its own customer; a person-scoped
+
+        `external_id` must be one of its own labels, else 403 `ACCESS_DENIED`
+
+        (`target_mismatch`). A device key acts on its own anonymous customer (created
+
+        here if new), or on the existing customer a logged-in (non-anonymous)
+
+        `external_id` names (an anonymous `external_id` is ignored; an unknown one
+
+        leaves the device''s own customer, nothing is aliased or created; a label held
+
+        by a BillDog Auth sign-in subject is 403 `PROOF_REQUIRED`,
+
+        `session_required`). A public key alone is 403 `PROOF_REQUIRED`.
+
+
+        Only the secret key may write `email`, `phone_number`, `display_name`, `tags`
+
+        and `custom_attributes`; a session or device sending any of them is 403
+
+        `PROOF_REQUIRED` (`details.reason: secret_key_required`, `details.fields`) and
+
+        nothing is written. The response shows `email` and `phone_number` only to the
+
+        secret key.
+
+
+        Channel flags go to the customer''s `subscribers` row (update, not upsert);
+
+        profile fields and `last_seen_at` to `customers`. The two writes are not
+
+        atomic. No suppression, consent or event records are written. The body is
+
+        validated before the key, and unknown fields are accepted and ignored.
+
+        Methods other than POST are 405 `METHOD_NOT_ALLOWED`.'
+      tags:
+      - Customer
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - external_id
+              additionalProperties: true
+              description: Max body 64 KB (413).
+              properties:
+                api_key:
+                  type: string
+                  description: Fallback key location; the header is preferred.
+                external_id:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: App user id label. Names the target for a secret key; must be the session's own label for a
+                    session; for a device, a logged-in person's label names that existing customer and an anonymous one is
+                    ignored.
+                email:
+                  type: string
+                  maxLength: 320
+                  description: Secret key only. Not format-validated.
+                phone_number:
+                  type: string
+                  maxLength: 32
+                  description: Secret key only. Not format-validated.
+                display_name:
+                  type: string
+                  maxLength: 200
+                  description: Secret key only.
+                tags:
+                  type: array
+                  maxItems: 100
+                  items:
+                    type: string
+                    maxLength: 100
+                  description: Secret key only. Replaces the customer's tags.
+                custom_attributes:
+                  type: object
+                  additionalProperties: true
+                  description: Secret key only. Replaces the customer's custom attributes. Keys are 1-100 characters and not
+                    `email`, `phoneNumber`, `displayName` or `custom`; a value is not null and at most 4096 bytes of JSON;
+                    at most 500 keys (400 `VALIDATION_ERROR` otherwise). Leave a key out to remove it.
+                push_subscribed:
+                  type: boolean
+                email_subscribed:
+                  type: boolean
+                  description: 'Marketing email consent. Opt-in: false for a new customer until you send true. Marketing email
+                    (campaigns, journeys) goes only to customers with true; transactional email ignores it.'
+                sms_subscribed:
+                  type: boolean
+                  description: 'Marketing SMS consent. Opt-in: false for a new customer until you send true. Marketing SMS
+                    goes only to customers with true; transactional SMS (e.g. verification codes) ignores it. A STOP reply
+                    blocks every SMS to the number.'
+                inapp_subscribed:
+                  type: boolean
+                whatsapp_subscribed:
+                  type: boolean
+                  description: Explicit WhatsApp opt-in. true needs the secret key (otherwise 403 PROOF_REQUIRED with details.reason
+                    secret_key_required); a session or device key may send false to opt out; a public key alone is refused.
+                    A STOP reply sets it false; START sets it true again only for someone who had opted in before.
+      responses:
+        '200':
+          description: Preferences (and, for the secret key, profile) written.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      subscriber:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          external_id:
+                            type:
+                            - string
+                            - 'null'
+                          customer_id:
+                            type: string
+                            format: uuid
+                          email:
+                            type:
+                            - string
+                            - 'null'
+                            description: Null unless the caller is the secret key.
+                          phone_number:
+                            type:
+                            - string
+                            - 'null'
+                            description: Null unless the caller is the secret key.
+                          display_name:
+                            type:
+                            - string
+                            - 'null'
+                          tags:
+                            type: array
+                            items:
+                              type: string
+                          push_subscribed:
+                            type: boolean
+                          email_subscribed:
+                            type: boolean
+                          sms_subscribed:
+                            type: boolean
+                          inapp_subscribed:
+                            type: boolean
+                          whatsapp_subscribed:
+                            type: boolean
+                          last_seen_at:
+                            type:
+                            - string
+                            - 'null'
+                            format: date-time
+                          created_at:
+                            type: string
+                            format: date-time
+                          updated_at:
+                            type: string
+                            format: date-time
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+        '405':
+          description: '`METHOD_NOT_ALLOWED` — any method other than POST (OPTIONS answers the CORS preflight).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-BillDog-API-Key
+      description: 'BillDog project key.
+
+        Public keys `bd_public_live_…` / `bd_public_test_…` belong in clients;
+
+        secret keys `bd_secret_live_…` / `bd_secret_test_…` belong on your
+
+        server. The key is read from this header first, then, on endpoints
+
+        that parse a JSON body for it, from the body field `api_key`. Nothing
+
+        else carries a key: `Authorization: Bearer` is never read as one (it
+
+        holds a JWT or nothing), and a `?api_key=` query parameter is ignored.
+
+        The prefix selects the environment (`test` = sandbox, `live` =
+
+        production).'
+    billdogSession:
+      type: apiKey
+      in: header
+      name: X-BillDog-Session
+      description: 'A BillDog Auth access token (Ed25519 JWT signed by the project''s
+
+        environment-scoped key). Proves the session''s own customer. An
+
+        impersonation token or a session that is not `active` is treated as
+
+        absent, not as a proof.'
+    billdogDevice:
+      type: apiKey
+      in: header
+      name: X-BillDog-Device
+      description: 'The install''s anonymous id (`$BillDogAnonymousID:…`). Only a proof
+
+        together with `X-BillDog-Device-Key`; alone it is a label and proves
+
+        nothing.'
+    billdogDeviceKey:
+      type: apiKey
+      in: header
+      name: X-BillDog-Device-Key
+      description: 'The install''s device key: `bdk_` + 43 base64url characters (32 random
+
+        bytes), regex `^bdk_[A-Za-z0-9_-]{43}$`. The server stores only its
+
+        SHA-256, bound when it CREATES the device''s customer row; it is never
+
+        attached to an existing customer. Malformed → 401 PROOF_INVALID.'
+  schemas:
+    Error:
+      type: object
+      description: 'The error envelope every edge function emits: `{ success: false, error:
+
+        { code, message, details? }, meta: { request_id, api_version,
+
+        timestamp } }`. Authority refusals put their refinement under
+
+        `error.details` (`reason`, `proof`, `selector`, `max_age_seconds`, …).'
+      required:
+      - success
+      - error
+      properties:
+        success:
+          type: boolean
+          enum:
+          - false
+          description: Always false for error responses (mirrors success-response envelope).
+        error:
+          type: object
+          required:
+          - code
+          - message
+          properties:
+            code:
+              type: string
+              description: 'Stable machine-readable error code from the server handler.
+
+                Examples: INVALID_API_KEY, KEY_EXPIRED, UNAUTHORIZED,
+
+                INSUFFICIENT_PERMISSIONS, RATE_LIMITED, NOT_FOUND,
+
+                VALIDATION_ERROR, DATABASE_ERROR, EXTERNAL_SERVICE_ERROR.'
+              example: INVALID_API_KEY
+            message:
+              type: string
+              description: Human-readable explanation. Not safe to display verbatim to end users (may leak diagnostic info);
+                use `code` for routing UX.
+              example: Invalid API key
+            details:
+              type: object
+              description: Optional structured detail (varies by code; e.g. validation errors carry the failing field).
+              additionalProperties: true
+        meta:
+          type: object
+          description: Per-request metadata (request id, timestamp, processing time).
+          properties:
+            request_id:
+              type: string
+            timestamp:
+              type: string
+              format: date-time
+            processing_ms:
+              type: integer
+    EntitlementInfoResponse:
+      type: object
+      description: One active grant as `get-customer-info` / `restore-purchases` serve it (camelCase).
+      required:
+      - identifier
+      - isActive
+      properties:
+        identifier:
+          type: string
+        displayName:
+          type:
+          - string
+          - 'null'
+        isActive:
+          type: boolean
+        expiresAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Null for a lifetime grant, and for a web subscription until Stripe ends it (`isLifetime` is then true).
+        store:
+          type:
+          - string
+          - 'null'
+          description: 'The grant''s source, not the store''s name: `store_purchase` (App Store or Google Play), `web_purchase`,
+            `subscription`, …'
+        grantedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        willRenew:
+          type: boolean
+        isLifetime:
+          type: boolean
+        state:
+          type: string
+          enum:
+          - active
+          - trial
+          - grace_period
+          - billing_retry
+          description: From the subscription behind the grant. `grace_period` while its grace runs; `billing_retry` while
+            a renewal failed and the store is retrying it with access still running (a Stripe retry). An auto-renew-off subscription
+            stays `active` (see `willRenew`).
+        productIds:
+          type: array
+          items:
+            type: string
+        startsAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        renewedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        latestProductId:
+          type:
+          - string
+          - 'null'
+        commitment:
+          $ref: '#/components/schemas/SubscriptionCommitment'
+        renewalInfo:
+          type:
+          - object
+          - 'null'
+          description: The renewal lifecycle of the subscription behind the grant; null for a grant with no subscription.
+            Every boolean is always present.
+          properties:
+            willAutoRenew:
+              type: boolean
+            isInBillingRetry:
+              type: boolean
+            isInGracePeriod:
+              type: boolean
+            gracePeriodExpiresAt:
+              type:
+              - string
+              - 'null'
+              format: date-time
+            expirationReason:
+              type:
+              - string
+              - 'null'
+            autoRenewProductId:
+              type:
+              - string
+              - 'null'
+            lifecycleState:
+              type: string
+              enum:
+              - subscribed
+              - inGracePeriod
+              - inBillingRetry
+        billingIssueDetectedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the open payment problem (grace or billing retry) was detected; null when none (RevenueCat's billingIssueDetectedAt).
+    SubscriptionCommitment:
+      type:
+      - object
+      - 'null'
+      description: 'Apple''s monthly billing with a 12-month commitment: the customer pays month by month and owes the payments
+        to `expiresAt`. Null for every other billing plan. `willRenew` false means the customer cancelled: no new commitment
+        follows, but the remaining payments (and access) continue.'
+      properties:
+        expiresAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        willRenew:
+          type: boolean
+        periodNumber:
+          type:
+          - integer
+          - 'null'
+          description: This payment's place in the commitment (1–12).
+        totalPeriods:
+          type:
+          - integer
+          - 'null'
+    CustomerInfoResponse:
+      type: object
+      description: '`data` of `get-customer-info`.'
+      properties:
+        userId:
+          type: string
+          description: The person-scoped app_user_id the request named (a device's logIn id) when it is not an anonymous id;
+            otherwise the customer's app_user_id.
+        originalAppUserId:
+          type: string
+        firstSeenAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        lastSeenAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        entitlements:
+          type: array
+          items:
+            $ref: '#/components/schemas/EntitlementInfoResponse'
+        activeSubscriptions:
+          type: array
+          items:
+            type: string
+          description: Product identifiers of active subscriptions.
+        purchasedProductIds:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: 'Product identifiers of everything the customer has bought, expired subscriptions and used-up consumables
+            included; refunded, revoked and transferred purchases are not listed. It is purchase history, not access: check
+            entitlements to unlock content. null when the server could not read the history.'
+        subscriptionExpirationDates:
+          type: object
+          description: When each active subscription's access ends (its expiry, grace included), keyed as in activeSubscriptions;
+            null means no end. Judge a cached answer against these when it is read.
+          additionalProperties:
+            type:
+            - string
+            - 'null'
+            format: date-time
+        requestDate:
+          type: string
+          format: date-time
+          description: The server's time when it produced this answer.
+        isInTrial:
+          type: boolean
+        isInGracePeriod:
+          type: boolean
+        isInBillingRetry:
+          type: boolean
+          description: A renewal of one of the customer's subscriptions failed and the store is still retrying it, for up
+            to 60 days (App Store billing retry, Play account hold, a Stripe retry). Customer-level because App Store and
+            Play retries run after access ended, when no entitlement is left to carry it.
+        billingIssueDetectedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the open payment problem (grace or billing retry) was detected; null when none.
+        hasExpiredSubscription:
+          type: boolean
+        isPaused:
+          type: boolean
+          description: One of the customer's subscriptions is paused (Google Play's pause); it renews when the pause ends.
+            Customer-wide, not per platform.
+        isNewUser:
+          type: boolean
+          description: True when this call created the customer row.
+        storeAccountToken:
+          type:
+          - string
+          - 'null'
+          description: Server-issued token the SDK sets as the store's account token (Apple appAccountToken, Play obfuscatedExternalAccountId)
+            so the store binds each new purchase to this customer. get-customer-info issues it on first read.
+        productEntitlementMapping:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        pendingRedemptions:
+          type: array
+          description: 'Web purchases this customer has paid for and not yet redeemed in the app, newest
+
+            first (up to 10). Only tokens that can be redeemed now: unused, unexpired, linked to
+
+            a paid purchase that was not refunded, failed, charged back or cancelled.'
+          items:
+            type: object
+            properties:
+              token:
+                type: string
+              tokenType:
+                type: string
+              productId:
+                type:
+                - string
+                - 'null'
+              expiresAt:
+                type:
+                - string
+                - 'null'
+                format: date-time
+        attributes:
+          type: object
+          properties:
+            email:
+              type:
+              - string
+              - 'null'
+            phoneNumber:
+              type:
+              - string
+              - 'null'
+            displayName:
+              type:
+              - string
+              - 'null'
+        attribution:
+          type: object
+          additionalProperties: true
+          properties:
+            network:
+              type:
+              - string
+              - 'null'
+            campaign:
+              type:
+              - string
+              - 'null'
+            mediaSource:
+              type:
+              - string
+              - 'null'
+  responses:
+    BadRequest:
+      description: Validation failed on request body or query params.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: 'Authentication failed. `error.code` is one of:
+
+        `INVALID_API_KEY` (no key sent), `INVALID_KEY` (unknown key, or the key''s
+
+        prefix disagrees with its stored environment), `INVALID_KEY_FORMAT`,
+
+        `KEY_REVOKED`, `KEY_EXPIRED`, `UNAUTHORIZED`, `MISSING_API_KEY` (no
+
+        `X-BillDog-API-Key` header on sdk-config), `WRONG_KEY_TYPE` (a key of
+
+        another family, such as an analytics `bd_mcp_` key, on an SDK endpoint).
+
+        Auth endpoints answer every key failure as `INVALID_API_KEY`.
+
+        A key that could not be checked is not a 401: it is a 503
+
+        `SERVICE_UNAVAILABLE`, and the same request can be retried.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: 'Caller authenticated but lacks permission. `error.code` is one of:
+
+        `INSUFFICIENT_PERMISSIONS`, `ACCESS_DENIED`, `FORBIDDEN`, `PROJECT_DISABLED`,
+
+        `PROJECT_ARCHIVED`, `PROJECT_DELETED`, or `ACCOUNT_SUSPENDED` (live keys
+
+        whose owner account is suspended for non-payment).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: 'Target resource not found. `error.code` is one of: `NOT_FOUND`,
+
+        `PAYWALL_NOT_FOUND`, `OFFERING_NOT_FOUND`, `CUSTOMER_NOT_FOUND`,
+
+        `PRODUCT_NOT_FOUND`.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RateLimited:
+      description: 'Per-API-key or per-IP rate limit exceeded. `error.code` is
+
+        `RATE_LIMITED`. Every 429 sends a `Retry-After` header (seconds): the
+
+        limiter''s own window where it knows one, otherwise 60.'
+      headers:
+        Retry-After:
+          required: true
+          schema:
+            type: integer
+          description: Seconds the client should wait before retrying.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ServerError:
+      description: 'Internal server error. `error.code` is one of: `INTERNAL_ERROR`,
+
+        `DATABASE_ERROR`, `CONFIGURATION_ERROR`, `EXTERNAL_SERVICE_ERROR`,
+
+        `PROJECT_VALIDATION_ERROR` (the key''s project could not be checked).
+
+        An `INTERNAL_ERROR` or `DATABASE_ERROR` says only that the request failed:
+
+        its `message` is the code''s fixed message ("An internal error occurred",
+
+        "Database operation failed") and it has no `details`, unless an endpoint
+
+        documents a fixed sentence of its own. Quote `meta.request_id` to support:
+
+        the cause is logged under it.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PayloadTooLarge:
+      description: 413 `INVALID_REQUEST`. The request body's `Content-Length` exceeds 64 KB.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ProofRequired:
+      x-billdog-error-code: PROOF_REQUIRED
+      x-billdog-status: 403
+      description: '403 `PROOF_REQUIRED`. The operation acts for a customer and the request
+
+        carried no acceptable proof: a public key alone, a session that is not
+
+        strict (`details.reason` `mfa_pending` / `impersonation`), a device
+
+        whose guest was adopted into a person (`device_adopted`), or a secret
+
+        key the project does not own (`key_not_project_owned`). Also: a device
+
+        naming a logged-in label held by a BillDog Auth sign-in subject, or an
+
+        operation that needs a signed-in person (`session_required`); a field or
+
+        operation only the project''s secret key may set (`secret_key_required`);
+
+        a guest device registering a push token a person holds
+
+        (`token_held_by_person`); no proof at all (`no_proof`); an anonymous device
+
+        id sent to create-web-checkout without its device key (`no_device`); an iOS
+
+        purchase from a session or device without a StoreKit 2 signed
+
+        transaction (`store_signed_transaction_required`).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ProofInvalid:
+      x-billdog-error-code: PROOF_INVALID
+      x-billdog-status: 401
+      description: '401 `PROOF_INVALID`. A presented proof failed. `details.proof` is
+
+        `session`, `device` or `identity_hash`; `details.reason` is e.g.
+
+        `signature`, `wrong_environment`, `wrong_subject`, `malformed`,
+
+        `absent` (unknown device where none may be created), `unclaimable`,
+
+        `revoked`, or `unsupported` (a static identity hash was presented).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TargetMismatch:
+      x-billdog-error-code: ACCESS_DENIED
+      x-billdog-status: 403
+      description: '403 `ACCESS_DENIED` with `details.reason: ''target_mismatch''` and
+
+        `details.selector` (`customer_id`, `app_user_id`, `token`): the body
+
+        names a customer other than the one the caller proved.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    VirtualCurrencyBalances:
+      description: '`data` is one balance when `currency_id` was sent (`balance`,
+
+        `last_updated`, `currency`), else `balances` for every active currency.
+
+        Source: `handleGetBalance` in the server handler.'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                enum:
+                - true
+              data:
+                oneOf:
+                - type: object
+                  required:
+                  - balance
+                  - currency
+                  properties:
+                    balance:
+                      type: number
+                    last_updated:
+                      type:
+                      - string
+                      - 'null'
+                      format: date-time
+                    currency:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        code:
+                          type: string
+                        name:
+                          type: string
+                - type: object
+                  required:
+                  - balances
+                  properties:
+                    balances:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          currency:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                                format: uuid
+                              code:
+                                type: string
+                              name:
+                                type: string
+                              description:
+                                type:
+                                - string
+                                - 'null'
+                              icon:
+                                type:
+                                - string
+                                - 'null'
+                          balance:
+                            type: number
+              meta:
+                type: object
+                additionalProperties: true
+    VirtualCurrencyHistory:
+      description: 'Newest first. `total` is the number of rows returned, not the size of the
+
+        ledger. Source: `handleGetTransactionHistory` in
+
+        the server handler.'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                enum:
+                - true
+              data:
+                type: object
+                properties:
+                  transactions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        currency_id:
+                          type: string
+                          format: uuid
+                        currency_name:
+                          type: string
+                        currency_code:
+                          type: string
+                        amount:
+                          type: number
+                          description: Signed; a spend is negative.
+                        balance_after:
+                          type:
+                          - number
+                          - 'null'
+                        type:
+                          type: string
+                          description: 'The stored ledger type, lower case: grant, spend, earn, purchase, or a type written
+                            by expiry or adjustments.'
+                        reason:
+                          type:
+                          - string
+                          - 'null'
+                        metadata:
+                          type:
+                          - object
+                          - 'null'
+                          additionalProperties: true
+                        created_at:
+                          type: string
+                          format: date-time
+                  total:
+                    type: integer
+              meta:
+                type: object
+                additionalProperties: true
+    CustomerNotFound:
+      x-billdog-error-code: CUSTOMER_NOT_FOUND
+      x-billdog-status: 404
+      description: '404 `CUSTOMER_NOT_FOUND`. A secret-key selector resolved to nothing
+
+        reachable in the key''s project and environment. Never answered to a
+
+        session or device caller (their target is the proof''s).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

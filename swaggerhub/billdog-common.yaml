@@ -1,0 +1,2006 @@
+openapi: 3.1.0
+info:
+  title: BillDog Common Components
+  version: 1.0.0
+  description: Reusable OpenAPI 3.1.0 Domain for the BillDog API platform — shared schemas (Error, Offering, Package, Product,
+    Placement, PaywallConfiguration, CustomerInfoResponse, AuthEnvelope, SessionClaims), standard authority & HTTP error responses,
+    and security schemes (X-BillDog-API-Key, X-BillDog-Session, X-BillDog-Device, analyticsApiKey, scimToken).
+  contact:
+    name: BillDog Support
+    url: https://billdog.io/support
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-BillDog-API-Key
+      description: 'BillDog project key.
+
+        Public keys `bd_public_live_…` / `bd_public_test_…` belong in clients;
+
+        secret keys `bd_secret_live_…` / `bd_secret_test_…` belong on your
+
+        server. The key is read from this header first, then, on endpoints
+
+        that parse a JSON body for it, from the body field `api_key`. Nothing
+
+        else carries a key: `Authorization: Bearer` is never read as one (it
+
+        holds a JWT or nothing), and a `?api_key=` query parameter is ignored.
+
+        The prefix selects the environment (`test` = sandbox, `live` =
+
+        production).'
+    billdogSession:
+      type: apiKey
+      in: header
+      name: X-BillDog-Session
+      description: 'A BillDog Auth access token (Ed25519 JWT signed by the project''s
+
+        environment-scoped key). Proves the session''s own customer. An
+
+        impersonation token or a session that is not `active` is treated as
+
+        absent, not as a proof.'
+    billdogDevice:
+      type: apiKey
+      in: header
+      name: X-BillDog-Device
+      description: 'The install''s anonymous id (`$BillDogAnonymousID:…`). Only a proof
+
+        together with `X-BillDog-Device-Key`; alone it is a label and proves
+
+        nothing.'
+    billdogDeviceKey:
+      type: apiKey
+      in: header
+      name: X-BillDog-Device-Key
+      description: 'The install''s device key: `bdk_` + 43 base64url characters (32 random
+
+        bytes), regex `^bdk_[A-Za-z0-9_-]{43}$`. The server stores only its
+
+        SHA-256, bound when it CREATES the device''s customer row; it is never
+
+        attached to an existing customer. Malformed → 401 PROOF_INVALID.'
+    billdogApiKey:
+      type: apiKey
+      in: header
+      name: X-BillDog-API-Key
+      description: 'BillDog project key, read from this header only. Auth endpoints accept any valid
+
+        project key (clients send the **public** key `bd_public_live_…` /
+
+        `bd_public_test_…`); admin endpoints take a **secret** key. Every key
+
+        failure on an auth endpoint is answered as `INVALID_API_KEY`, with the
+
+        specific reason in the message.'
+    scimToken:
+      type: http
+      scheme: bearer
+      description: 'A SCIM provisioning token minted against one SSO connection. The prefix
+
+        selects the environment and must match the connection''s. Any token that
+
+        is not a SCIM key bound to a connection is refused with 403, however
+
+        privileged it is elsewhere.'
+    analyticsApiKey:
+      type: http
+      scheme: bearer
+      description: 'A BillDog analytics (AI assistant / MCP) key `bd_mcp_…`, created on the
+
+        dashboard''s MCP keys page and stored hashed in `analytics_api_keys`.
+
+        Sent as `Authorization: Bearer <key>`. It must be active, unexpired and
+
+        carry the `read` scope. An SDK key (`bd_public_…` / `bd_secret_…`) is
+
+        refused (`public-analytics-api/index.ts`). Used only by
+
+        `/public-analytics-api`.'
+  responses:
+    BadRequest:
+      description: Validation failed on request body or query params.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: 'Authentication failed. `error.code` is one of:
+
+        `INVALID_API_KEY` (no key sent), `INVALID_KEY` (unknown key, or the key''s
+
+        prefix disagrees with its stored environment), `INVALID_KEY_FORMAT`,
+
+        `KEY_REVOKED`, `KEY_EXPIRED`, `UNAUTHORIZED`, `MISSING_API_KEY` (no
+
+        `X-BillDog-API-Key` header on sdk-config), `WRONG_KEY_TYPE` (a key of
+
+        another family, such as an analytics `bd_mcp_` key, on an SDK endpoint).
+
+        Auth endpoints answer every key failure as `INVALID_API_KEY`.
+
+        A key that could not be checked is not a 401: it is a 503
+
+        `SERVICE_UNAVAILABLE`, and the same request can be retried.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: 'Caller authenticated but lacks permission. `error.code` is one of:
+
+        `INSUFFICIENT_PERMISSIONS`, `ACCESS_DENIED`, `FORBIDDEN`, `PROJECT_DISABLED`,
+
+        `PROJECT_ARCHIVED`, `PROJECT_DELETED`, or `ACCOUNT_SUSPENDED` (live keys
+
+        whose owner account is suspended for non-payment).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: 'Target resource not found. `error.code` is one of: `NOT_FOUND`,
+
+        `PAYWALL_NOT_FOUND`, `OFFERING_NOT_FOUND`, `CUSTOMER_NOT_FOUND`,
+
+        `PRODUCT_NOT_FOUND`.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: Request conflicts with current resource state (e.g., already exists).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RateLimited:
+      description: 'Per-API-key or per-IP rate limit exceeded. `error.code` is
+
+        `RATE_LIMITED`. Every 429 sends a `Retry-After` header (seconds): the
+
+        limiter''s own window where it knows one, otherwise 60.'
+      headers:
+        Retry-After:
+          required: true
+          schema:
+            type: integer
+          description: Seconds the client should wait before retrying.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ServerError:
+      description: 'Internal server error. `error.code` is one of: `INTERNAL_ERROR`,
+
+        `DATABASE_ERROR`, `CONFIGURATION_ERROR`, `EXTERNAL_SERVICE_ERROR`,
+
+        `PROJECT_VALIDATION_ERROR` (the key''s project could not be checked).
+
+        An `INTERNAL_ERROR` or `DATABASE_ERROR` says only that the request failed:
+
+        its `message` is the code''s fixed message ("An internal error occurred",
+
+        "Database operation failed") and it has no `details`, unless an endpoint
+
+        documents a fixed sentence of its own. Quote `meta.request_id` to support:
+
+        the cause is logged under it.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PayloadTooLarge:
+      description: 413 `INVALID_REQUEST`. The request body's `Content-Length` exceeds 64 KB.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ProofRequired:
+      x-billdog-error-code: PROOF_REQUIRED
+      x-billdog-status: 403
+      description: '403 `PROOF_REQUIRED`. The operation acts for a customer and the request
+
+        carried no acceptable proof: a public key alone, a session that is not
+
+        strict (`details.reason` `mfa_pending` / `impersonation`), a device
+
+        whose guest was adopted into a person (`device_adopted`), or a secret
+
+        key the project does not own (`key_not_project_owned`). Also: a device
+
+        naming a logged-in label held by a BillDog Auth sign-in subject, or an
+
+        operation that needs a signed-in person (`session_required`); a field or
+
+        operation only the project''s secret key may set (`secret_key_required`);
+
+        a guest device registering a push token a person holds
+
+        (`token_held_by_person`); no proof at all (`no_proof`); an anonymous device
+
+        id sent to create-web-checkout without its device key (`no_device`); an iOS
+
+        purchase from a session or device without a StoreKit 2 signed
+
+        transaction (`store_signed_transaction_required`).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ProofInvalid:
+      x-billdog-error-code: PROOF_INVALID
+      x-billdog-status: 401
+      description: '401 `PROOF_INVALID`. A presented proof failed. `details.proof` is
+
+        `session`, `device` or `identity_hash`; `details.reason` is e.g.
+
+        `signature`, `wrong_environment`, `wrong_subject`, `malformed`,
+
+        `absent` (unknown device where none may be created), `unclaimable`,
+
+        `revoked`, or `unsupported` (a static identity hash was presented).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ReauthRequired:
+      x-billdog-error-code: REAUTH_REQUIRED
+      x-billdog-status: 403
+      description: '403 `REAUTH_REQUIRED`. The session is valid but what it proved is older
+
+        than `details.max_age_seconds`. `/auth-account-delete` needs a sign-in
+
+        within 900 seconds. `/auth-passkey` (`register-begin`,
+
+        `register-finish`, `delete`) and `/auth-user-factors` (every action
+
+        except `list`) share one rule: with a verified authenticator, a second
+
+        factor within 300 seconds (`details.factor: second`); without one, a
+
+        sign-in within 600 seconds (`details.factor: first`). Sign in again and
+
+        retry; refreshing the token does not clear it.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TargetMismatch:
+      x-billdog-error-code: ACCESS_DENIED
+      x-billdog-status: 403
+      description: '403 `ACCESS_DENIED` with `details.reason: ''target_mismatch''` and
+
+        `details.selector` (`customer_id`, `app_user_id`, `token`): the body
+
+        names a customer other than the one the caller proved.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    VirtualCurrencyBalances:
+      description: '`data` is one balance when `currency_id` was sent (`balance`,
+
+        `last_updated`, `currency`), else `balances` for every active currency.
+
+        Source: `handleGetBalance` in the server handler.'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                enum:
+                - true
+              data:
+                oneOf:
+                - type: object
+                  required:
+                  - balance
+                  - currency
+                  properties:
+                    balance:
+                      type: number
+                    last_updated:
+                      type:
+                      - string
+                      - 'null'
+                      format: date-time
+                    currency:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        code:
+                          type: string
+                        name:
+                          type: string
+                - type: object
+                  required:
+                  - balances
+                  properties:
+                    balances:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          currency:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                                format: uuid
+                              code:
+                                type: string
+                              name:
+                                type: string
+                              description:
+                                type:
+                                - string
+                                - 'null'
+                              icon:
+                                type:
+                                - string
+                                - 'null'
+                          balance:
+                            type: number
+              meta:
+                type: object
+                additionalProperties: true
+    VirtualCurrencyHistory:
+      description: 'Newest first. `total` is the number of rows returned, not the size of the
+
+        ledger. Source: `handleGetTransactionHistory` in
+
+        the server handler.'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                enum:
+                - true
+              data:
+                type: object
+                properties:
+                  transactions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        currency_id:
+                          type: string
+                          format: uuid
+                        currency_name:
+                          type: string
+                        currency_code:
+                          type: string
+                        amount:
+                          type: number
+                          description: Signed; a spend is negative.
+                        balance_after:
+                          type:
+                          - number
+                          - 'null'
+                        type:
+                          type: string
+                          description: 'The stored ledger type, lower case: grant, spend, earn, purchase, or a type written
+                            by expiry or adjustments.'
+                        reason:
+                          type:
+                          - string
+                          - 'null'
+                        metadata:
+                          type:
+                          - object
+                          - 'null'
+                          additionalProperties: true
+                        created_at:
+                          type: string
+                          format: date-time
+                  total:
+                    type: integer
+              meta:
+                type: object
+                additionalProperties: true
+    CustomerNotFound:
+      x-billdog-error-code: CUSTOMER_NOT_FOUND
+      x-billdog-status: 404
+      description: '404 `CUSTOMER_NOT_FOUND`. A secret-key selector resolved to nothing
+
+        reachable in the key''s project and environment. Never answered to a
+
+        session or device caller (their target is the proof''s).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PurchaseOwnerConflict:
+      x-billdog-error-code: PURCHASE_OWNER_CONFLICT
+      x-billdog-status: 409
+      description: '409 `PURCHASE_OWNER_CONFLICT`. The store purchase belongs to another
+
+        customer and this post may not take it: the receipt is not paid, the
+
+        project''s `receipt_collision_policy` is `refuse`, or the purchase lives
+
+        in the other environment. Nothing was written.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PlacementNotFound:
+      x-billdog-error-code: PLACEMENT_NOT_FOUND
+      x-billdog-status: 404
+      description: '404 `PLACEMENT_NOT_FOUND` (headless mode). The project has no placement
+
+        with `details.placement_identifier`. It is never answered with the
+
+        default offering. On `get-wall-for-placement` a 404 may instead be
+
+        `CUSTOMER_NOT_FOUND`: a secret key''s `customer_id` names no customer of
+
+        the project.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    AuthEnvelope:
+      type: object
+      description: 'The standard BillDog envelope. Every auth endpoint returns it
+
+        (`auth-introspect` too: `data.{ active, claims }`), except `auth-jwks`,
+
+        which returns a raw JWKS, and the SAML ACS / metadata routes, which
+
+        answer HTML / XML.'
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          additionalProperties: true
+        meta:
+          type: object
+          properties:
+            request_id:
+              type: string
+            api_version:
+              type: string
+            timestamp:
+              type: string
+              format: date-time
+    IdentifierKind:
+      type: string
+      enum:
+      - email
+      - phone
+      - username
+      default: email
+      description: 'Selects the identity row server-side and the canonicalisation applied to
+
+        the value. **Not a hint.** A phone sign-in that leaves this at the
+
+        default looks a phone number up among email addresses, matches nothing,
+
+        and returns the ordinary opaque 401.'
+    TimestampInput:
+      type: string
+      description: 'A point in time: an ISO 8601 date-time with `Z` or an offset
+
+        (`2026-12-01T10:00:00Z`, `2026-12-01T10:00:00.000+05:30`) or a date
+
+        (`2026-12-01`, midnight UTC). Stored in UTC. Anything else is 400
+
+        `VALIDATION_ERROR` naming the field. Source: `TimestampInputSchema` in
+
+        the server handler.'
+    AuthStrategy:
+      type: string
+      enum:
+      - password
+      - email_code
+      - sms_code
+      - totp
+      - backup_code
+    CodePurpose:
+      type: string
+      enum:
+      - sign_in
+      - verify_identifier
+      - reset_password
+      default: sign_in
+      description: '`reset_password` codes **cannot complete a sign-in** — they are refused
+
+        by `auth-attempt`. Otherwise "forgot password" would be a full
+
+        authentication bypass for anyone able to request one for an address.'
+    AttemptResult:
+      type: object
+      description: 'Either a session, or a demand for a second factor. Callers **must**
+
+        check `mfa_required` before reading `session_token`: against an enrolled
+
+        account a correct first factor issues no session.'
+      properties:
+        session_token:
+          type:
+          - string
+          - 'null'
+        refresh_token:
+          type: string
+        expires_in:
+          type: integer
+        session_id:
+          type: string
+          format: uuid
+        customer_id:
+          type:
+          - string
+          - 'null'
+        mfa_required:
+          type: boolean
+        mfa_token:
+          type: string
+          description: 'Single-use, 5-minute lifetime. **Spent before the code is
+
+            verified**, so a wrong second factor invalidates it — the flow
+
+            restarts at the first factor rather than retrying.'
+        mfa_expires_in:
+          type: integer
+          example: 300
+    SessionClaims:
+      type: object
+      description: The claim set inside a session token.
+      properties:
+        iss:
+          type: string
+        sub:
+          type: string
+          description: The USER — who signed in.
+        cus:
+          type: string
+          description: The CUSTOMER — what they own.
+        sid:
+          type: string
+        aud:
+          type: string
+          description: Project id.
+        env:
+          type: string
+          enum:
+          - production
+          - sandbox
+          description: 'Load-bearing. Signing keys are environment-scoped, so a sandbox
+
+            token cannot verify against production keys.'
+        ent:
+          type: array
+          items:
+            type: string
+          description: Materialised entitlements. Capped at 64.
+        ent_truncated:
+          type: boolean
+          description: 'True when `ent` hit the cap. **Never treat a truncated list as
+
+            complete** — doing so turns a paying customer into a free one.'
+        fva:
+          type: array
+          items:
+            type: integer
+          description: Minutes since first / second factor. Second is -1 if none.
+        sts:
+          type: string
+        trs:
+          type: string
+          enum:
+          - proven
+        o:
+          type: object
+          description: Active organization. Absent on a personal session.
+          properties:
+            id:
+              type: string
+            slg:
+              type: string
+            rol:
+              type: string
+              enum:
+              - org:admin
+              - org:member
+        act:
+          type: object
+          description: Present only on an impersonation — who is really driving.
+        exp:
+          type: integer
+        iat:
+          type: integer
+        nbf:
+          type: integer
+        jti:
+          type: string
+    Error:
+      type: object
+      description: 'The error envelope every edge function emits: `{ success: false, error:
+
+        { code, message, details? }, meta: { request_id, api_version,
+
+        timestamp } }`. Authority refusals put their refinement under
+
+        `error.details` (`reason`, `proof`, `selector`, `max_age_seconds`, …).'
+      required:
+      - success
+      - error
+      properties:
+        success:
+          type: boolean
+          enum:
+          - false
+          description: Always false for error responses (mirrors success-response envelope).
+        error:
+          type: object
+          required:
+          - code
+          - message
+          properties:
+            code:
+              type: string
+              description: 'Stable machine-readable error code from the server handler.
+
+                Examples: INVALID_API_KEY, KEY_EXPIRED, UNAUTHORIZED,
+
+                INSUFFICIENT_PERMISSIONS, RATE_LIMITED, NOT_FOUND,
+
+                VALIDATION_ERROR, DATABASE_ERROR, EXTERNAL_SERVICE_ERROR.'
+              example: INVALID_API_KEY
+            message:
+              type: string
+              description: Human-readable explanation. Not safe to display verbatim to end users (may leak diagnostic info);
+                use `code` for routing UX.
+              example: Invalid API key
+            details:
+              type: object
+              description: Optional structured detail (varies by code; e.g. validation errors carry the failing field).
+              additionalProperties: true
+        meta:
+          type: object
+          description: Per-request metadata (request id, timestamp, processing time).
+          properties:
+            request_id:
+              type: string
+            timestamp:
+              type: string
+              format: date-time
+            processing_ms:
+              type: integer
+    ApiKeyValidationResponse:
+      type: object
+      description: '`data` of validate-api-key. An invalid key is an error answer, never `valid: false`.'
+      required:
+      - valid
+      - project_id
+      - environment
+      properties:
+        valid:
+          type: boolean
+          enum:
+          - true
+        project_id:
+          type: string
+          format: uuid
+        permissions:
+          type: object
+          properties:
+            read:
+              type: boolean
+            write:
+              type: boolean
+              description: False for a public key; true for a project secret key.
+            client_write:
+              type: boolean
+              description: True for project public and secret keys (client-side writes such as events). the server handler.
+        environment:
+          type: string
+          enum:
+          - production
+          - sandbox
+    Product:
+      type: object
+      description: 'A `products` row as the offering reads embed it. Each endpoint selects
+
+        its own subset: list-offerings `expand` (`list-offerings/index.ts:92-129`)
+
+        and list-offering-packages `expand=product`. The table has no `type`,
+
+        `platform` or `currency` column (`product_type`, `target_platforms` and
+
+        `display_currency` are the real ones).'
+      required:
+      - id
+      - product_identifier
+      - display_name
+      properties:
+        id:
+          type: string
+          format: uuid
+        product_identifier:
+          type: string
+          example: com.app.premium.monthly
+        display_name:
+          type: string
+          example: Premium Monthly
+        description:
+          type:
+          - string
+          - 'null'
+        product_type:
+          type: string
+        product_kind:
+          type: string
+        provider:
+          type:
+          - string
+          - 'null'
+        provider_product_id:
+          type:
+          - string
+          - 'null'
+        price_usd:
+          type:
+          - number
+          - 'null'
+        intro_price_usd:
+          type:
+          - number
+          - 'null'
+        intro_duration:
+          type:
+          - integer
+          - 'null'
+        intro_period:
+          type:
+          - string
+          - 'null'
+        intro_cycles:
+          type:
+          - integer
+          - 'null'
+        trial_duration_days:
+          type:
+          - integer
+          - 'null'
+        subscription_duration:
+          type:
+          - string
+          - 'null'
+        display_price_string:
+          type:
+          - string
+          - 'null'
+        display_currency:
+          type:
+          - string
+          - 'null'
+        display_period:
+          type:
+          - string
+          - 'null'
+        app_store_product_id:
+          type:
+          - string
+          - 'null'
+        play_store_product_id:
+          type:
+          - string
+          - 'null'
+        stripe_product_id:
+          type:
+          - string
+          - 'null'
+        stripe_price_id:
+          type:
+          - string
+          - 'null'
+    Package:
+      type: object
+      required:
+      - id
+      - package_identifier
+      properties:
+        id:
+          type: string
+          format: uuid
+        package_identifier:
+          type: string
+          example: monthly_premium
+        package_type:
+          type:
+          - string
+          - 'null'
+          description: Free text (column default `custom`); not an enum.
+        position:
+          type:
+          - integer
+          - 'null'
+        metadata:
+          type:
+          - object
+          - 'null'
+          additionalProperties: true
+        product_id:
+          type: string
+          format: uuid
+        app_store_promo_offer_id:
+          type:
+          - string
+          - 'null'
+        play_offer_id:
+          type:
+          - string
+          - 'null'
+        product:
+          $ref: '#/components/schemas/Product'
+    PaywallInfo:
+      type: object
+      required:
+      - id
+      - identifier
+      - name
+      - configuration
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        identifier:
+          type: string
+          example: default_paywall
+        name:
+          type: string
+          example: Default Paywall
+        configuration:
+          type: object
+          additionalProperties: true
+          description: Paywall UI configuration
+        version:
+          type: integer
+          minimum: 1
+    PaywallOffering:
+      type: object
+      properties:
+        is_primary:
+          type: boolean
+        paywall:
+          $ref: '#/components/schemas/PaywallInfo'
+    Offering:
+      type: object
+      required:
+      - id
+      - identifier
+      - display_name
+      properties:
+        id:
+          type: string
+          format: uuid
+        identifier:
+          type: string
+          example: default
+        display_name:
+          type: string
+          example: Default Offering
+        description:
+          type: string
+        metadata:
+          type: object
+          additionalProperties: true
+        is_current:
+          type: boolean
+        is_default:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+          description: Returned by create/update (full row); list-offerings does not select it.
+        offering_packages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Package'
+        notes:
+          type:
+          - string
+          - 'null'
+        project_id:
+          type: string
+          format: uuid
+        created_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        updated_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        wall_offerings:
+          type: array
+          description: Not returned today; list-offerings `expand=paywall` is 500 `DATABASE_ERROR`.
+          items:
+            $ref: '#/components/schemas/PaywallOffering'
+    ProductWire:
+      type: object
+      description: A product as `get-wall-for-placement` serves it.
+      properties:
+        id:
+          type: string
+          format: uuid
+        product_identifier:
+          type: string
+        display_name:
+          type:
+          - string
+          - 'null'
+        description:
+          type:
+          - string
+          - 'null'
+        product_type:
+          type: string
+        subscription_period:
+          type: string
+          description: The product's subscription period ('' when none); the `products.subscription_duration` column is served
+            under this name only.
+        trial_duration_days:
+          type:
+          - integer
+          - 'null'
+        price_usd:
+          type:
+          - number
+          - 'null'
+        intro_price_usd:
+          type:
+          - number
+          - 'null'
+        intro_duration:
+          type:
+          - integer
+          - 'null'
+        intro_period:
+          type:
+          - string
+          - 'null'
+        intro_cycles:
+          type:
+          - integer
+          - 'null'
+        app_store_product_id:
+          type:
+          - string
+          - 'null'
+        play_store_product_id:
+          type:
+          - string
+          - 'null'
+        amazon_store_product_id:
+          type:
+          - string
+          - 'null'
+        roku_store_product_id:
+          type:
+          - string
+          - 'null'
+        stripe_product_id:
+          type:
+          - string
+          - 'null'
+        stripe_price_id:
+          type:
+          - string
+          - 'null'
+        razorpay_plan_id:
+          type:
+          - string
+          - 'null'
+        web_enabled:
+          type:
+          - boolean
+          - 'null'
+        target_platforms:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+    PackageWire:
+      type: object
+      description: A package as served (`buildOfferingValue`). Packages the caller's platform cannot purchase are dropped.
+      required:
+      - id
+      - identifier
+      properties:
+        id:
+          type: string
+          format: uuid
+        identifier:
+          type: string
+          description: The package identifier.
+        package_type:
+          type:
+          - string
+          - 'null'
+        position:
+          type:
+          - integer
+          - 'null'
+        metadata:
+          type: object
+          additionalProperties: true
+        app_store_promo_offer_id:
+          type:
+          - string
+          - 'null'
+        play_offer_id:
+          type:
+          - string
+          - 'null'
+        product:
+          oneOf:
+          - $ref: '#/components/schemas/ProductWire'
+          - type: 'null'
+    OfferingWire:
+      type: object
+      description: An offering as served (`buildOfferingValue`, snake_case).
+      required:
+      - id
+      - identifier
+      - packages
+      properties:
+        id:
+          type: string
+          format: uuid
+        identifier:
+          type: string
+        display_name:
+          type:
+          - string
+          - 'null'
+        description:
+          type:
+          - string
+          - 'null'
+        is_current:
+          type: boolean
+          description: In a headless `offerings` list, true on exactly the offering the server selected (the one also returned
+            as `offering`), false on every other.
+        is_default:
+          type:
+          - boolean
+          - 'null'
+          description: The stored flag.
+        metadata:
+          type: object
+          additionalProperties: true
+        version:
+          type:
+          - integer
+          - 'null'
+        packages:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackageWire'
+    PlacementBlock:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        identifier:
+          type: string
+        display_name:
+          type:
+          - string
+          - 'null'
+        description:
+          type:
+          - string
+          - 'null'
+        metadata:
+          type: object
+          additionalProperties: true
+        source:
+          type: string
+          description: '`dashboard`, or `sdk_autocreated` for a placement first seen from a hosted read.'
+    PlacementPresentation:
+      type: object
+      required:
+      - gated
+      - holdout
+      - required_entitlement
+      properties:
+        gated:
+          type: boolean
+          description: Reaching this placement requires access. In headless mode the app owns the gate.
+        required_entitlement:
+          type:
+          - string
+          - 'null'
+          description: 'The entitlement identifier a gated placement requires (`placements.required_entitlement_id`). null
+            = any active entitlement; always null when `gated` is false. `hasAccessForPlacement`: gated -> the customer holds
+            this if non-null, otherwise any active entitlement.'
+        holdout:
+          type: boolean
+          description: This caller is in a holdout group. Present nothing.
+        withheld:
+          type: boolean
+          description: Present only when true. `offering` is null because this caller was excluded, not because nothing is
+            configured.
+        withheld_reason:
+          type: string
+          enum:
+          - holdout
+          - audience_excluded
+          - wall_inactive
+          description: '`wall_inactive` is hosted-only.'
+    PlacementExperiment:
+      type: object
+      required:
+      - experiment_id
+      properties:
+        experiment_id:
+          type: string
+        variant_id:
+          type: string
+        variant_name:
+          type: string
+    PlacementCampaign:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        audience_id:
+          type: string
+        audience_name:
+          type: string
+    EntitlementCatalogueItem:
+      type: object
+      description: One entry of the project's entitlement catalogue (`ENTITLEMENT_COLS`). What can be granted, not what the
+        caller holds.
+      properties:
+        id:
+          type: string
+          format: uuid
+        identifier:
+          type: string
+        display_name:
+          type:
+          - string
+          - 'null'
+        description:
+          type:
+          - string
+          - 'null'
+    HeadlessPlacementData:
+      type: object
+      description: '`data` of a `render_mode: headless` answer (`serveHeadless`).'
+      required:
+      - mode
+      - placement
+      - paywall
+      - resources
+      - offering
+      - offerings
+      - entitlements
+      - experiment
+      - campaign
+      - presentation
+      - web_enabled
+      - web_slug
+      properties:
+        mode:
+          type: string
+          enum:
+          - headless
+        placement:
+          oneOf:
+          - $ref: '#/components/schemas/PlacementBlock'
+          - type: 'null'
+          description: Null when no placement was named (the project default read).
+        paywall:
+          type: 'null'
+          description: Always null. A headless read never reads or returns a wall.
+        resources:
+          type: 'null'
+          description: Always null — there is no wall.
+        offering:
+          oneOf:
+          - $ref: '#/components/schemas/OfferingWire'
+          - type: 'null'
+          description: THE offering selected for this caller. Null when none was selected; clients show nothing and never
+            substitute an entry of `offerings`.
+        offerings:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferingWire'
+          description: Every offering of the project; `is_current` is true on exactly the selected one.
+        entitlements:
+          type: array
+          items:
+            $ref: '#/components/schemas/EntitlementCatalogueItem'
+        experiment:
+          oneOf:
+          - $ref: '#/components/schemas/PlacementExperiment'
+          - type: 'null'
+        campaign:
+          oneOf:
+          - $ref: '#/components/schemas/PlacementCampaign'
+          - type: 'null'
+        presentation:
+          $ref: '#/components/schemas/PlacementPresentation'
+        web_enabled:
+          type: boolean
+        web_slug:
+          type:
+          - string
+          - 'null'
+    HostedWallResources:
+      type: object
+      description: Asset warm-up hints and the font faces native SDKs register before drawing (`buildHostedWallResources`).
+      properties:
+        images:
+          type: array
+          items:
+            type: string
+        videos:
+          type: array
+          items:
+            type: string
+        lottie:
+          type: array
+          items:
+            type: string
+        fontFamilies:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        fonts:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        truncated:
+          type: boolean
+    HostedPlacementData:
+      type: object
+      description: '`data` of a `render_mode: hosted` answer (`serveHosted`).'
+      required:
+      - mode
+      - placement
+      - paywall
+      - resources
+      - offering
+      - experiment
+      - campaign
+      - presentation
+      - web_enabled
+      - web_slug
+      properties:
+        mode:
+          type: string
+          enum:
+          - hosted
+        placement:
+          $ref: '#/components/schemas/PlacementBlock'
+        paywall:
+          type:
+          - object
+          - 'null'
+          description: The wall with its device-category `configurations` (`serializeHostedPaywall`), audience-conditional
+            intro eligibility resolved for this caller; null when the placement resolves no wall. Render it as returned.
+          additionalProperties: true
+        resources:
+          oneOf:
+          - $ref: '#/components/schemas/HostedWallResources'
+          - type: 'null'
+          description: The asset + font manifest of `paywall`; null with no wall, or when it could not be built.
+        offering:
+          oneOf:
+          - $ref: '#/components/schemas/OfferingWire'
+          - type: 'null'
+        experiment:
+          oneOf:
+          - $ref: '#/components/schemas/PlacementExperiment'
+          - type: 'null'
+        campaign:
+          oneOf:
+          - $ref: '#/components/schemas/PlacementCampaign'
+          - type: 'null'
+        presentation:
+          $ref: '#/components/schemas/PlacementPresentation'
+        web_enabled:
+          type: boolean
+        web_slug:
+          type:
+          - string
+          - 'null'
+        oauth_providers:
+          type: object
+          additionalProperties: true
+          description: Present only when the project has public OAuth providers.
+    EntitlementInfoResponse:
+      type: object
+      description: One active grant as `get-customer-info` / `restore-purchases` serve it (camelCase).
+      required:
+      - identifier
+      - isActive
+      properties:
+        identifier:
+          type: string
+        displayName:
+          type:
+          - string
+          - 'null'
+        isActive:
+          type: boolean
+        expiresAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Null for a lifetime grant, and for a web subscription until Stripe ends it (`isLifetime` is then true).
+        store:
+          type:
+          - string
+          - 'null'
+          description: 'The grant''s source, not the store''s name: `store_purchase` (App Store or Google Play), `web_purchase`,
+            `subscription`, …'
+        grantedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        willRenew:
+          type: boolean
+        isLifetime:
+          type: boolean
+        state:
+          type: string
+          enum:
+          - active
+          - trial
+          - grace_period
+          - billing_retry
+          description: From the subscription behind the grant. `grace_period` while its grace runs; `billing_retry` while
+            a renewal failed and the store is retrying it with access still running (a Stripe retry). An auto-renew-off subscription
+            stays `active` (see `willRenew`).
+        productIds:
+          type: array
+          items:
+            type: string
+        startsAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        renewedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        latestProductId:
+          type:
+          - string
+          - 'null'
+        commitment:
+          $ref: '#/components/schemas/SubscriptionCommitment'
+        renewalInfo:
+          type:
+          - object
+          - 'null'
+          description: The renewal lifecycle of the subscription behind the grant; null for a grant with no subscription.
+            Every boolean is always present.
+          properties:
+            willAutoRenew:
+              type: boolean
+            isInBillingRetry:
+              type: boolean
+            isInGracePeriod:
+              type: boolean
+            gracePeriodExpiresAt:
+              type:
+              - string
+              - 'null'
+              format: date-time
+            expirationReason:
+              type:
+              - string
+              - 'null'
+            autoRenewProductId:
+              type:
+              - string
+              - 'null'
+            lifecycleState:
+              type: string
+              enum:
+              - subscribed
+              - inGracePeriod
+              - inBillingRetry
+        billingIssueDetectedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the open payment problem (grace or billing retry) was detected; null when none (RevenueCat's billingIssueDetectedAt).
+    SubscriptionCommitment:
+      type:
+      - object
+      - 'null'
+      description: 'Apple''s monthly billing with a 12-month commitment: the customer pays month by month and owes the payments
+        to `expiresAt`. Null for every other billing plan. `willRenew` false means the customer cancelled: no new commitment
+        follows, but the remaining payments (and access) continue.'
+      properties:
+        expiresAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        willRenew:
+          type: boolean
+        periodNumber:
+          type:
+          - integer
+          - 'null'
+          description: This payment's place in the commitment (1–12).
+        totalPeriods:
+          type:
+          - integer
+          - 'null'
+    CustomerInfoResponse:
+      type: object
+      description: '`data` of `get-customer-info`.'
+      properties:
+        userId:
+          type: string
+          description: The person-scoped app_user_id the request named (a device's logIn id) when it is not an anonymous id;
+            otherwise the customer's app_user_id.
+        originalAppUserId:
+          type: string
+        firstSeenAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        lastSeenAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        entitlements:
+          type: array
+          items:
+            $ref: '#/components/schemas/EntitlementInfoResponse'
+        activeSubscriptions:
+          type: array
+          items:
+            type: string
+          description: Product identifiers of active subscriptions.
+        purchasedProductIds:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: 'Product identifiers of everything the customer has bought, expired subscriptions and used-up consumables
+            included; refunded, revoked and transferred purchases are not listed. It is purchase history, not access: check
+            entitlements to unlock content. null when the server could not read the history.'
+        subscriptionExpirationDates:
+          type: object
+          description: When each active subscription's access ends (its expiry, grace included), keyed as in activeSubscriptions;
+            null means no end. Judge a cached answer against these when it is read.
+          additionalProperties:
+            type:
+            - string
+            - 'null'
+            format: date-time
+        requestDate:
+          type: string
+          format: date-time
+          description: The server's time when it produced this answer.
+        isInTrial:
+          type: boolean
+        isInGracePeriod:
+          type: boolean
+        isInBillingRetry:
+          type: boolean
+          description: A renewal of one of the customer's subscriptions failed and the store is still retrying it, for up
+            to 60 days (App Store billing retry, Play account hold, a Stripe retry). Customer-level because App Store and
+            Play retries run after access ended, when no entitlement is left to carry it.
+        billingIssueDetectedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the open payment problem (grace or billing retry) was detected; null when none.
+        hasExpiredSubscription:
+          type: boolean
+        isPaused:
+          type: boolean
+          description: One of the customer's subscriptions is paused (Google Play's pause); it renews when the pause ends.
+            Customer-wide, not per platform.
+        isNewUser:
+          type: boolean
+          description: True when this call created the customer row.
+        storeAccountToken:
+          type:
+          - string
+          - 'null'
+          description: Server-issued token the SDK sets as the store's account token (Apple appAccountToken, Play obfuscatedExternalAccountId)
+            so the store binds each new purchase to this customer. get-customer-info issues it on first read.
+        productEntitlementMapping:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        pendingRedemptions:
+          type: array
+          description: 'Web purchases this customer has paid for and not yet redeemed in the app, newest
+
+            first (up to 10). Only tokens that can be redeemed now: unused, unexpired, linked to
+
+            a paid purchase that was not refunded, failed, charged back or cancelled.'
+          items:
+            type: object
+            properties:
+              token:
+                type: string
+              tokenType:
+                type: string
+              productId:
+                type:
+                - string
+                - 'null'
+              expiresAt:
+                type:
+                - string
+                - 'null'
+                format: date-time
+        attributes:
+          type: object
+          properties:
+            email:
+              type:
+              - string
+              - 'null'
+            phoneNumber:
+              type:
+              - string
+              - 'null'
+            displayName:
+              type:
+              - string
+              - 'null'
+        attribution:
+          type: object
+          additionalProperties: true
+          properties:
+            network:
+              type:
+              - string
+              - 'null'
+            campaign:
+              type:
+              - string
+              - 'null'
+            mediaSource:
+              type:
+              - string
+              - 'null'
+    OfferingsPagination:
+      type: object
+      properties:
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        has_more:
+          type: boolean
+    OfferingsListResponse:
+      type: object
+      description: '`data` of list-offerings (`list-offerings/index.ts:199-208`).'
+      required:
+      - offerings
+      - current_offering
+      - all_offerings
+      - pagination
+      properties:
+        offerings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Offering'
+        current_offering:
+          oneOf:
+          - $ref: '#/components/schemas/Offering'
+          - type: 'null'
+        all_offerings:
+          type: object
+          description: The page's offerings keyed by identifier.
+          additionalProperties:
+            $ref: '#/components/schemas/Offering'
+        pagination:
+          $ref: '#/components/schemas/OfferingsPagination'
+    PaywallConfiguration:
+      type: object
+      description: 'The serialized hosted paywall:
+
+        `configurations` holds one renderer config per device class and always
+
+        has `phone_portrait`.'
+      required:
+      - id
+      - identifier
+      - version
+      - configurations
+      properties:
+        id:
+          type: string
+          format: uuid
+        identifier:
+          type: string
+        name:
+          type: string
+        version:
+          type: integer
+        wall_type:
+          type: string
+          description: Defaults to `paywall`.
+        schema_version:
+          type:
+          - string
+          - 'null'
+        render_mode:
+          type: string
+        configurations:
+          type: object
+          additionalProperties: true
+          description: Keyed by device class (`phone_portrait`, …).
+    PaywallVersionCheckResponse:
+      type: object
+      description: '`data` of check-wall-version (`check-wall-version/index.ts:84-91`); every field is always present.'
+      required:
+      - version
+      - schema_version
+      - last_updated
+      - has_update
+      - etag
+      - wall_id
+      properties:
+        version:
+          type: integer
+        schema_version:
+          type:
+          - string
+          - 'null'
+        last_updated:
+          type: string
+          format: date-time
+        has_update:
+          type: boolean
+        etag:
+          type: string
+        wall_id:
+          type: string
+          format: uuid
+    OfferingVersionCheckResponse:
+      type: object
+      description: '`data` of check-offering-version (`check-offering-version/index.ts:91-101`); every field is always present.'
+      required:
+      - offering_version
+      - offering_updated_at
+      - wall_version
+      - wall_updated_at
+      - has_update
+      - has_offering_update
+      - has_wall_update
+      - offering_id
+      - wall_id
+      properties:
+        offering_version:
+          type: integer
+        offering_updated_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        wall_version:
+          type:
+          - integer
+          - 'null'
+        wall_updated_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        has_update:
+          type: boolean
+        has_offering_update:
+          type: boolean
+        has_wall_update:
+          type: boolean
+        offering_id:
+          type: string
+          format: uuid
+        wall_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+    PurchaseRequest:
+      type: object
+      required:
+      - app_user_id
+      - receipt
+      - platform
+      properties:
+        api_key:
+          type: string
+          description: Optional when the X-BillDog-API-Key header carries the key (`validateJsonBodyWithApiKey`).
+        app_user_id:
+          type: string
+          minLength: 1
+        product_identifier:
+          type: string
+          maxLength: 255
+          description: Store SKU. Required unless `platform` is `ios` (400 otherwise); for iOS a hint only, the signed transaction
+            names its product.
+        platform:
+          type: string
+          description: Only `ios` and `android` are recorded; `web` is 400 and `amazon` / `roku` are 501 `STORE_NOT_SUPPORTED`.
+          enum:
+          - ios
+          - android
+          - web
+          - roku
+          - amazon
+        receipt:
+          type: string
+          minLength: 1
+          description: 'The platform-supplied receipt (required; there is no `receipt_data` or
+
+            `transaction_id` alias).
+
+            iOS: the StoreKit 2 signed transaction (`VerificationResult.jwsRepresentation`),
+
+            REQUIRED from a session or device caller as proof of possession and verified
+
+            against Apple''s certificate chain and the project''s bundle id; a bare
+
+            transaction id is accepted only from the project secret key. Android: the
+
+            Play purchase token. Amazon / Roku: the store receipt / transaction id.'
+        currency:
+          type: string
+          description: 'Ignored (`V1_IGNORED_FIELDS`, `process-purchase/index.ts:145-149`): the store answers for itself.'
+        source:
+          type: string
+          enum:
+          - INTERNAL
+          - EXTERNAL
+          - OBSERVED
+          description: How the SDK observed the transaction.
+        app_account_token:
+          type: string
+          description: 'Ignored (`V1_IGNORED_FIELDS`, `process-purchase/index.ts:145-149`): the store answers for itself.
+            The server issues its own token (`storeAccountToken` in get-customer-info).'
+        presented_offering_id:
+          type: string
+        presented_placement_id:
+          type: string
+        presented_paywall_id:
+          type: string
+        experiment_id:
+          type: string
+        variant_id:
+          type: string
+        user_id:
+          type: string
+          description: 'Ignored (`V1_IGNORED_FIELDS` in process-purchase): the customer is named by `app_user_id` or the proof.'
+        country:
+          type: string
+          minLength: 2
+          maxLength: 3
+          description: 'Storefront country, alpha-2 or alpha-3. Ignored (`V1_IGNORED_FIELDS`, `process-purchase/index.ts:145-149`):
+            the store answers for itself.'
+        ownership_type:
+          type: string
+          enum:
+          - PURCHASED
+          - FAMILY_SHARED
+          description: Ignored — the store-verified value is authoritative.
+        price_local:
+          type: number
+          description: Ignored — money fields come from the store only; a client value is never revenue.
+        gross_revenue_usd:
+          type: number
+          description: Ignored — money fields come from the store and the catalogue only; a client value is never revenue.
+        store_offer_id:
+          type: string
+          description: 'Ignored (`V1_IGNORED_FIELDS`, `process-purchase/index.ts:145-149`): the store answers for itself.'
+        store_offer_type:
+          type: string
+          enum:
+          - introductory
+          - promotional
+          - winback
+          - code
+          description: 'Ignored (`V1_IGNORED_FIELDS`, `process-purchase/index.ts:145-149`): the store answers for itself.'
+        is_in_intro_offer_period:
+          type: boolean
+          description: 'Ignored (`V1_IGNORED_FIELDS`, `process-purchase/index.ts:145-149`): the store answers for itself.'
+        external_updated_at:
+          type: string
+          format: date-time
+          description: 'Ignored (`V1_IGNORED_FIELDS`, `process-purchase/index.ts:145-149`): the store answers for itself.'
+        renewal_info:
+          type: object
+          description: 'Ignored (`V1_IGNORED_FIELDS`): renewal state comes from the store.
+
+            Subscription renewal flags decoded from
+
+            `Product.SubscriptionInfo.Status` (StoreKit 2) or its
+
+            Google Play equivalent.'
+          properties:
+            is_in_grace_period:
+              type: boolean
+            is_in_billing_retry:
+              type: boolean
+            expiration_reason:
+              type: string
+            will_auto_renew:
+              type: boolean
+        receipt_original_json:
+          type: string
+          description: 'Ignored (`V1_IGNORED_FIELDS`, `process-purchase/index.ts:145-149`): the store answers for itself.'
+        receipt_signature:
+          type: string
+          description: 'Ignored (`V1_IGNORED_FIELDS`, `process-purchase/index.ts:145-149`): the store answers for itself.'
+        web_order_line_item_id:
+          type: string
+          description: 'Ignored (`V1_IGNORED_FIELDS`): the verified transaction carries
+
+            its own. StoreKit 2 `Transaction.webOrderLineItemID`.'
+    Placement:
+      type: object
+      description: A `placements` row. list-placements adds `placement_offerings` with `expand=offerings`.
+      required:
+      - id
+      - identifier
+      - display_name
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        identifier:
+          type: string
+        display_name:
+          type: string
+        description:
+          type:
+          - string
+          - 'null'
+        metadata:
+          type:
+          - object
+          - 'null'
+          additionalProperties: true
+        source:
+          type: string
+        gates_access:
+          type: boolean
+        required_entitlement_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        web_enabled:
+          type:
+          - boolean
+          - 'null'
+        web_slug:
+          type:
+          - string
+          - 'null'
+        web_checkout_settings:
+          type:
+          - object
+          - 'null'
+          additionalProperties: true
+        created_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        updated_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        placement_offerings:
+          type: array
+          items:
+            type: object
+            properties:
+              priority:
+                type: integer
+              is_default:
+                type: boolean
+              offering:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  identifier:
+                    type: string
+                  display_name:
+                    type: string
+    HealthCheckResponse:
+      type: object
+      description: '`data` of health-check (`health-check/index.ts:16-23`).'
+      required:
+      - status
+      - checks
+      properties:
+        status:
+          type: string
+          enum:
+          - healthy
+          - degraded
+          - unhealthy
+        checks:
+          type: object
+          required:
+          - database
+          - storage
+          - functions
+          properties:
+            database:
+              $ref: '#/components/schemas/HealthCheckItem'
+            storage:
+              $ref: '#/components/schemas/HealthCheckItem'
+            functions:
+              $ref: '#/components/schemas/HealthCheckItem'
+    HealthCheckItem:
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          type: string
+        latency_ms:
+          type: integer
+        error:
+          type: string

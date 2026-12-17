@@ -1,0 +1,257 @@
+openapi: 3.1.0
+info:
+  title: BillDog Webhooks API
+  version: 1.0.0
+  description: 'Outbound webhooks delivered by BillDog to your HTTPS endpoint for subscription, purchase, entitlement, and
+    BillDog Auth events. Every delivery is signed with HMAC-SHA256 (`X-BillDog-Signature` over `{X-BillDog-Timestamp}.{raw_body}`).
+
+    Documentation: https://billdog.io/docs/webhooks'
+  contact:
+    name: BillDog Support
+    url: https://billdog.io/support
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+webhooks:
+  authEvent:
+    post:
+      tags:
+      - Webhooks
+      summary: Auth event delivered to your endpoint
+      description: 'Sent for every `user.*`, `session.*` and `organization.*` event your
+
+        endpoint subscribes to. Auth events are queued as delivery rows and sent by the retry worker
+
+        (`process-webhook-retries`); every other event type BillDog sends is
+
+        signed and delivered with the same headers by `dispatch-webhook`.
+
+
+        **Verify the signature before trusting the body.** Compute
+
+        `HMAC-SHA256(secret, "{X-BillDog-Timestamp}.{raw body}")` — a literal
+
+        `.` between them — and compare in constant time with each
+
+        comma-separated value of `X-Signature` (lowercase hex; two values for 24h
+
+        after a secret rotation, otherwise one, equal to `X-BillDog-Signature`). Signing the bare body instead
+
+        would let an attacker replay a captured request forever; the timestamp is
+
+        inside the signed input for that reason. Your receiver should reject a
+
+        request whose timestamp drifts more than five minutes from its clock;
+
+        BillDog does not enforce this for you.
+
+
+        **Environment.** A subscription belongs to exactly one environment and
+
+        receives only that environment''s events. Sandbox and production
+
+        identities are different people in BillDog, so a `user.created` you
+
+        receive on a production endpoint is never a sandbox user. The payload
+
+        repeats `environment` so you never have to infer it from which endpoint
+
+        was called.
+
+
+        **Retries.** A 2xx answer is delivered. A 4xx is a permanent failure:
+
+        the event is not retried (it is recorded as failed). A 3xx (redirects
+
+        are never followed), a 5xx, a timeout or a network error is retried, up to 8 attempts in about 2.6 hours (the
+
+        first three within a few minutes, then 5, 10, 20, 40 and 80 minutes
+
+        apart).
+
+        `X-BillDog-Event-ID` is stable across every retry of the same event —
+
+        deduplicate on it. Each retry is signed again with a NEW
+
+        `X-BillDog-Timestamp`, so verify against the timestamp of the request
+
+        in hand.
+
+
+        **Your own headers.** Headers you set on the endpoint (at most 10, e.g.
+
+        an `Authorization` token) are sent with every delivery. They cannot
+
+        replace BillDog''s: `Content-Type`, `X-Signature`, `X-Timestamp`,
+
+        `X-Event-ID` and any `X-BillDog-*` or `webhook-*` name are reserved.'
+      parameters:
+      - in: header
+        name: X-BillDog-Signature
+        required: true
+        schema:
+          type: string
+        description: Lowercase hex HMAC-SHA256, with the current secret, over `{timestamp}.{raw body}`.
+      - in: header
+        name: X-BillDog-Timestamp
+        required: true
+        schema:
+          type: string
+        description: 'Unix time in SECONDS, as a decimal string — not ISO-8601. This is
+
+          the exact string concatenated into the signed input, so use it
+
+          verbatim rather than reformatting a parsed date. Reject drift
+
+          greater than five minutes. A retry carries a new value.'
+      - in: header
+        name: X-BillDog-Event-ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: Stable across retries. Deduplicate on this.
+      - in: header
+        name: X-BillDog-Event
+        required: true
+        schema:
+          type: string
+        description: The event type, so you can route without parsing the body.
+      - in: header
+        name: X-BillDog-Request-ID
+        required: false
+        schema:
+          type: string
+        description: Our request id for this delivery attempt. Quote it in support requests.
+      - in: header
+        name: X-BillDog-Retry-Attempt
+        required: false
+        schema:
+          type: string
+        description: 'Sent only on an automatic retry: the number of this attempt
+
+          (`"2"`, `"3"`, …). Absent on the first attempt and on a
+
+          dead-letter replay, which restarts the count.'
+      - in: header
+        name: X-Signature
+        required: true
+        schema:
+          type: string
+        description: 'The signature(s) to verify during secret rotation. Normally identical
+
+          to `X-BillDog-Signature`. For 24 hours after you rotate the secret it
+
+          is `{new},{old}` — both lowercase hex over the same signed input — so
+
+          accept the request if ANY comma-separated value matches. Verifying
+
+          only `X-BillDog-Signature` fails for senders still on the old secret.'
+      - in: header
+        name: X-Timestamp
+        required: true
+        schema:
+          type: string
+        description: Same value as `X-BillDog-Timestamp`.
+      - in: header
+        name: X-Event-ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: Same value as `X-BillDog-Event-ID`.
+      - in: header
+        name: webhook-id
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: Same value as `X-BillDog-Event-ID`.
+      - in: header
+        name: webhook-timestamp
+        required: true
+        schema:
+          type: string
+        description: Same value as `X-BillDog-Timestamp`.
+      - in: header
+        name: webhook-signature
+        required: true
+        schema:
+          type: string
+        description: 'Space-separated `v1,{hex}` entries, one per active secret (two during
+
+          rotation). Shaped like the Standard Webhooks header but NOT
+
+          interchangeable with Standard Webhooks libraries: the value is hex,
+
+          not base64, and the signed input is `{timestamp}.{raw body}` without
+
+          the webhook id.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - type
+              - environment
+              - occurred_at
+              - user_id
+              - organization_id
+              - data
+              properties:
+                type:
+                  type: string
+                  enum:
+                  - user.created
+                  - user.updated
+                  - user.deleted
+                  - user.banned
+                  - user.unbanned
+                  - session.created
+                  - session.revoked
+                  - organization.created
+                  - organization.updated
+                  - organization.deleted
+                  - organization.membership.created
+                  - organization.membership.updated
+                  - organization.membership.deleted
+                environment:
+                  type: string
+                  enum:
+                  - sandbox
+                  - production
+                occurred_at:
+                  type: string
+                  format: date-time
+                  description: When the event was built (queued), not when this attempt was sent.
+                user_id:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                  description: The BillDog auth subject this event is about. Always present; null when the event has no subject.
+                organization_id:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                  description: Always present; null when the event is not about an organization.
+                data:
+                  type: object
+                  description: 'Event-specific fields. Never contains credentials — no
+
+                    session or refresh tokens, no password hashes, no TOTP
+
+                    secrets or backup codes. This event tells you something
+
+                    happened; it never lets you act as the person it happened to.'
+      responses:
+        '200':
+          description: 'Acknowledged. Return 2xx quickly and process asynchronously — the
+
+            outbound request times out after 10 seconds (a timeout is retried).
+
+            Any 4xx is treated as permanent and the event is not retried.'
+components: {}

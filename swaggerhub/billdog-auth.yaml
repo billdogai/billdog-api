@@ -1,0 +1,2900 @@
+openapi: 3.1.0
+info:
+  title: BillDog Auth & SCIM 2.0 API
+  version: 1.0.0
+  description: 'BillDog Auth (sign-up, sign-in, OTP, passkeys/WebAuthn, MFA/TOTP, OAuth PKCE, OIDC & SAML enterprise SSO,
+    organizations, JWT templates) and SCIM 2.0 directory provisioning.
+
+    Documentation: https://billdog.io/docs/auth/api-reference'
+  contact:
+    name: BillDog Support
+    url: https://billdog.io/support
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+servers:
+- url: https://api.billdog.io/v1
+  description: BillDog Production API (public edge)
+tags:
+- name: Auth
+  description: 'BillDog Auth — sign-in, sessions, second factors, passkeys and
+
+    organizations. Called with a project **public** key; the key''s prefix
+
+    selects the environment. Every endpoint answers `403 ACCESS_DENIED`
+
+    until auth is enabled on the project.'
+- name: Auth Admin
+  description: 'Operator surfaces: project auth settings, SSO connections, SCIM tokens,
+
+    JWT templates, signing keys, user import and impersonation. These take an
+
+    operator session or a project **secret** key — never a public one.'
+- name: SCIM
+  description: 'SCIM 2.0 provisioning, called by an identity provider with a minted
+
+    `bd_scim_live_…` / `bd_scim_test_…` token bound to one SSO connection.'
+paths:
+  /auth-config:
+    post:
+      operationId: authConfig
+      summary: What this project requires before a sign-up is accepted
+      description: 'Call this **first**.
+
+        A client cannot satisfy a requirement it cannot discover: with bot
+
+        protection on, `captcha_token` is mandatory and every sign-up 400s
+
+        until one is sent.
+
+
+        The body is not read; the project and environment come from the key
+
+        (header only). A project with BillDog Auth switched off answers 403
+
+        `ACCESS_DENIED`, so `auth_enabled` is always `true` in a 200.
+
+
+        The web SDK and the native auth SDKs (iOS, Android, and through them
+
+        React Native, Flutter and Capacitor) all call this.'
+      tags:
+      - Auth
+      security:
+      - billdogApiKey: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Project auth requirements
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/AuthEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        auth_enabled:
+                          type: boolean
+                          enum:
+                          - true
+                        access_mode:
+                          type: string
+                          enum:
+                          - open
+                          - invite_only
+                          - waitlist
+                        bot_protection:
+                          type: boolean
+                        turnstile_site_key:
+                          type:
+                          - string
+                          - 'null'
+                          description: The Cloudflare Turnstile SITE key; null unless `bot_protection` is on.
+                        oauth_providers:
+                          type: object
+                          additionalProperties:
+                            type: object
+                            additionalProperties: true
+                          description: 'The social providers this project has configured, keyed by
+
+                            provider name (the `oauth_` prefix dropped), each projected
+
+                            to its public fields only (client ids, never secrets). `{}`
+
+                            when none, or when they could not be loaded.'
+                        oauth_redirect_uri:
+                          type:
+                          - string
+                          - 'null'
+                          description: 'The redirect URI a merchant registers with Google, Facebook
+
+                            and Apple for a native flow — the exact value
+
+                            `auth-oauth-start` sends. Null if it cannot be built.'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /auth-sign-up:
+    post:
+      operationId: authSignUp
+      summary: Begin a sign-up
+      description: '. **Never issues a session.** A code is sent
+
+        (email or SMS by `identifier_kind`; a `username` gets none) and
+
+        `auth-attempt` completes the flow — an unverified identifier must not
+
+        become a live account.
+
+
+        The response is identical whether or not the identifier was already
+
+        registered. Telling those apart is an account-enumeration oracle.
+
+
+        A phone number outside the project''s SMS country allowlist is 400
+
+        `VALIDATION_ERROR` with `details.reason: sms_region_not_allowed`,
+
+        before any account is created (the same rule as `auth-prepare`).
+
+
+        Password length is not validated by this schema, deliberately: the
+
+        configurable policy owns it and names the requirement that was missed
+
+        (400 `VALIDATION_ERROR`), rather than answering "request validation
+
+        failed". A breached password is refused the same way when the policy
+
+        rejects breached passwords.'
+      tags:
+      - Auth
+      security:
+      - billdogApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - identifier
+              properties:
+                identifier:
+                  type: string
+                  minLength: 3
+                  maxLength: 320
+                identifier_kind:
+                  $ref: '#/components/schemas/IdentifierKind'
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 256
+                invitation_token:
+                  type: string
+                  maxLength: 200
+                  description: Required when access mode is `invite_only`.
+                captcha_token:
+                  type: string
+                  maxLength: 4000
+                  description: 'Cloudflare Turnstile token. Required when bot protection is
+
+                    on (400 `VALIDATION_ERROR` without it, 403 `ACCESS_DENIED` when
+
+                    it fails verification). The native SDKs pass it through
+
+                    (`captchaToken`) but render no widget, so a native app must
+
+                    obtain the token itself or use hosted sign-in.'
+      responses:
+        '200':
+          description: 'Sign-up accepted. For an email or phone a verification code was
+
+            sent (`verification_required: true`); a username has no channel,
+
+            gets no code and signs in with its password
+
+            (`verification_required: false`). The answer depends only on the
+
+            identifier kind, never on whether it was already registered.'
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/AuthEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        verification_required:
+                          type: boolean
+                        identifier_kind:
+                          $ref: '#/components/schemas/IdentifierKind'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: '`ACCESS_DENIED`: auth is off for the project, the captcha failed, or
+
+            the access rules refused the address (no invitation, blocklist, or
+
+            added to the waitlist). Which rule refused is never returned.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: '`RATE_LIMITED` — 5 per IP per 10 s; or `QUOTA_EXCEEDED` — the Free
+
+            tier''s sign-up ceiling is reached (refused uniformly, for new and
+
+            existing identifiers alike).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth-prepare:
+    post:
+      operationId: authPrepare
+      summary: Send a one-time code
+      description: 'The way to mint a
+
+        code for a **returning** user (sign-in, verifying an identifier, or a
+
+        password reset); sign-up issues its own code. Without this,
+
+        passwordless sign-in is unreachable for anyone who already has an
+
+        account — email as much as SMS.
+
+
+        Answers identically for a known and an unknown identifier and for a
+
+        failed delivery: `sent: true` means the request was accepted, nothing
+
+        more. What an UNKNOWN identifier gets on `purpose: sign_in` depends only
+
+        on the project''s settings: in an `open` project without bot protection
+
+        the code starts a sign-up (the shared sign-up path, so every sign-up
+
+        rule applies); otherwise an email address gets a "no account for this
+
+        address" notice and no code, and a phone number gets nothing. An unknown
+
+        identifier with any other purpose gets nothing.
+
+
+        Every refusal (400, 429) is decided from the request and the project''s
+
+        configuration, never from whether the identifier exists: an invalid
+
+        phone number, a number outside the project''s SMS country allowlist
+
+        (`details.reason: sms_region_not_allowed`), or `identifier_kind:
+
+        username` (a username cannot receive a code) is 400 `VALIDATION_ERROR`.'
+      tags:
+      - Auth
+      security:
+      - billdogApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - identifier
+              properties:
+                identifier:
+                  type: string
+                  minLength: 3
+                  maxLength: 320
+                identifier_kind:
+                  $ref: '#/components/schemas/IdentifierKind'
+                purpose:
+                  $ref: '#/components/schemas/CodePurpose'
+      responses:
+        '200':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/AuthEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        sent:
+                          type: boolean
+                          enum:
+                          - true
+                        expires_in_minutes:
+                          type: integer
+                          example: 10
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          description: '`RATE_LIMITED` — 3 per identifier per 10 s, and per API key 300
+
+            email codes or 60 SMS codes per minute.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth-attempt:
+    post:
+      operationId: authAttempt
+      summary: Submit a factor
+      description: '. A FIRST factor (`password`,
+
+        `email_code`, `sms_code`) needs `identifier`; a SECOND factor (`totp`,
+
+        `backup_code`) needs `mfa_token` and no identifier. A code minted with
+
+        `purpose: reset_password` never completes a sign-in.
+
+
+        Every credential failure returns one opaque `401` with the message
+
+        "The credentials provided are not valid." — wrong password, unknown
+
+        user, expired code, banned or locked account alike. Ten consecutive
+
+        failures lock the account for 15 minutes, invisibly. A correct password
+
+        that appears in a breach corpus is refused with 400 `VALIDATION_ERROR`
+
+        when the project rejects breached passwords at sign-in.
+
+
+        When the project requires MFA and the user has no factor yet, the
+
+        session is issued as PENDING (`sts: pending` in the token) so they can
+
+        reach factor enrolment. A pending session works at `/auth-user-factors`,
+
+        `/auth-account`, `/auth-sessions`, `/auth-token` and `/auth-revoke`, and
+
+        for registering a passkey. `/auth-org`, a signed-in password change and
+
+        passkey `delete` refuse it with 403 `ACCESS_DENIED`.'
+      tags:
+      - Auth
+      security:
+      - billdogApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - strategy
+              properties:
+                identifier:
+                  type: string
+                  minLength: 3
+                  maxLength: 320
+                  description: Required for a first factor; not used for `totp` / `backup_code`.
+                identifier_kind:
+                  $ref: '#/components/schemas/IdentifierKind'
+                strategy:
+                  $ref: '#/components/schemas/AuthStrategy'
+                password:
+                  type: string
+                  maxLength: 256
+                code:
+                  type: string
+                  maxLength: 12
+                mfa_token:
+                  type: string
+                  maxLength: 128
+                  description: Required for `totp` and `backup_code`.
+                jwt_template:
+                  type: string
+                  maxLength: 64
+                  description: 'Applied to the issued token. A name matching no template
+
+                    yields the ordinary token, never an error.'
+      responses:
+        '200':
+          description: A session, or a demand for a second factor
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/AuthEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/AttemptResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          description: 'Rate limited — 3 per identifier per 10 s (a second factor: 3 per mfa_token per 10 s).'
+  /auth-token:
+    post:
+      operationId: authRefreshToken
+      summary: Refresh a session
+      description: '. Rotates on every call. Presenting a token
+
+        that has already been rotated away is treated as a stolen-token
+
+        replay: the whole session family is killed and a revocation published.
+
+
+        Every failure — expired, revoked, reused, inactive, wrong environment,
+
+        wrong project — is the same opaque 401.'
+      tags:
+      - Auth
+      security:
+      - billdogApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - refresh_token
+              properties:
+                refresh_token:
+                  type: string
+                  minLength: 20
+                  maxLength: 200
+                  description: 'Required by the function. On the hosted origin the edge
+
+                    Worker injects it from the `httpOnly` cookie, so a browser
+
+                    there omits it.'
+                jwt_template:
+                  type: string
+                  maxLength: 64
+      responses:
+        '200':
+          description: A fresh session. Carries no `session_id`.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/AuthEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        session_token:
+                          type: string
+                        refresh_token:
+                          type: string
+                        expires_in:
+                          type: integer
+                          example: 90
+                        customer_id:
+                          type:
+                          - string
+                          - 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          description: Rate limited — 30 per session per 60 s, and 600 per IP per 60 s.
+  /auth-revoke:
+    post:
+      operationId: authRevoke
+      summary: Sign out
+      description: 'Never discloses. A
+
+        missing, unknown, spent or foreign `refresh_token`, an ended session,
+
+        or an invented or foreign `session_id` all return `revoked: 0` — never
+
+        a 401 — indistinguishable from an already-ended session. `scope:
+
+        session` without `session_id` is 400 `VALIDATION_ERROR` (checked only
+
+        once the refresh token resolves to a live session).'
+      tags:
+      - Auth
+      security:
+      - billdogApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 20
+                  maxLength: 200
+                scope:
+                  type: string
+                  enum:
+                  - this
+                  - others
+                  - all
+                  - session
+                  default: this
+                session_id:
+                  type: string
+                  format: uuid
+                  description: 'Required for `scope: session`.'
+      responses:
+        '200':
+          description: How many sessions were revoked
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/AuthEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        revoked:
+                          type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth-sessions:
+    post:
+      operationId: authListSessions
+      summary: List a user's sessions
+      description: 'For an account
+
+        screen: the caller''s active sessions, most recently active first. The
+
+        IP is **coarsened** so a device is recognisable but not locatable: an
+
+        IPv4 address keeps its first three octets (`203.0.113.x`), an IPv6
+
+        address its first four hextets (`2001:db8:1:2::`). A refresh token that
+
+        is spent, expired, idle past the inactivity limit, or from another
+
+        project or environment is the opaque 401.'
+      tags:
+      - Auth
+      security:
+      - billdogApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - refresh_token
+              properties:
+                refresh_token:
+                  type: string
+                  minLength: 20
+                  maxLength: 200
+      responses:
+        '200':
+          description: The user's sessions
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/AuthEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        sessions:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                                format: uuid
+                              is_current:
+                                type: boolean
+                              device_label:
+                                type:
+                                - string
+                                - 'null'
+                              approximate_ip:
+                                type:
+                                - string
+                                - 'null'
+                              user_agent:
+                                type:
+                                - string
+                                - 'null'
+                              last_active_at:
+                                type: string
+                                format: date-time
+                              created_at:
+                                type: string
+                                format: date-time
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth-introspect:
+    post:
+      operationId: authIntrospect
+      summary: Is this token live right now?
+      description: 'The standard envelope: `data` is `{ active, claims? }`. The API key
+
+        scopes the call; the body carries only the token.
+
+
+        Costs a network round trip, and answers what offline verification
+
+        cannot: whether the session is live *now*. Re-resolves entitlements
+
+        through the organization context, so it can never disagree downward
+
+        with the token it just validated.
+
+
+        `ent` here is the full list, not capped at 64, so `ent_truncated` is
+
+        never set. If the list cannot be read the answer is a 500, not a
+
+        shorter list.'
+      tags:
+      - Auth
+      security:
+      - billdogApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - token
+              properties:
+                token:
+                  type: string
+                  maxLength: 4096
+      responses:
+        '200':
+          description: Introspection result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      active:
+                        type: boolean
+                      claims:
+                        $ref: '#/components/schemas/SessionClaims'
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth-jwks:
+    get:
+      operationId: authJwks
+      summary: Public keys for offline verification
+      description: 'A raw JWKS — no
+
+        envelope. Unauthenticated and not rate limited. **Per environment**:
+
+        serving both from one document would defeat the environment split,
+
+        since sandbox and production identities are different people. Legacy
+
+        keys from before the split appear in both. An unknown project and one
+
+        with no keys both answer `{ "keys": [] }`. Cached
+
+        `public, max-age=600, stale-while-revalidate=86400`.'
+      tags:
+      - Auth
+      security: []
+      parameters:
+      - name: project_id
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: environment
+        in: query
+        description: Any value other than `sandbox` returns the production keys.
+        schema:
+          type: string
+          enum:
+          - production
+          - sandbox
+          default: production
+      responses:
+        '200':
+          description: JWKS
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  keys:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /auth-set-password:
+    post:
+      operationId: authSetPassword
+      summary: Set a password — by reset code, or as a signed-in change
+      description: '. Every body names its `mode`;
+
+        one that does not is 400 `VALIDATION_ERROR`. **Reset** (`mode: reset`):
+
+        `identifier` + `identifier_kind` + `code`, where the code was minted
+
+        with `purpose: reset_password`; every session of the user is ended.
+
+        **Change** (`mode: change`): `refresh_token` + `current_password`; the
+
+        caller''s own session is kept and every other session ended. A wrong
+
+        code, unknown address or wrong current password is the opaque 401. The
+
+        new password must meet the project''s policy (400 `VALIDATION_ERROR`
+
+        naming the rule).
+
+
+        The native auth SDKs (iOS `requestPasswordReset` / `resetPassword` /
+
+        `changePassword`, Android, React Native, Flutter) and the hosted
+
+        sign-in card call this.'
+      tags:
+      - Auth
+      security:
+      - billdogApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+                title: reset
+                required:
+                - mode
+                - identifier
+                - identifier_kind
+                - code
+                - new_password
+                properties:
+                  mode:
+                    type: string
+                    enum:
+                    - reset
+                  identifier:
+                    type: string
+                    minLength: 1
+                    maxLength: 320
+                  identifier_kind:
+                    type: string
+                    enum:
+                    - email
+                    - phone
+                    - username
+                  code:
+                    type: string
+                    minLength: 4
+                    maxLength: 12
+                  new_password:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+              - type: object
+                title: change
+                required:
+                - mode
+                - refresh_token
+                - current_password
+                - new_password
+                properties:
+                  mode:
+                    type: string
+                    enum:
+                    - change
+                  refresh_token:
+                    type: string
+                    minLength: 20
+                    maxLength: 200
+                  current_password:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  new_password:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+              discriminator:
+                propertyName: mode
+      responses:
+        '200':
+          description: Password set
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/AuthEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        updated:
+                          type: boolean
+                          enum:
+                          - true
+                        sessions_revoked:
+                          type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth-account:
+    post:
+      operationId: authAccount
+      summary: The signed-in user's own account view
+      description: 'Identifiers,
+
+        enrolled factors, passkeys and active organization for an account
+
+        screen, plus `given_name` / `family_name` — the identity provider''s
+
+        name fields from the first social or SSO sign-in (or SCIM), null when
+
+        none was given. This endpoint only reads: the signed-in user erases
+
+        their own account with `/auth-account-delete`.'
+      tags:
+      - Auth
+      security:
+      - billdogApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - refresh_token
+              properties:
+                refresh_token:
+                  type: string
+                  minLength: 20
+                  maxLength: 200
+      responses:
+        '200':
+          description: Account summary
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/AuthEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        user_id:
+                          type: string
+                          format: uuid
+                        created_at:
+                          type:
+                          - string
+                          - 'null'
+                          format: date-time
+                        given_name:
+                          type:
+                          - string
+                          - 'null'
+                        family_name:
+                          type:
+                          - string
+                          - 'null'
+                        identifiers:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              kind:
+                                type: string
+                                enum:
+                                - email
+                                - phone
+                                - username
+                              value:
+                                type: string
+                              is_primary:
+                                type: boolean
+                              verified:
+                                type: boolean
+                        primary_email:
+                          type:
+                          - string
+                          - 'null'
+                        mfa:
+                          type: object
+                          properties:
+                            enabled:
+                              type: boolean
+                            factor_count:
+                              type: integer
+                              description: Verified factors.
+                            factors:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    format: uuid
+                                  kind:
+                                    type: string
+                                  verified:
+                                    type: boolean
+                                  created_at:
+                                    type: string
+                                    format: date-time
+                        passkeys:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                                format: uuid
+                              credential_id:
+                                type: string
+                              label:
+                                type:
+                                - string
+                                - 'null'
+                              created_at:
+                                type: string
+                                format: date-time
+                              last_used_at:
+                                type:
+                                - string
+                                - 'null'
+                                format: date-time
+                        active_organization:
+                          type:
+                          - object
+                          - 'null'
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            slug:
+                              type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth-user-factors:
+    post:
+      operationId: authUserFactors
+      summary: Manage second factors
+      description: 'Every action
+
+        needs the caller''s `refresh_token`. Actions and their `data`:
+
+        `list` → `factors[]` (`id, kind, verified_at, created_at`);
+
+        `enrol` → `factor_id, secret, provisioning_uri, verified: false` (a TOTP
+
+        factor; `issuer` labels it in the authenticator app, default
+
+        "BillDog"; 409 `ALREADY_EXISTS` when a verified authenticator is
+
+        already enrolled); `confirm` (`factor_id` + `code`) → `verified: true,
+
+        backup_codes[]`; `remove` (`factor_id`) → `removed: true`;
+
+        `regenerate_backup_codes` → `backup_codes[]` (400 until an authenticator is confirmed).
+
+
+        Backup codes are returned by **confirm**, not by enrol — they are issued
+
+        only once the factor is proven, because a backup code is itself a full
+
+        second factor. They are stored hashed and shown once. A wrong code on
+
+        `confirm` is 401; `confirm` is limited to 3 per user per 10 s.
+
+
+        Every action except `list` needs a recent proof, else 403
+
+        `REAUTH_REQUIRED`: with a verified authenticator, a second factor
+
+        proved in the last 5 minutes; without one, a sign-in in the last 10
+
+        minutes. Confirming a new authenticator does not count as proving it.'
+      tags:
+      - Auth
+      security:
+      - billdogApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - action
+              - refresh_token
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - list
+                  - enrol
+                  - confirm
+                  - remove
+                  - regenerate_backup_codes
+                refresh_token:
+                  type: string
+                  minLength: 20
+                  maxLength: 200
+                factor_id:
+                  type: string
+                  format: uuid
+                  description: Required for `confirm` and `remove`.
+                code:
+                  type: string
+                  maxLength: 12
+                  description: Required for `confirm`.
+                issuer:
+                  type: string
+                  maxLength: 64
+                  description: '`enrol` only: the issuer label in the provisioning URI.'
+      responses:
+        '200':
+          description: Factor state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth-passkey:
+    post:
+      operationId: authPasskey
+      summary: WebAuthn registration, sign-in and removal
+      description: 'Five actions — two
+
+        ceremonies plus `delete`. Each ceremony begins with a server-issued
+
+        challenge. The relying-party id is the project''s first verified custom
+
+        domain; with none, every action except `delete` is 403
+
+        `ACCESS_DENIED`.
+
+
+        `register-begin` (needs `refresh_token`) → `challenge, rp_id, user_id,
+
+        exclude_credentials[]`. `register-finish` (`refresh_token`,
+
+        `attestation_object`, `client_data_json`, optional `label`) →
+
+        `registered: true, credential_id` (409 `ALREADY_EXISTS` if another user
+
+        holds the credential). `authenticate-begin` → `challenge, rp_id`.
+
+        `authenticate-finish` (`credential_id`, `authenticator_data`,
+
+        `client_data_json`, `signature`, optional `jwt_template`) → a session
+
+        (`session_token, refresh_token, expires_in, session_id, customer_id`);
+
+        limited to 3 per credential per 10 s. A passkey used with user
+
+        verification (PIN or biometric) counts as two factors. Without it, it
+
+        counts as one, like a password: a user with a verified authenticator
+
+        gets `mfa_required: true` and an `mfa_token` to finish at
+
+        `/auth-attempt`, and a user with none gets a pending session if the
+
+        project requires MFA. `delete` (`refresh_token`,
+
+        `credential_id`) → `deleted: true, credential_id`; it refuses to
+
+        remove the user''s only sign-in method (400 `VALIDATION_ERROR`). A
+
+        failed ceremony is the opaque 401.
+
+
+        `register-begin`, `register-finish` and `delete` need a recent proof,
+
+        else 403 `REAUTH_REQUIRED`: with a verified authenticator, a second
+
+        factor proved in the last 5 minutes; without one, a sign-in in the
+
+        last 10 minutes.'
+      tags:
+      - Auth
+      security:
+      - billdogApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - action
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - register-begin
+                  - register-finish
+                  - authenticate-begin
+                  - authenticate-finish
+                  - delete
+                refresh_token:
+                  type: string
+                  minLength: 20
+                  maxLength: 200
+                credential_id:
+                  type: string
+                  maxLength: 500
+                attestation_object:
+                  type: string
+                  maxLength: 20000
+                authenticator_data:
+                  type: string
+                  maxLength: 4000
+                client_data_json:
+                  type: string
+                  maxLength: 4000
+                signature:
+                  type: string
+                  maxLength: 2000
+                label:
+                  type: string
+                  maxLength: 64
+                jwt_template:
+                  type: string
+                  maxLength: 64
+                  description: '`authenticate-finish` only.'
+      responses:
+        '200':
+          description: Challenge, registration, deletion, a session on a completed authentication, or `mfa_required` with
+            an `mfa_token`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth-org:
+    post:
+      operationId: authOrganizations
+      summary: Organizations, members, invitations and domains
+      description: 'Eighteen actions on one
+
+        endpoint, each needing the caller''s `refresh_token`. `set-active`
+
+        (null `organization_id` clears it) answers `applies_from:
+
+        next_refresh` — the token in hand keeps its old claims — so call
+
+        `auth-token` after it if the UI must reflect the switch immediately.
+
+
+        Roles are `org:admin` and `org:member` only. A role that came from the
+
+        identity provider cannot be changed or removed here (409
+
+        `ALREADY_EXISTS`). `create` is limited to 10 per user per hour,
+
+        `request-join` to 10, `invite` to 50 (429), and `create` can be refused
+
+        by the plan''s organization allowance (402 `PLAN_ALLOWANCE_REACHED`).
+
+        A slug, an open invitation for the same address, or a domain already
+
+        claimed is 409. An organization the caller cannot see is 404; an action
+
+        their role does not permit is 403 `FORBIDDEN`.
+
+
+        An organization has a customer record of its own, so a member''s `ent`
+
+        is the union of personal and organization entitlements.'
+      tags:
+      - Auth
+      security:
+      - billdogApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - action
+              - refresh_token
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - create
+                  - list
+                  - set-active
+                  - update
+                  - delete
+                  - members
+                  - update-member-role
+                  - remove-member
+                  - invite
+                  - list-invitations
+                  - revoke-invitation
+                  - accept-invitation
+                  - request-join
+                  - respond-request
+                  - add-domain
+                  - list-domains
+                  - verify-domain
+                  - remove-domain
+                refresh_token:
+                  type: string
+                  minLength: 20
+                  maxLength: 200
+                organization_id:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                slug:
+                  type: string
+                  minLength: 2
+                  maxLength: 64
+                logo_url:
+                  type:
+                  - string
+                  - 'null'
+                  format: uri
+                  maxLength: 2000
+                metadata:
+                  type: object
+                  additionalProperties: true
+                user_id:
+                  type: string
+                  format: uuid
+                role:
+                  type: string
+                  enum:
+                  - org:admin
+                  - org:member
+                email:
+                  type: string
+                  format: email
+                  maxLength: 320
+                token:
+                  type: string
+                  minLength: 20
+                  maxLength: 200
+                  description: The invitation token, for `accept-invitation`.
+                invitation_id:
+                  type: string
+                  format: uuid
+                approve:
+                  type: boolean
+                  description: '`respond-request`: approve (true) or decline.'
+                domain:
+                  type: string
+                  minLength: 4
+                  maxLength: 253
+                  description: An email domain, for `add-domain`.
+                mode:
+                  type: string
+                  enum:
+                  - false
+                  - auto_invite
+                  - auto_suggest
+                domain_id:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: 'Action result. E.g. `create` → `organization, role`; `list` →
+
+            `organizations[]` (each with `role, joined_at, is_active`);
+
+            `set-active` → `active_organization_id, applies_from`; `members` →
+
+            `members[]`; `invite` → `invitation, token`; `accept-invitation` →
+
+            `joined, organization, role`; `request-join` → `requested`
+
+            (`already_a_member` when so); `respond-request` → `approved`;
+
+            `verify-domain` → `verified` (with `expected_record` when the TXT
+
+            record is not found yet).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '402':
+          description: '`PLAN_ALLOWANCE_REACHED` — the plan''s organization allowance (create).'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth-oauth-verify:
+    post:
+      operationId: authOauthVerify
+      summary: Exchange a provider token for a session
+      description: 'For providers
+
+        with their own SDK: **google and apple** send `id_token`; **facebook**
+
+        issues no ID token and sends its `access_token` instead (400
+
+        `VALIDATION_ERROR` when the expected one is missing). BillDog verifies
+
+        the provider''s signature over its own claims and checks the audience
+
+        against the project''s configured client IDs (403 `ACCESS_DENIED` when
+
+        none is configured); a token that does not verify is 401.
+
+
+        The result is a session, or — when the user has a verified second
+
+        factor — `mfa_required` with an `mfa_token` to complete at
+
+        `auth-attempt`. A new user is admitted by the project''s access rules
+
+        (403 when they refuse, or when the provider withheld the email and the
+
+        project is not `open`); an email already registered another way is 409
+
+        `ALREADY_EXISTS`. Limited to 5 per IP per 10 s.'
+      tags:
+      - Auth
+      security:
+      - billdogApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - provider
+              properties:
+                provider:
+                  type: string
+                  enum:
+                  - google
+                  - apple
+                  - facebook
+                id_token:
+                  type: string
+                  minLength: 20
+                  maxLength: 8192
+                  description: Required for google and apple.
+                access_token:
+                  type: string
+                  minLength: 20
+                  maxLength: 8192
+                  description: Required for facebook.
+                invitation_token:
+                  type: string
+                  maxLength: 200
+                  description: For an `invite_only` project.
+                jwt_template:
+                  type: string
+                  maxLength: 64
+                given_name:
+                  type: string
+                  maxLength: 200
+                  description: 'Apple only — the name from the device''s credential. Apple
+
+                    never puts a name in the id_token and gives it to the app
+
+                    once, on the first authorization. Ignored for other
+
+                    providers and whenever the token already carries a name.'
+                family_name:
+                  type: string
+                  maxLength: 200
+                  description: Apple only — see given_name.
+      responses:
+        '200':
+          description: A session, or a demand for a second factor
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/AuthEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/AttemptResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth-oauth-start:
+    post:
+      operationId: authOauthStart
+      summary: Begin a redirect sign-in (PKCE)
+      description: '**google, apple
+
+        and facebook.** Send exactly one of `redirect_uri` (browser) or
+
+        `native_return_uri` (native; 400 for both or neither). A browser
+
+        `redirect_uri` must be https on one of the project''s verified domains
+
+        (localhost is allowed for sandbox keys only); an unvalidated redirect
+
+        is how an authorization code reaches somebody else''s server. A native
+
+        `native_return_uri` must be `billdog://<application id>/oauth`; the
+
+        provider then returns to the BillDog bounce, which forwards to the app.
+
+        For Apple in a browser the provider also returns via the bounce, which
+
+        303s to `redirect_uri`. The provider-leg PKCE verifier never leaves the
+
+        server and `state` is single-use; the flow expires after 10 minutes.
+
+
+        `client_challenge` is REQUIRED (400 without it): the S256 challenge of
+
+        a verifier only the client that begins the flow holds (the browser
+
+        tab, or the app). The callback requires that verifier, so a callback
+
+        link produced by anyone else cannot sign this client in (login CSRF).
+
+        Limited to 5 per IP per 10 s.'
+      tags:
+      - Auth
+      security:
+      - billdogApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - provider
+              - client_challenge
+              properties:
+                provider:
+                  type: string
+                  enum:
+                  - google
+                  - apple
+                  - facebook
+                redirect_uri:
+                  type: string
+                  format: uri
+                  maxLength: 2000
+                  description: Browser flow only. Refused together with `native_return_uri`.
+                native_return_uri:
+                  type: string
+                  maxLength: 2000
+                  description: Native flow only — `billdog://<application id>/oauth`, no query or fragment.
+                client_challenge:
+                  type: string
+                  minLength: 43
+                  maxLength: 128
+                  description: base64url(SHA-256(client_verifier)), no padding.
+                jwt_template:
+                  type: string
+                  maxLength: 64
+                  description: Kept on the flow and applied to the token minted at the callback.
+      responses:
+        '200':
+          description: Where to send the browser
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/AuthEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        authorization_url:
+                          type: string
+                          format: uri
+                        state:
+                          type: string
+                        expires_in:
+                          type: integer
+                          example: 600
+                          description: Seconds until the flow expires.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth-oauth-callback:
+    post:
+      operationId: authOauthCallback
+      summary: Complete a redirect sign-in
+      description: 'Redeems the
+
+        code server-to-server and verifies the returned ID token (Facebook:
+
+        resolves the identity from the Graph API). A replayed callback finds
+
+        `state` already spent (401). The request must come from the same user
+
+        agent that began the flow, and `client_verifier` must match the
+
+        `client_challenge` sent to `/auth-oauth-start`; either mismatch is 403
+
+        `ACCESS_DENIED`. The result is a session or an `mfa_required` demand,
+
+        as for `/auth-oauth-verify`. Limited to 3 per IP per 10 s.'
+      tags:
+      - Auth
+      security:
+      - billdogApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - code
+              - state
+              - client_verifier
+              properties:
+                code:
+                  type: string
+                  minLength: 1
+                  maxLength: 4000
+                state:
+                  type: string
+                  minLength: 16
+                  maxLength: 200
+                client_verifier:
+                  type: string
+                  minLength: 43
+                  maxLength: 128
+                  description: The verifier whose challenge was sent to /auth-oauth-start, held by the client that began the
+                    flow.
+                invitation_token:
+                  type: string
+                  maxLength: 200
+                  description: For an `invite_only` project.
+      responses:
+        '200':
+          description: A session, or a demand for a second factor
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/AuthEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/AttemptResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth-sso-start:
+    post:
+      operationId: authSsoStart
+      summary: Route a work email to its enterprise connection
+      description: 'Resolves the
+
+        address''s verified domain to an enabled SSO connection. No connection
+
+        (or an OIDC connection without issuer and client id) answers `sso:
+
+        false`. A **SAML** connection returns an SP-initiated AuthnRequest URL
+
+        (`kind: saml`, `flow: sp_initiated`); an **OIDC** connection discovers
+
+        the provider and returns its authorization URL with PKCE plus a nonce
+
+        — the nonce is required because issuer and audience alone do not
+
+        distinguish two sign-ins within one IdP client.
+
+
+        `redirect_uri` must sit under the connection''s configured return
+
+        origin (400 otherwise). An unreachable IdP is 502. Limited to 3 per IP
+
+        per 10 s.'
+      tags:
+      - Auth
+      security:
+      - billdogApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - email
+              - redirect_uri
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 320
+                redirect_uri:
+                  type: string
+                  format: uri
+                  maxLength: 1000
+                jwt_template:
+                  type: string
+                  maxLength: 64
+      responses:
+        '200':
+          description: 'Where to send the browser, or `sso: false`'
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/AuthEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        sso:
+                          type: boolean
+                        kind:
+                          type: string
+                          enum:
+                          - saml
+                          - oidc
+                        connection_name:
+                          type: string
+                        redirect_url:
+                          type: string
+                          format: uri
+                        flow:
+                          type: string
+                          enum:
+                          - sp_initiated
+                          description: SAML only.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          description: The identity provider could not be reached.
+  /auth-sso-callback:
+    post:
+      operationId: authSsoCallback
+      summary: Complete an OIDC enterprise sign-in
+      description: 'Redeems
+
+        server-to-server and verifies the ID token against the issuer''s own
+
+        JWKS. The asserted address must sit inside the one verified domain
+
+        routed to that connection — **subdomains are refused**. The request
+
+        must come from the user agent that began the flow (403
+
+        `ACCESS_DENIED`); every other refusal is the opaque 401. The result is
+
+        a session or an `mfa_required` demand. Limited to 3 per IP per 10 s.'
+      tags:
+      - Auth
+      security:
+      - billdogApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - code
+              - state
+              properties:
+                code:
+                  type: string
+                  minLength: 1
+                  maxLength: 4000
+                state:
+                  type: string
+                  minLength: 16
+                  maxLength: 200
+      responses:
+        '200':
+          description: A session, or a demand for a second factor
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/AuthEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/AttemptResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          description: The identity provider's JWKS could not be reached.
+  /auth-sso-acs/{connection_id}:
+    post:
+      operationId: authSamlAcs
+      summary: SAML assertion consumer service
+      description: 'Called by the
+
+        **identity provider**, not by your app, with a form-encoded
+
+        `SAMLResponse`. Intentionally unauthenticated by API key: the
+
+        credential is the signed assertion itself. Every answer is an HTML
+
+        page, not JSON.
+
+
+        Refuses a response carrying more than one `ds:Signature` — the raw
+
+        material of a wrapping attack, and also what Okta''s "Response and
+
+        Assertion" and Entra''s "Sign SAML response and assertion" emit by
+
+        default. Configure the IdP to sign **one** of the two.
+
+
+        Also checks: audience and issuer, in-window conditions, unseen assertion
+
+        id (replay), and that the email is inside the routed verified domain.
+
+        An assertion answering one of our AuthnRequests must come from the user
+
+        agent that started it; an unsolicited (IdP-initiated) assertion is
+
+        accepted only when the connection has `allow_idp_initiated` on.'
+      tags:
+      - Auth
+      security: []
+      parameters:
+      - name: connection_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                SAMLResponse:
+                  type: string
+                RelayState:
+                  type: string
+      responses:
+        '200':
+          description: 'Sign-in completed. An HTML page (no redirect) that posts
+
+            `{ type: ''billdog:sso'', session_token, refresh_token, expires_in,
+
+            mfa_token, relay_state, return_to }` with `postMessage` to
+
+            `window.opener` (then closes) or `window.parent`, targeted at the
+
+            connection''s return origin. `session_token` is null and `mfa_token`
+
+            set when a second factor is required.'
+          content:
+            text/html:
+              schema:
+                type: string
+        '401':
+          description: The assertion was refused (HTML page). The reason is logged, not returned.
+          content:
+            text/html:
+              schema:
+                type: string
+        '429':
+          description: Rate limited (HTML) — 3 per IP per connection per 10 s.
+  /auth-sso-acs/{connection_id}/metadata:
+    get:
+      operationId: authSamlMetadata
+      summary: SP metadata for the IdP
+      description: 'Paste-able SP
+
+        metadata, served as `application/samlmetadata+xml` and cached 5
+
+        minutes. Publishes **no signing certificate of ours** — BillDog does
+
+        not sign AuthnRequests, and advertising a key would invite an IdP to
+
+        encrypt assertions to it, which we could not then decrypt. An unknown,
+
+        disabled or non-SAML connection gets the same 401 HTML refusal page as
+
+        the ACS. Shares the ACS rate limit (3 per IP per connection per 10 s).'
+      tags:
+      - Auth
+      security: []
+      parameters:
+      - name: connection_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: SP metadata
+          content:
+            application/samlmetadata+xml:
+              schema:
+                type: string
+        '401':
+          description: Unknown, disabled or non-SAML connection (HTML page).
+          content:
+            text/html:
+              schema:
+                type: string
+        '429':
+          description: Rate limited (HTML).
+  /manage-jwt-templates:
+    post:
+      operationId: manageJwtTemplates
+      x-billdog-key: secret
+      summary: List, upsert, delete or preview the extra claims a session token carries
+      description: 'Takes the
+
+        PROJECT''s secret key (`owner_kind` project, `permissions.write`); a
+
+        public key, or a secret key the project does not own, is refused with
+
+        403 `PROOF_REQUIRED` before the body is read (`requireProjectSecretKey`).
+
+        The key is read from the `X-BillDog-API-Key` header only — not from the
+
+        body, `Authorization: Bearer` or the query. The environment is the
+
+        key''s (`bd_secret_test_…` edits sandbox templates). The project must
+
+        have BillDog Auth enabled (403 `ACCESS_DENIED` otherwise).
+
+
+        `name` is required for upsert, delete and preview (400
+
+        `MISSING_REQUIRED_FIELD`). Templates are validated at save and preview
+
+        by the server handler (reserved claims are refused with 400
+
+        `VALIDATION_ERROR`). `ttl_seconds` is at most 3600: a template''s TTL
+
+        bounds how long a stolen access token stays a session proof.'
+      tags:
+      - Auth Admin
+      security:
+      - apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - action
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - list
+                  - upsert
+                  - delete
+                  - preview
+                name:
+                  type: string
+                  maxLength: 64
+                  description: Required for upsert, delete and preview.
+                claims:
+                  type: object
+                  additionalProperties: true
+                ttl_seconds:
+                  type: integer
+                  minimum: 1
+                  maximum: 3600
+      responses:
+        '200':
+          description: '`list` → `data.templates[]` (`id, name, claims, ttl_seconds, updated_at`);
+
+            `upsert` → `data.template` (`id, name, claims, ttl_seconds`);
+
+            `delete` → `data.deleted` (the name); `preview` → `data.preview`
+
+            (the claims rendered against a fake subject).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+  /scim-v2/Users:
+    get:
+      operationId: scimListUsers
+      summary: List or filter provisioned users
+      description: 'The users this token''s
+
+        connection provisioned. Supports `startIndex`, `count` and the filters
+
+        `userName eq "…"` (case-insensitive) and `externalId eq "…"` — what
+
+        Okta and Entra use before deciding to create, update or deactivate.
+
+        Any other filter returns an empty list, not an error. `count` above 200
+
+        is clamped to 200; `count=0` returns only `totalResults`. Responses
+
+        are `application/scim+json`.'
+      tags:
+      - SCIM
+      security:
+      - scimToken: []
+      parameters:
+      - name: startIndex
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: count
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 200
+          default: 200
+      - name: filter
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: A SCIM ListResponse
+        '401':
+          description: Missing or invalid bearer token.
+        '403':
+          description: The token is not a SCIM token bound to an enabled connection in its own project and environment.
+    post:
+      operationId: scimCreateUser
+      summary: Provision a user
+      description: '`userName` is required (400 `invalidValue`). A retried POST for a user
+
+        that already exists answers 409 with the EXISTING user rather than
+
+        creating a second person.'
+      tags:
+      - SCIM
+      security:
+      - scimToken: []
+      responses:
+        '201':
+          description: The created SCIM user
+        '400':
+          description: No JSON body, or no `userName`.
+        '401':
+          description: Missing or invalid bearer token.
+        '403':
+          description: The token is not a SCIM token bound to an enabled connection.
+        '409':
+          description: The user already exists; the body is the existing SCIM user.
+  /scim-v2/Users/{id}:
+    get:
+      operationId: scimGetUser
+      summary: Read one provisioned user
+      description: 'A user this token''s
+
+        connection provisioned, with its email.'
+      tags:
+      - SCIM
+      security:
+      - scimToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The SCIM user
+        '401':
+          description: Missing or invalid bearer token.
+        '404':
+          description: No such user for this connection.
+    put:
+      operationId: scimReplaceUser
+      summary: Replace a user
+      description: 'A PUT replaces the resource: `userName`, `externalId`, `name` and the
+
+        first email are taken from the body, and an absent `name` clears it.
+
+        `active` deprovisions or reactivates as for PATCH.'
+      tags:
+      - SCIM
+      security:
+      - scimToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The updated SCIM user
+        '400':
+          description: No JSON body.
+        '401':
+          description: Missing or invalid bearer token.
+        '404':
+          description: No such user for this connection.
+        '409':
+          description: 'The new email address belongs to another user (`scimType: uniqueness`).'
+    patch:
+      operationId: scimPatchUser
+      summary: Update or deactivate a user
+      description: 'Entra issues updates exclusively as PATCH. `active: false` deprovisions:
+
+        sessions end and the person can no longer sign in. `active: true`
+
+        reactivates a deprovisioned or banned user. Other attributes in the
+
+        PATCH (name, email, …) are applied too. Deprovisioning is not erasure —
+
+        use the data-subject-request flow for that.'
+      tags:
+      - SCIM
+      security:
+      - scimToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The updated SCIM user
+        '401':
+          description: Missing or invalid bearer token.
+        '404':
+          description: No such user for this connection.
+        '409':
+          description: 'The new email address belongs to another user (`scimType: uniqueness`).'
+    delete:
+      operationId: scimDeleteUser
+      summary: Deprovision a user
+      description: 'Ends every session, then deprovisions. Answers 204 also when the user
+
+        does not exist (already gone).'
+      tags:
+      - SCIM
+      security:
+      - scimToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Deprovisioned
+        '401':
+          description: Missing or invalid bearer token.
+  /scim-v2/Groups:
+    get:
+      operationId: scimListGroups
+      summary: List directory groups
+      description: 'Groups are mirrored whether or not they are mapped to a role. A group
+
+        that maps to nothing is inert — a directory should not grant authority
+
+        in a merchant''s organization merely by existing. Supports
+
+        `startIndex`, `count` (clamped to 200) and the filters
+
+        `displayName eq "…"` and `externalId eq "…"`; any other filter returns
+
+        an empty list.'
+      tags:
+      - SCIM
+      security:
+      - scimToken: []
+      parameters:
+      - name: startIndex
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: count
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 200
+          default: 200
+      - name: filter
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: A SCIM ListResponse
+        '401':
+          description: Missing or invalid bearer token.
+    post:
+      operationId: scimCreateGroup
+      summary: Mirror a directory group
+      description: '`displayName` is required (400 `invalidValue`); `externalId` defaults to
+
+        it. `members` (user ids, or `{ value }` objects) are added at once. A
+
+        group that already exists answers 409 with the EXISTING group.'
+      tags:
+      - SCIM
+      security:
+      - scimToken: []
+      responses:
+        '201':
+          description: The created SCIM group
+        '400':
+          description: No JSON body, or no `displayName`.
+        '401':
+          description: Missing or invalid bearer token.
+        '409':
+          description: The group already exists; the body is the existing SCIM group.
+  /scim-v2/Groups/{id}:
+    get:
+      operationId: scimGetGroup
+      summary: Read one group with its members
+      description: Returns a single SCIM 2.0 Group resource and its current member list for the SSO connection bound to the
+        bearer token.
+      tags:
+      - SCIM
+      security:
+      - scimToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The SCIM group
+        '401':
+          description: Missing or invalid bearer token.
+        '404':
+          description: No such group for this connection.
+    put:
+      operationId: scimReplaceGroup
+      summary: Replace a group's name and members
+      description: 'A non-empty `displayName` renames the group; a `members` array replaces
+
+        the membership, and roles are reconciled for everyone who left.'
+      tags:
+      - SCIM
+      security:
+      - scimToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The updated SCIM group
+        '400':
+          description: No JSON body.
+        '401':
+          description: Missing or invalid bearer token.
+        '404':
+          description: No such group for this connection.
+    patch:
+      operationId: scimPatchGroup
+      summary: Rename a group or change its members
+      description: 'Applies `displayName` / `externalId` changes and member `add`,
+
+        `remove` and `replace` operations. A `remove` of `members` with no
+
+        value empties the group. Roles the group granted are reconciled for
+
+        everyone who left it.'
+      tags:
+      - SCIM
+      security:
+      - scimToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The updated SCIM group
+        '400':
+          description: No JSON body.
+        '401':
+          description: Missing or invalid bearer token.
+        '404':
+          description: No such group for this connection.
+    delete:
+      operationId: scimDeleteGroup
+      summary: Remove a group
+      description: 'Deletes the mirrored group and removes the roles it granted, keeping
+
+        those another mapped group still justifies. Answers 204 also when the
+
+        group does not exist.'
+      tags:
+      - SCIM
+      security:
+      - scimToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Removed
+        '401':
+          description: Missing or invalid bearer token.
+  /scim-v2/ResourceTypes:
+    get:
+      operationId: scimResourceTypes
+      summary: The SCIM resource types served (User, Group)
+      description: Returns the SCIM 2.0 ResourceType discovery document listing the User and Group resources supported by
+        BillDog.
+      tags:
+      - SCIM
+      security:
+      - scimToken: []
+      responses:
+        '200':
+          description: A SCIM ListResponse of ResourceType
+        '401':
+          description: Missing or invalid bearer token.
+  /scim-v2/Schemas:
+    get:
+      operationId: scimSchemas
+      summary: The SCIM schemas served
+      description: Returns the SCIM 2.0 Schema discovery document describing the User and Group attributes supported by BillDog.
+      tags:
+      - SCIM
+      security:
+      - scimToken: []
+      responses:
+        '200':
+          description: A SCIM ListResponse of Schema
+        '401':
+          description: Missing or invalid bearer token.
+  /scim-v2/ServiceProviderConfig:
+    get:
+      operationId: scimServiceProviderConfig
+      summary: Advertised SCIM capabilities
+      description: Returns the SCIM 2.0 ServiceProviderConfig document advertising BillDog's supported provisioning capabilities
+        (PATCH, filtering, authentication schemes).
+      tags:
+      - SCIM
+      security:
+      - scimToken: []
+      responses:
+        '200':
+          description: ServiceProviderConfig
+        '401':
+          description: Missing or invalid bearer token.
+  /auth-account-delete:
+    post:
+      operationId: authAccountDelete
+      summary: Erase the signed-in user's account (Apple 5.1.1(v) & GDPR)
+      description: 'The customer
+
+        erased is the one the session PROVED, never one the request names. A
+
+        secret key, a device key, a public key alone and an impersonation
+
+        session are all refused with 403 `PROOF_REQUIRED`. The sign-in must be
+
+        at most 900 s old (403 `REAUTH_REQUIRED` otherwise). Runs
+
+        `auth_erase_account` in one transaction: the auth user is deleted, the
+
+        customer''s personal data is cleared and the row tombstoned, entitlement
+
+        grants and push tokens are deactivated. `transactions` and
+
+        `subscriptions` are not touched and no subscription is cancelled. The
+
+        customer keeps its email, phone and auth-user aliases, so a reused
+
+        email address gets a new, empty customer. Clients clear their local
+
+        session only on `deleted: true`.'
+      tags:
+      - Auth
+      security:
+      - apiKey: []
+        billdogSession: []
+      responses:
+        '200':
+          description: The account was erased.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    required:
+                    - deleted
+                    - deleted_at
+                    - apple_revocation
+                    properties:
+                      deleted:
+                        type: boolean
+                        enum:
+                        - true
+                      deleted_at:
+                        type: string
+                        format: date-time
+                      apple_revocation:
+                        type: string
+                        enum:
+                        - not_available
+                        - not_applicable
+                        description: '`not_available` when the account has a Sign in with Apple identity (BillDog holds no
+                          Apple refresh token, so nothing was revoked); `not_applicable` otherwise.'
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          description: '`PROOF_REQUIRED` (no session) or `REAUTH_REQUIRED` (sign-in older than 900 s).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-BillDog-API-Key
+      description: 'BillDog project key.
+
+        Public keys `bd_public_live_…` / `bd_public_test_…` belong in clients;
+
+        secret keys `bd_secret_live_…` / `bd_secret_test_…` belong on your
+
+        server. The key is read from this header first, then, on endpoints
+
+        that parse a JSON body for it, from the body field `api_key`. Nothing
+
+        else carries a key: `Authorization: Bearer` is never read as one (it
+
+        holds a JWT or nothing), and a `?api_key=` query parameter is ignored.
+
+        The prefix selects the environment (`test` = sandbox, `live` =
+
+        production).'
+    billdogSession:
+      type: apiKey
+      in: header
+      name: X-BillDog-Session
+      description: 'A BillDog Auth access token (Ed25519 JWT signed by the project''s
+
+        environment-scoped key). Proves the session''s own customer. An
+
+        impersonation token or a session that is not `active` is treated as
+
+        absent, not as a proof.'
+    billdogApiKey:
+      type: apiKey
+      in: header
+      name: X-BillDog-API-Key
+      description: 'BillDog project key, read from this header only. Auth endpoints accept any valid
+
+        project key (clients send the **public** key `bd_public_live_…` /
+
+        `bd_public_test_…`); admin endpoints take a **secret** key. Every key
+
+        failure on an auth endpoint is answered as `INVALID_API_KEY`, with the
+
+        specific reason in the message.'
+    scimToken:
+      type: http
+      scheme: bearer
+      description: 'A SCIM provisioning token minted against one SSO connection. The prefix
+
+        selects the environment and must match the connection''s. Any token that
+
+        is not a SCIM key bound to a connection is refused with 403, however
+
+        privileged it is elsewhere.'
+  schemas:
+    AuthEnvelope:
+      type: object
+      description: 'The standard BillDog envelope. Every auth endpoint returns it
+
+        (`auth-introspect` too: `data.{ active, claims }`), except `auth-jwks`,
+
+        which returns a raw JWKS, and the SAML ACS / metadata routes, which
+
+        answer HTML / XML.'
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          additionalProperties: true
+        meta:
+          type: object
+          properties:
+            request_id:
+              type: string
+            api_version:
+              type: string
+            timestamp:
+              type: string
+              format: date-time
+    IdentifierKind:
+      type: string
+      enum:
+      - email
+      - phone
+      - username
+      default: email
+      description: 'Selects the identity row server-side and the canonicalisation applied to
+
+        the value. **Not a hint.** A phone sign-in that leaves this at the
+
+        default looks a phone number up among email addresses, matches nothing,
+
+        and returns the ordinary opaque 401.'
+    AuthStrategy:
+      type: string
+      enum:
+      - password
+      - email_code
+      - sms_code
+      - totp
+      - backup_code
+    CodePurpose:
+      type: string
+      enum:
+      - sign_in
+      - verify_identifier
+      - reset_password
+      default: sign_in
+      description: '`reset_password` codes **cannot complete a sign-in** — they are refused
+
+        by `auth-attempt`. Otherwise "forgot password" would be a full
+
+        authentication bypass for anyone able to request one for an address.'
+    AttemptResult:
+      type: object
+      description: 'Either a session, or a demand for a second factor. Callers **must**
+
+        check `mfa_required` before reading `session_token`: against an enrolled
+
+        account a correct first factor issues no session.'
+      properties:
+        session_token:
+          type:
+          - string
+          - 'null'
+        refresh_token:
+          type: string
+        expires_in:
+          type: integer
+        session_id:
+          type: string
+          format: uuid
+        customer_id:
+          type:
+          - string
+          - 'null'
+        mfa_required:
+          type: boolean
+        mfa_token:
+          type: string
+          description: 'Single-use, 5-minute lifetime. **Spent before the code is
+
+            verified**, so a wrong second factor invalidates it — the flow
+
+            restarts at the first factor rather than retrying.'
+        mfa_expires_in:
+          type: integer
+          example: 300
+    SessionClaims:
+      type: object
+      description: The claim set inside a session token.
+      properties:
+        iss:
+          type: string
+        sub:
+          type: string
+          description: The USER — who signed in.
+        cus:
+          type: string
+          description: The CUSTOMER — what they own.
+        sid:
+          type: string
+        aud:
+          type: string
+          description: Project id.
+        env:
+          type: string
+          enum:
+          - production
+          - sandbox
+          description: 'Load-bearing. Signing keys are environment-scoped, so a sandbox
+
+            token cannot verify against production keys.'
+        ent:
+          type: array
+          items:
+            type: string
+          description: Materialised entitlements. Capped at 64.
+        ent_truncated:
+          type: boolean
+          description: 'True when `ent` hit the cap. **Never treat a truncated list as
+
+            complete** — doing so turns a paying customer into a free one.'
+        fva:
+          type: array
+          items:
+            type: integer
+          description: Minutes since first / second factor. Second is -1 if none.
+        sts:
+          type: string
+        trs:
+          type: string
+          enum:
+          - proven
+        o:
+          type: object
+          description: Active organization. Absent on a personal session.
+          properties:
+            id:
+              type: string
+            slg:
+              type: string
+            rol:
+              type: string
+              enum:
+              - org:admin
+              - org:member
+        act:
+          type: object
+          description: Present only on an impersonation — who is really driving.
+        exp:
+          type: integer
+        iat:
+          type: integer
+        nbf:
+          type: integer
+        jti:
+          type: string
+    Error:
+      type: object
+      description: 'The error envelope every edge function emits: `{ success: false, error:
+
+        { code, message, details? }, meta: { request_id, api_version,
+
+        timestamp } }`. Authority refusals put their refinement under
+
+        `error.details` (`reason`, `proof`, `selector`, `max_age_seconds`, …).'
+      required:
+      - success
+      - error
+      properties:
+        success:
+          type: boolean
+          enum:
+          - false
+          description: Always false for error responses (mirrors success-response envelope).
+        error:
+          type: object
+          required:
+          - code
+          - message
+          properties:
+            code:
+              type: string
+              description: 'Stable machine-readable error code from the server handler.
+
+                Examples: INVALID_API_KEY, KEY_EXPIRED, UNAUTHORIZED,
+
+                INSUFFICIENT_PERMISSIONS, RATE_LIMITED, NOT_FOUND,
+
+                VALIDATION_ERROR, DATABASE_ERROR, EXTERNAL_SERVICE_ERROR.'
+              example: INVALID_API_KEY
+            message:
+              type: string
+              description: Human-readable explanation. Not safe to display verbatim to end users (may leak diagnostic info);
+                use `code` for routing UX.
+              example: Invalid API key
+            details:
+              type: object
+              description: Optional structured detail (varies by code; e.g. validation errors carry the failing field).
+              additionalProperties: true
+        meta:
+          type: object
+          description: Per-request metadata (request id, timestamp, processing time).
+          properties:
+            request_id:
+              type: string
+            timestamp:
+              type: string
+              format: date-time
+            processing_ms:
+              type: integer
+  responses:
+    BadRequest:
+      description: Validation failed on request body or query params.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: 'Authentication failed. `error.code` is one of:
+
+        `INVALID_API_KEY` (no key sent), `INVALID_KEY` (unknown key, or the key''s
+
+        prefix disagrees with its stored environment), `INVALID_KEY_FORMAT`,
+
+        `KEY_REVOKED`, `KEY_EXPIRED`, `UNAUTHORIZED`, `MISSING_API_KEY` (no
+
+        `X-BillDog-API-Key` header on sdk-config), `WRONG_KEY_TYPE` (a key of
+
+        another family, such as an analytics `bd_mcp_` key, on an SDK endpoint).
+
+        Auth endpoints answer every key failure as `INVALID_API_KEY`.
+
+        A key that could not be checked is not a 401: it is a 503
+
+        `SERVICE_UNAVAILABLE`, and the same request can be retried.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: 'Caller authenticated but lacks permission. `error.code` is one of:
+
+        `INSUFFICIENT_PERMISSIONS`, `ACCESS_DENIED`, `FORBIDDEN`, `PROJECT_DISABLED`,
+
+        `PROJECT_ARCHIVED`, `PROJECT_DELETED`, or `ACCOUNT_SUSPENDED` (live keys
+
+        whose owner account is suspended for non-payment).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: 'Target resource not found. `error.code` is one of: `NOT_FOUND`,
+
+        `PAYWALL_NOT_FOUND`, `OFFERING_NOT_FOUND`, `CUSTOMER_NOT_FOUND`,
+
+        `PRODUCT_NOT_FOUND`.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: Request conflicts with current resource state (e.g., already exists).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RateLimited:
+      description: 'Per-API-key or per-IP rate limit exceeded. `error.code` is
+
+        `RATE_LIMITED`. Every 429 sends a `Retry-After` header (seconds): the
+
+        limiter''s own window where it knows one, otherwise 60.'
+      headers:
+        Retry-After:
+          required: true
+          schema:
+            type: integer
+          description: Seconds the client should wait before retrying.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ProofRequired:
+      x-billdog-error-code: PROOF_REQUIRED
+      x-billdog-status: 403
+      description: '403 `PROOF_REQUIRED`. The operation acts for a customer and the request
+
+        carried no acceptable proof: a public key alone, a session that is not
+
+        strict (`details.reason` `mfa_pending` / `impersonation`), a device
+
+        whose guest was adopted into a person (`device_adopted`), or a secret
+
+        key the project does not own (`key_not_project_owned`). Also: a device
+
+        naming a logged-in label held by a BillDog Auth sign-in subject, or an
+
+        operation that needs a signed-in person (`session_required`); a field or
+
+        operation only the project''s secret key may set (`secret_key_required`);
+
+        a guest device registering a push token a person holds
+
+        (`token_held_by_person`); no proof at all (`no_proof`); an anonymous device
+
+        id sent to create-web-checkout without its device key (`no_device`); an iOS
+
+        purchase from a session or device without a StoreKit 2 signed
+
+        transaction (`store_signed_transaction_required`).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ProofInvalid:
+      x-billdog-error-code: PROOF_INVALID
+      x-billdog-status: 401
+      description: '401 `PROOF_INVALID`. A presented proof failed. `details.proof` is
+
+        `session`, `device` or `identity_hash`; `details.reason` is e.g.
+
+        `signature`, `wrong_environment`, `wrong_subject`, `malformed`,
+
+        `absent` (unknown device where none may be created), `unclaimable`,
+
+        `revoked`, or `unsupported` (a static identity hash was presented).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

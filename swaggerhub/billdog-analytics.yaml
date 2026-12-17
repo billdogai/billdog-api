@@ -1,0 +1,3021 @@
+openapi: 3.1.0
+info:
+  title: BillDog Analytics, Experiments, Feature Flags & CortX AI API
+  version: 1.0.0
+  description: 'Product analytics event ingestion, error tracking, LLM observability traces, sourcemaps, BI analytics connector,
+    A/B experiments, and server/local feature flag evaluation.
+
+    Documentation: https://billdog.io/cortx'
+  contact:
+    name: BillDog Support
+    url: https://billdog.io/support
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+servers:
+- url: https://api.billdog.io/v1
+  description: BillDog Production API (public edge)
+tags:
+- name: Events
+  description: Product analytics event ingestion, error tracking, LLM traces, and sourcemaps
+- name: Analytics
+  description: Public BI connector and analytics query endpoints
+- name: Experiments
+  description: A/B experiment assignment, variables, and conversion tracking
+- name: Feature Flags
+  description: Feature flag evaluation and local-evaluation flag definitions
+paths:
+  /ingest-events:
+    post:
+      operationId: ingestEvents
+      x-billdog-key: public
+      summary: Batch ingest multiple analytics and paywall events
+      description: '(+ `./identity.ts`).
+
+        Any project key with the `events:write` scope (a scoped key without it
+
+        is 403 `INSUFFICIENT_PERMISSIONS`), from the `X-BillDog-API-Key` header
+
+        or the body `api_key`. A body may be gzip (`Content-Encoding: gzip`); an
+
+        uncompressed body whose `Content-Length` is over 64 KB is 413
+
+        `INVALID_REQUEST`, and a gzip body may be up to 8 MB once unzipped (else
+
+        413). 1–2,000 events per batch (none is
+
+        400 `VALIDATION_ERROR`, more than 2,000 is 400). An event needs
+
+        `event_name` (or `name`), at most 256 KB (6 MB for a `$snapshot`), must
+
+        not use a reserved server-only name, and an `$insert_id` (if sent) is
+
+        1–36 of `[A-Za-z0-9_-]`; an event that fails is counted in `invalid`
+
+        with a line in `errors`, and the rest of the batch is stored. Without an
+
+        `$insert_id`, the same person''s event with the same name, second and
+
+        properties is stored once; an event with no id at all is always stored.
+
+
+        A secret key''s server SDK events also write the store they describe:
+
+        `$identify` sets its `$set` / `$set_once` on the person''s profile,
+
+        `$groupidentify` with `$group_set` replaces the group''s properties (as
+
+        `/groups`, under the same plan rule), and `$exception` with
+
+        `$exception_list` records the error (as `/errors`, within the same sandbox
+
+        allowance). If the error cannot be stored the batch is 503: retry it.
+
+
+        AUTHORITY (`./identity.ts`, one decision per batch): a public key alone
+
+        is ACCEPTED and its events are attributed to no customer. A session''s
+
+        events are attributed to its customer when they carry one of its own
+
+        ids, or when they name only the device in `X-BillDog-Device` (sent with
+
+        its key) and their `timestamp` is not before the sign-in. A device
+
+        key''s events are attributed to its anonymous customer when they carry the
+
+        device id, or, for a logged-in (non-anonymous) `$distinct_id` label, to
+
+        the customer that label already names (read-only: nothing is aliased or
+
+        created; a BillDog Auth person''s label needs the session). The device''s
+
+        own customer row is created only when the batch would have seeded it.
+
+        A UUID-shaped label resolves only when the device''s own customer holds
+
+        it. The project secret key resolves each event''s ids and may create person
+
+        customers; an unknown UUID-shaped id creates nobody unless the event''s
+
+        `properties.$process_person_profile` is `true`. An invalid proof, or a
+
+        static `identity_hash`, is 401
+
+        `PROOF_INVALID`.
+
+
+        When the project requires consent (EU projects by default), an event
+
+        whose purpose the `consent` envelope does not grant is dropped, for every
+
+        key, the secret key included; no envelope grants nothing. Purchase,
+
+        subscription and entitlement events are kept. No counter reports the drop.
+
+
+        Client (non-secret-key) events with server-fact names (`experiment_*`,
+
+        the project''s server-only events) are dropped and counted in
+
+        `server_fact_dropped`. A project with `sdk_config.analytics.enabled:
+
+        false` answers 200 `{ rejected: true, reason: ''analytics_disabled'',
+
+        processed: 0, duplicates: 0, invalid: 0 }`. A project rate limit
+
+        (`sdk_config.rate_limits`, unlimited by default) is 429 `RATE_LIMITED`
+
+        with `Retry-After` and `details.retry_after`. An exhausted sandbox or
+
+        free-plan allowance answers 200 `{ success: true, quota_limited:
+
+        [''events''], quota, message }` (nothing stored); an account spend limit
+
+        is 402 `BILLING_LIMIT_REACHED`.'
+      tags:
+      - Events
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - events
+              properties:
+                api_key:
+                  type: string
+                  description: Only when the key is not in the `X-BillDog-API-Key` header.
+                events:
+                  type: array
+                  minItems: 1
+                  maxItems: 2000
+                  items:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      event_name:
+                        type: string
+                        description: Required (or `name`).
+                      name:
+                        type: string
+                      event_timestamp:
+                        description: 'ISO 8601 string or epoch milliseconds (or `timestamp`), from the
+
+                          sender''s clock; defaults to now. Moved by the batch''s `sent_at`
+
+                          correction; a time more than 1 hour ahead of the server is stored
+
+                          as the time the request arrived. A time in the past is kept.'
+                      timestamp: {}
+                      properties:
+                        type: object
+                        additionalProperties: true
+                        description: '`$insert_id` drops an event already stored with the same id
+
+                          when that event''s `timestamp` is in the last 24 hours;
+
+                          repeats inside one batch are accepted. Names are stored as sent,
+
+                          except in an event sent with short keys (one with `en` and no
+
+                          `event_name` or `name`, as `@billdog.io/analytics` sends them):
+
+                          there these names are expanded at any depth, properties included:
+
+                          `en eid et ts tid sid uid aid did upid prid pid sv pf p up sp ctx attr bctx ct l lv`.'
+                      session_id:
+                        type: string
+                      distinct_id:
+                        type: string
+                      user_profile_id:
+                        type: string
+                      customer_id:
+                        type: string
+                      user_id:
+                        type: string
+                        description: 'The event''s person, as the server SDKs send it. Used when no
+
+                          other person id is sent; ignored on `$groupidentify`, where it
+
+                          is the group key.'
+                      anonymous_id:
+                        type: string
+                      device_id:
+                        type: string
+                meta:
+                  type: object
+                  additionalProperties: true
+                  description: Compressed-batch metadata (web SDK); short keys (`sid`, `did`, `upid`, `aid`, `l`, `lv`) are
+                    expanded and used as per-event fallbacks.
+                sent_at:
+                  description: 'The sender''s clock when it sent this request (ISO 8601 string or
+
+                    epoch milliseconds), set on every attempt. The server moves every
+
+                    event time of the batch by its own time minus `sent_at`, so a device
+
+                    clock that is fast or slow is corrected and the gaps between events
+
+                    are kept. Without it, times are stored as sent (future ones capped).
+
+                    The iOS, Android and web SDKs send it.'
+                platform:
+                  type: string
+                sdk_version:
+                  type: string
+                consent:
+                  type: object
+                  additionalProperties: true
+                  description: Consent envelope (or the base64 JSON `x-billdog-consent` header).
+      responses:
+        '200':
+          description: Event ingestion results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    description: 'The drop counters (`bots_dropped`, `anonymous_sampled_dropped`,
+
+                      `anonymous_cap_dropped`, `server_fact_dropped`,
+
+                      `replay_dropped`, `properties_truncated`,
+
+                      `person_updates_applied`, `person_updates_refused`) are
+
+                      present only when non-zero; `errors` only when not empty.'
+                    properties:
+                      processed:
+                        type: integer
+                      duplicates:
+                        type: integer
+                      invalid:
+                        type: integer
+                      errors:
+                        type: array
+                        items:
+                          type: string
+                      bots_dropped:
+                        type: integer
+                      anonymous_sampled_dropped:
+                        type: integer
+                      anonymous_cap_dropped:
+                        type: integer
+                      server_fact_dropped:
+                        type: integer
+                      replay_dropped:
+                        type: integer
+                      properties_truncated:
+                        type: integer
+                      person_updates_applied:
+                        type: integer
+                      person_updates_refused:
+                        type: integer
+                      rejected:
+                        type: boolean
+                        description: Only on the `analytics_disabled` answer.
+                      reason:
+                        type: string
+                        enum:
+                        - analytics_disabled
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '402':
+          description: '`BILLING_LIMIT_REACHED`: the account''s spend limit is enforced.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: '`SERVICE_UNAVAILABLE`: the key could not be checked, or a `$snapshot` could not be stored for now.
+            Nothing was stored as events; send the same batch again.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /errors:
+    post:
+      operationId: captureError
+      summary: Record one captured exception, grouped into an issue
+      description: 'Called by the SDKs''
+
+        exception capture (iOS `captureException`, Android, `@billdog.io/analytics`
+
+        `ExceptionTracker`); the server SDKs'' `captureException` reaches the same
+
+        store through `/ingest-events`. Any project key works, read from `X-BillDog-API-Key`
+
+        or body `api_key`; a missing or refused key (unknown,
+
+        revoked, expired, disabled project) is 401 `UNAUTHORIZED`;
+
+        a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry). No customer
+
+        proof is read: the error is attributed to `properties.distinct_id`, else
+
+        `properties.customer_id`, else `anonymous`.
+
+
+        Grouping: the issue is the SHA-256 of `error_name` plus the first three
+
+        trimmed `stack_trace` lines (the `message` when there is no stack), per
+
+        project and key environment. A new issue is opened `open` with the
+
+        message trimmed to 1,000 characters; a known one gets its `last_seen`
+
+        moved, and a `resolved` one is opened again (an `ignored` one stays
+
+        ignored). The occurrence itself (full message, stack, properties,
+
+        device_info) goes to the analytics store; if that write fails the answer
+
+        is 503 `SERVICE_UNAVAILABLE`: retry it. The stored environment is the key''s; a body
+
+        `environment` is ignored. Send the same `release` you upload source maps
+
+        under (`/upload-sourcemap`) to get readable stacks in the dashboard.
+
+
+        A test key whose monthly sandbox error allowance is used up is answered
+
+        200 with `{success: true, quota_limited: ["errors"], quota: {scope,
+
+        metric, cap}, message}` (no `data`) and nothing is stored. A production
+
+        key on an account whose spend limit is enforced is 402
+
+        `BILLING_LIMIT_REACHED`.'
+      tags:
+      - Events
+      security:
+      - apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - error_name
+              - message
+              properties:
+                api_key:
+                  type: string
+                  description: Optional when the key is sent in X-BillDog-API-Key.
+                error_name:
+                  type: string
+                  minLength: 1
+                  description: The exception type, e.g. `TypeError`.
+                message:
+                  type: string
+                  minLength: 1
+                stack_trace:
+                  type: array
+                  items:
+                    type: string
+                  default: []
+                  description: One frame per line. The first three lines decide the issue.
+                release:
+                  type: string
+                  default: ''
+                  description: Your build or version; matched against /upload-sourcemap releases.
+                environment:
+                  type: string
+                  description: 'Ignored: the key decides the environment.'
+                properties:
+                  type: object
+                  additionalProperties: true
+                  default: {}
+                  description: '`distinct_id` (or `customer_id`) names who hit the error.'
+                device_info:
+                  type: object
+                  additionalProperties: true
+                  default: {}
+                timestamp:
+                  type: string
+                  format: date-time
+                  description: When it happened; defaults to the time received.
+      responses:
+        '200':
+          description: Recorded (or dropped for the sandbox allowance; see the description).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      success:
+                        type: boolean
+                        enum:
+                        - true
+                      group_id:
+                        type: string
+                        format: uuid
+                        description: The issue this occurrence was grouped into.
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '402':
+          description: '`BILLING_LIMIT_REACHED`: the account''s spend limit is enforced (production keys only).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          description: '`SERVICE_UNAVAILABLE`: the occurrence could not be stored. Retry the request.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /upload-sourcemap:
+    post:
+      operationId: uploadSourcemap
+      summary: Upload a release's source map so error stacks are readable
+      description: 'Called from a build
+
+        pipeline. Takes the PROJECT''s secret key (`permissions.write`), read from
+
+        the `X-BillDog-API-Key` header only; a public key, or a secret key the
+
+        project does not own, is 403 `INSUFFICIENT_PERMISSIONS`. A missing or
+
+        invalid key is 401 `UNAUTHORIZED`;
+
+        a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry). Releases and maps are per project, not
+
+        per environment: test and live keys share them.
+
+
+        `file_name` is the minified file''s basename as it appears in stack frames
+
+        (`main.4f2a.js`); characters outside `A-Z a-z 0-9 . _ -` are replaced by
+
+        `_`, the answer echoes the stored name, and such a map never matches its
+
+        frames: use only those characters. When the dashboard opens an
+
+        issue, each frame is resolved against the map whose release equals the
+
+        error''s `release` and whose `file_name` equals the frame''s basename.
+
+        Uploading the same release and file again replaces the map. The map is
+
+        stored privately and never served back.
+
+
+        The map must be JSON with a string `mappings` field (else 400
+
+        `VALIDATION_ERROR`) and at most 30 MB once decoded (else 413
+
+        `VALIDATION_ERROR`).'
+      tags:
+      - Events
+      security:
+      - apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - release
+              - file_name
+              - sourcemap
+              properties:
+                release:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: The same value the SDK sends as `release` with errors, e.g. a git sha or semver.
+                file_name:
+                  type: string
+                  minLength: 1
+                  maxLength: 512
+                  description: The minified file's basename as it appears in stack frames.
+                sourcemap:
+                  type: string
+                  minLength: 2
+                  description: The source map JSON
+                  as a string.: null
+      responses:
+        '200':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      release:
+                        type: string
+                      file_name:
+                        type: string
+                        description: The stored (sanitised) file name.
+                      bytes:
+                        type: integer
+                        description: Size of the decoded map.
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: '`INSUFFICIENT_PERMISSIONS`: not the project''s secret key.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: '`VALIDATION_ERROR` when the decoded map exceeds 30 MB; `INVALID_REQUEST` when the request body exceeds
+            31 MB.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          description: '`SERVICE_UNAVAILABLE`: the key could not be checked. Retry the request.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /groups:
+    post:
+      operationId: setGroup
+      summary: Store a group's properties for group (B2B) analytics
+      description: 'Called by the client
+
+        SDKs'' `group` / `trackGroup`; the server SDKs'' `groupIdentify` reaches the
+
+        same store through `/ingest-events`. Any project key works, read from
+
+        `X-BillDog-API-Key` or body `api_key`; a missing or refused key
+
+        is 401 `UNAUTHORIZED`; a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry).
+
+
+        The group (`group_type` + `group_key`) is stored per project and key
+
+        environment; `properties` replaces the group''s stored properties (no
+
+        merge). Decide paid access from entitlements, never from a group
+
+        property. Group analytics is a plan feature: a production key on a plan
+
+        without it is 403 `FEATURE_NOT_IN_PLAN` (test keys are exempt). The
+
+        read-only demo project is 403 `ACCESS_DENIED`. When the project''s consent
+
+        policy gates analytics and the `x-billdog-consent` header carries no
+
+        analytics consent, nothing is written and the answer is 200
+
+        `{dropped_for_consent: true, purpose}`.'
+      tags:
+      - Events
+      security:
+      - apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - group_type
+              - group_key
+              properties:
+                api_key:
+                  type: string
+                  description: Optional when the key is sent in X-BillDog-API-Key.
+                group_type:
+                  type: string
+                  minLength: 1
+                  description: e.g. `company`.
+                group_key:
+                  type: string
+                  minLength: 1
+                  description: The group's id within its type.
+                properties:
+                  type: object
+                  additionalProperties: true
+                  default: {}
+      responses:
+        '200':
+          description: Stored, or dropped for consent.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      success:
+                        type: boolean
+                        enum:
+                        - true
+                      dropped_for_consent:
+                        type: boolean
+                        description: Present (true) when nothing was written for consent.
+                      purpose:
+                        type: string
+                        description: The consent purpose that was missing.
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '403':
+          description: '`FEATURE_NOT_IN_PLAN` (production key, plan without group analytics) or `ACCESS_DENIED` (the demo
+            project).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          description: '`SERVICE_UNAVAILABLE`: the key could not be checked. Retry the request.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /llm/trace:
+    post:
+      operationId: traceLlmCall
+      summary: Record one LLM call (a span of a trace) for LLM observability
+      description: '(route `trace`). Called by the
+
+        SDKs'' `traceLLM` and the Node SDK. Any project key works, read from
+
+        `X-BillDog-API-Key` or body `api_key`; a missing or refused key
+
+        is 401 `UNAUTHORIZED`; a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry). Fields are camelCase.
+        Stored per project
+
+        and key environment; `totalTokens` is computed from the two token counts.
+
+        `costUsd` and `durationMs` are what you report: BillDog has no price
+
+        table. A failed write is 500 `INTERNAL_ERROR`; retry it.'
+      tags:
+      - Events
+      security:
+      - apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - traceId
+              - spanId
+              - model
+              - inputText
+              - outputText
+              properties:
+                api_key:
+                  type: string
+                  description: Optional when the key is sent in X-BillDog-API-Key.
+                traceId:
+                  type: string
+                  minLength: 1
+                spanId:
+                  type: string
+                  minLength: 1
+                parentSpanId:
+                  type: string
+                  default: ''
+                model:
+                  type: string
+                  minLength: 1
+                inputText:
+                  type: string
+                  minLength: 1
+                outputText:
+                  type: string
+                  minLength: 1
+                promptTokens:
+                  type: number
+                  default: 0
+                completionTokens:
+                  type: number
+                  default: 0
+                durationMs:
+                  type: number
+                  default: 0
+                costUsd:
+                  type: number
+                  default: 0
+                properties:
+                  type: object
+                  additionalProperties: true
+                  default: {}
+                metadata:
+                  type: object
+                  additionalProperties: true
+                  default: {}
+                timestamp:
+                  type: string
+                  format: date-time
+                  description: Defaults to the time received.
+      responses:
+        '200':
+          description: Recorded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      success:
+                        type: boolean
+                        enum:
+                        - true
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          description: '`SERVICE_UNAVAILABLE`: the key could not be checked. Retry the request.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /llm/prompts/{name}:
+    get:
+      operationId: getLlmPrompt
+      summary: Fetch a prompt template from the dashboard's prompt store
+      description: '(route `prompts/<name>`). Called
+
+        by the SDKs'' `fetchPrompt`. Any project key works, in the
+
+        `X-BillDog-API-Key` header (a GET has no body); a missing or refused
+
+        key is 401 `UNAUTHORIZED`; a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry). Prompts are written
+        in the
+
+        dashboard''s Prompts tab, where every save is a new version. Without
+
+        `version` the highest version is returned. Prompts are per project, not
+
+        per environment: test and live keys read the same ones. An unknown name
+
+        or version is 404 `NOT_FOUND`; any other method or path under `/llm` is
+
+        404 `INVALID_REQUEST`.'
+      tags:
+      - Events
+      security:
+      - apiKey: []
+      parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+        description: The prompt's name as stored (the dashboard slugifies it on creation).
+      - name: version
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: A specific version; omitted, the highest.
+      responses:
+        '200':
+          description: The prompt.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    properties:
+                      template:
+                        type: string
+                      systemPrompt:
+                        type: string
+                        description: Absent when the prompt has none.
+                      version:
+                        type: integer
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          description: '`SERVICE_UNAVAILABLE`: the key could not be checked. Retry the request.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /public-analytics-api:
+    post:
+      operationId: queryPublicAnalytics
+      summary: Query project analytics via a public BI connector endpoint
+      description: 'Authenticated
+
+        by an analytics (AI assistant / MCP) key `bd_mcp_…` sent as
+
+        `Authorization: Bearer <key>` — not an SDK key: a `bd_public_` /
+
+        `bd_secret_` key here is 401 `UNAUTHORIZED` with a message naming the key
+
+        family. The key must be active, unexpired and carry the `read` scope
+
+        (else 403 `ACCESS_DENIED`). The key decides the project; a body
+
+        `project_id` is overwritten. POST only (else 405).
+
+
+        The body is the `analytics-query` report request without `project_id`;
+
+        a body that is not a JSON object is 400 before any quota is used. Each
+
+        admitted request uses one unit of the project''s API budget (per minute
+
+        and per UTC day, from the plan, shared with the MCP server): every
+
+        decided request carries `RateLimit-Policy` / `RateLimit-Limit` /
+
+        `RateLimit-Remaining` / `RateLimit-Reset` (accepted: seconds until that
+
+        limit is completely free again; 429: `Retry-After`); a refused one is 429
+
+        `RATE_LIMITED` with `Retry-After` and `details` `{ limit,
+
+        retry_after_ms, rate_limit_rpm, rate_limit_rpd }`. If the plan or counter
+
+        cannot be read the request is refused with 503 `SERVICE_UNAVAILABLE`.
+
+
+        The 200 body is analytics-query''s own envelope, passed through
+
+        unchanged: `{ success, data: { columns, rows, totals?, meta? }, meta }`.
+
+        An error envelope from analytics-query (a schema 400, an unknown source
+
+        or metric, an invalid range, its own 5xx) reaches the caller with its own
+
+        status, code, message and details, plus the rate-limit headers. Only
+
+        when analytics-query gives no usable answer (no response, a body that is
+
+        not its envelope, or 401 because our own service credential was refused)
+
+        is the answer 502 `EXTERNAL_SERVICE_ERROR`. Quota counts every admitted
+
+        request before the query runs, so a request analytics-query rejects
+
+        still counts; a body this function rejects itself costs nothing.'
+      tags:
+      - Analytics
+      security:
+      - analyticsApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - source
+              - metric
+              - range
+              properties:
+                source:
+                  type: string
+                  enum:
+                  - events
+                  - revenue
+                  - cohorts
+                  - notifications
+                  - surveys
+                  - virtual_currency
+                  - subscriptions
+                  - paywalls
+                  - offerings
+                  - products
+                  - campaigns
+                  - experiments
+                  - journeys
+                  - customers
+                  - errors
+                  - llm
+                  - revenue_segments
+                  - subscription_cohorts
+                  - subscription_charts
+                metric:
+                  type: string
+                  enum:
+                  - totals
+                  - timeseries
+                  - breakdown
+                  - funnel
+                  - retention
+                  - distribution
+                  - top_n
+                  - flow
+                  - compare
+                  - mrr_movement
+                  - trial_cohorts
+                  - ab_results
+                  - stickiness
+                  - lifecycle
+                  - heatmap
+                  - query
+                  - group_details
+                  - groups_summary
+                  - traces_list
+                  - traces_timeseries
+                  - evaluations_summary
+                  - web_vitals
+                  - session_stats
+                  - people
+                  - ltv_prediction
+                  - recent
+                  - score
+                  - lift
+                  - conversion
+                  - question_results
+                  - responses
+                  - crosstab
+                  - channel_subscribers
+                dims:
+                  type: array
+                  items:
+                    type: string
+                  default: []
+                filters:
+                  type: object
+                  default: {}
+                  description: Equality filters. Each source applies the ones it reads and ignores the rest without a warning;
+                    revenue, revenue_segments, subscriptions and customers ignore column filters such as country_code, platform
+                    or product_id.
+                environment:
+                  type: string
+                  enum:
+                  - production
+                  - sandbox
+                  default: production
+                  description: 'Which data the report reads: production, or sandbox (test devices, simulators and sandbox
+                    keys). The response says which in meta.environment. The older filters.is_sandbox (true/false) is still
+                    accepted; a value that is not a boolean, or one that contradicts environment, is a 400.'
+                property_filters:
+                  type: array
+                  description: '`source` `events` only: filters on event and person properties.'
+                  maxItems: 50
+                  items:
+                    type: object
+                    required:
+                    - dim
+                    - op
+                    properties:
+                      dim:
+                        type: string
+                        description: A whitelisted column name, or `prop:<key>`.
+                      op:
+                        type: string
+                        enum:
+                        - eq
+                        - neq
+                        - contains
+                        - not_contains
+                        - gt
+                        - gte
+                        - lt
+                        - lte
+                        - is_set
+                        - is_not_set
+                        - in
+                        - not_in
+                      value:
+                        oneOf:
+                        - type: string
+                        - type: number
+                        - type: boolean
+                      values:
+                        type: array
+                        maxItems: 200
+                        items:
+                          oneOf:
+                          - type: string
+                          - type: number
+                          - type: boolean
+                series:
+                  type: array
+                  description: '`source` `events` only: several event series in one answer, combined by `formula`.'
+                  maxItems: 8
+                  items:
+                    type: object
+                    required:
+                    - name
+                    - aggregation
+                    properties:
+                      name:
+                        type: string
+                        pattern: ^[A-Z]$
+                      event_name:
+                        type: string
+                      aggregation:
+                        type: object
+                        required:
+                        - type
+                        properties:
+                          type:
+                            type: string
+                            enum:
+                            - total
+                            - unique_users
+                            - unique_sessions
+                            - unique_groups
+                            - weekly_active_users
+                            - monthly_active_users
+                            - count_per_user_avg
+                            - count_per_user_median
+                            - count_per_user_max
+                            - sum
+                            - avg
+                            - min
+                            - max
+                            - median
+                            - p75
+                            - p90
+                            - p95
+                            - p99
+                          property:
+                            type: string
+                          group_type:
+                            type: string
+                formula:
+                  type: string
+                  maxLength: 500
+                  description: '`source` `events` only. Arithmetic over the series names, e.g. `B / A * 100`.'
+                query:
+                  type: object
+                  description: For `metric` `query`, `source` `events` only. Expressions are parsed against a closed grammar;
+                    no SQL.
+                  required:
+                  - select
+                  properties:
+                    select:
+                      type: array
+                      minItems: 1
+                      maxItems: 20
+                      items:
+                        type: object
+                        required:
+                        - expression
+                        - alias
+                        properties:
+                          expression:
+                            type: string
+                            minLength: 1
+                            maxLength: 2000
+                          alias:
+                            type: string
+                            minLength: 1
+                            maxLength: 63
+                    where:
+                      type: string
+                      maxLength: 2000
+                    group_by:
+                      type: array
+                      maxItems: 10
+                      items:
+                        type: string
+                        minLength: 1
+                        maxLength: 2000
+                    order_by:
+                      type: object
+                      required:
+                      - expression
+                      properties:
+                        expression:
+                          type: string
+                          minLength: 1
+                          maxLength: 2000
+                        direction:
+                          type: string
+                          enum:
+                          - asc
+                          - desc
+                    limit:
+                      type: integer
+                      minimum: 1
+                      maximum: 10000
+                range:
+                  type: object
+                  description: UTC date-times ending in Z (an offset is a 400). revenue and revenue_segments count whole UTC
+                    days and include the day of end, whatever its time.
+                  required:
+                  - start
+                  - end
+                  properties:
+                    start:
+                      type: string
+                      format: date-time
+                    end:
+                      type: string
+                      format: date-time
+                    granularity:
+                      type: string
+                      enum:
+                      - hour
+                      - day
+                      - week
+                      - month
+                      default: day
+                    compare_to:
+                      type: string
+                      enum:
+                      - previous_period
+                      - previous_year
+                      description: 'Used by `metric` `compare`. `previous_period` (default): the same length, to the second,
+                        ending where the range starts. `previous_year`: the same dates one year earlier.'
+                segment_id:
+                  type: string
+                  format: uuid
+                attribution:
+                  type: object
+                  required:
+                  - source_event
+                  properties:
+                    source_event:
+                      type: string
+                    lookback_days:
+                      type: integer
+                      minimum: 1
+                      maximum: 365
+                      default: 7
+                context:
+                  type: object
+                  description: Only customers with an event in the range on that item. The errors, llm and subscription_charts
+                    sources ignore it.
+                  properties:
+                    paywall_id:
+                      type: string
+                    campaign_id:
+                      type: string
+                    experiment_id:
+                      type: string
+                      format: uuid
+                    variant_id:
+                      type: string
+                      format: uuid
+                    journey_id:
+                      type: string
+                      format: uuid
+                    journey_step_id:
+                      type: string
+                    journey_node_id:
+                      type: string
+                    survey_id:
+                      type: string
+                      format: uuid
+                    survey_collector_id:
+                      type: string
+                    notification_id:
+                      type: string
+                    messaging_channel:
+                      type: string
+                      enum:
+                      - push
+                      - email
+                      - sms
+                      - whatsapp
+                      - in-app
+                      - live-activity
+                    offering_id:
+                      type: string
+                      format: uuid
+                    product_id:
+                      type: string
+                    target_type:
+                      type: string
+                      enum:
+                      - paywall
+                      - offering
+                      - product
+                      - journey
+                      - journey_step
+                      - survey
+                      - survey_collector
+                      - in_app_message
+                      - push_notification
+                      - email_notification
+                      - sms_notification
+                      - whatsapp_notification
+                      - experiment
+                      - campaign
+                    target_id:
+                      type: string
+                compare:
+                  type: object
+                  description: 'Not supported: a request that includes it is refused with 400 VALIDATION_ERROR. Run the report
+                    once per segment with `segment_id`. To compare a period with the one before, use `metric` `compare`.'
+                  required:
+                  - segment_a
+                  - segment_b
+                  properties:
+                    segment_a:
+                      type: string
+                      format: uuid
+                    segment_b:
+                      type: string
+                      format: uuid
+                having:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                    - field
+                    - op
+                    - value
+                    properties:
+                      field:
+                        type: string
+                      op:
+                        type: string
+                        enum:
+                        - gt
+                        - gte
+                        - lt
+                        - lte
+                        - eq
+                        - neq
+                      value:
+                        type: number
+                order_by:
+                  type: object
+                  required:
+                  - field
+                  properties:
+                    field:
+                      type: string
+                    direction:
+                      type: string
+                      enum:
+                      - asc
+                      - desc
+                      default: desc
+                limit:
+                  type: integer
+                  minimum: 1
+                  maximum: 10000
+                drilldown:
+                  type: object
+                  description: 'For `metric` `people`: which cell to list the people behind.
+
+                    `kind` `trend` takes `bucket` / `breakdown_value`; `kind`
+
+                    `funnel` takes `step` (N = reached step N, -N = dropped at
+
+                    step N, N >= 2) and `breakdown_value`. Both take `limit`
+
+                    (1–500) and `offset` (0–100000).'
+                  required:
+                  - kind
+                  properties:
+                    kind:
+                      type: string
+                      enum:
+                      - trend
+                      - funnel
+                    bucket:
+                      type: string
+                      maxLength: 32
+                    breakdown_value:
+                      type: string
+                      maxLength: 1000
+                    step:
+                      type: integer
+                    limit:
+                      type: integer
+                      minimum: 1
+                      maximum: 500
+                    offset:
+                      type: integer
+                      minimum: 0
+                      maximum: 100000
+      responses:
+        '200':
+          description: Query results (analytics-query's envelope, unchanged)
+          headers:
+            RateLimit-Policy:
+              schema:
+                type: string
+              description: '`<rpm>;w=60, <rpd>;w=86400`.'
+            RateLimit-Limit:
+              schema:
+                type: integer
+            RateLimit-Remaining:
+              schema:
+                type: integer
+            RateLimit-Reset:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    required:
+                    - columns
+                    - rows
+                    properties:
+                      columns:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                          - key
+                          - label
+                          - type
+                          properties:
+                            key:
+                              type: string
+                            label:
+                              type: string
+                            type:
+                              type: string
+                              enum:
+                              - string
+                              - number
+                              - date
+                              - percent
+                              - currency
+                      rows:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                      totals:
+                        type: object
+                        additionalProperties:
+                          type: number
+                      meta:
+                        type: object
+                        additionalProperties: true
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: '`UNAUTHORIZED`: no Bearer token, not a `bd_` key, unknown, revoked or expired.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: '`ACCESS_DENIED`: the key lacks the `read` scope.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          description: '`METHOD_NOT_ALLOWED`: not a POST.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          description: '`EXTERNAL_SERVICE_ERROR`: analytics-query gave no usable answer (unreachable, not its envelope, or
+            our service credential refused). Its own error envelopes pass through with their status instead.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: '`SERVICE_UNAVAILABLE` with `Retry-After: 1`: the plan or the rate counter could not be read.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /experiment-config:
+    post:
+      operationId: getExperimentConfig
+      summary: Assign variant allocations and variables for user
+      description: 'AUTHORITY: the customer comes from the
+
+        caller''s PROOF, never from the body `user_id`. A session acts on its own
+
+        customer (`user_id` must be its own label, or a device-scoped id, which
+
+        is ignored; another is 403 `ACCESS_DENIED`, `target_mismatch`); a device
+
+        key on its own anonymous customer (created on first sight), or on the
+
+        person a logged-in (non-anonymous) `user_id` names (an anonymous label is
+
+        ignored; an unknown label falls back to the device''s customer; a BillDog
+
+        Auth person''s label is 403 `PROOF_REQUIRED` `session_required`); the
+
+        project secret key on the customer `user_id` names, and an id it has no
+
+        customer for is answered for nobody (a hash-only arm, request attributes
+
+        only, no `customer`, nothing stored). A public key alone is 403
+
+        `PROOF_REQUIRED`. An invalid proof, or a static `identity_hash`, is 401
+
+        `PROOF_INVALID`. A missing or invalid key is 401 `INVALID_API_KEY`; a key
+
+        that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry).
+
+
+        A known customer is assigned to every running experiment they qualify
+
+        for, and the assignment is stored: call this only for people who will
+
+        see the result.
+
+
+        Flags and experiment audiences are evaluated against the request
+
+        `attributes` with the customer''s stored attributes layered over them.
+
+        `country` defaults to the country the request comes from. With a secret
+
+        key there is no default (it would be your server''s country): send the
+
+        customer''s. A live-key call that serves a flag or a non-paywall
+
+        experiment counts as one flag request.'
+      tags:
+      - Experiments
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - user_id
+              properties:
+                api_key:
+                  type: string
+                user_id:
+                  type: string
+                  minLength: 1
+                attributes:
+                  type: object
+                  default: {}
+                  additionalProperties: true
+                groups:
+                  type: object
+                  default: {}
+                  description: group_type → group_key.
+                  additionalProperties:
+                    type: string
+                country:
+                  type: string
+                  description: The user's country. Overrides the edge geo country (`x-geo-country` / `cf-ipcountry`), which
+                    a secret-key call does not use.
+                platform:
+                  type: string
+                app_version:
+                  type: string
+                sdk_version:
+                  type: string
+      responses:
+        '200':
+          description: Experiment assignments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      experiments:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            type:
+                              type: string
+                              description: '`experiment_type`, or `paywall` when unset.'
+                            variant:
+                              type: object
+                              properties:
+                                id:
+                                  type: string
+                                  format: uuid
+                                name:
+                                  type: string
+                                config:
+                                  type: object
+                                  additionalProperties: true
+                                is_control:
+                                  type: boolean
+                      feature_flags:
+                        type: object
+                        description: Flag key → enabled.
+                        additionalProperties:
+                          type: boolean
+                      feature_flag_values:
+                        type: object
+                        description: Flag key → `true`/`false`, or the variant key of a multivariate flag.
+                        additionalProperties:
+                          oneOf:
+                          - type: boolean
+                          - type: string
+                      feature_flag_payloads:
+                        type: object
+                        description: Flag key → remote-config payload (only flags that have one).
+                        additionalProperties: true
+                      customer:
+                        type: object
+                        description: 'The proven customer''s entitlements (`computeEntitlementsForCustomer`):
+
+                          `entitlements`, `active_subscriptions`,
+
+                          `product_entitlement_mapping`, `is_in_trial`,
+
+                          `is_in_grace_period`, `has_expired_subscription`. Absent when
+
+                          the answer is for nobody or the computation failed.'
+                        additionalProperties: true
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '503':
+          description: '`SERVICE_UNAVAILABLE`: the key could not be checked. Retry the request.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /experiment-event:
+    post:
+      operationId: recordExperimentEvent
+      summary: Track exposure or conversion for experiment
+      description: 'AUTHORITY: the customer comes from the
+
+        caller''s PROOF, never from the body `user_id` (a
+
+        `customers.id`, or the app''s own user id, which may be a UUID). A session acts on its own
+
+        customer (naming another is 403 `ACCESS_DENIED`, `target_mismatch`); a
+
+        device key on its own anonymous customer, or on the person a logged-in
+
+        (non-anonymous) `user_id` names (an anonymous label is ignored); nothing
+
+        is created, so an unknown device is 401 `PROOF_INVALID`. The project
+
+        secret key acts on the customer `user_id` names. A public key alone is
+
+        403 `PROOF_REQUIRED`. An invalid proof, or a static `identity_hash`, is
+
+        401 `PROOF_INVALID`. A missing or refused key is 401
+
+        `INVALID_API_KEY`; a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry). An
+
+        experiment of another project is 404 `NOT_FOUND`.
+
+
+        An event counts only for the target''s OWN stored arm; otherwise 200
+
+        `{ recorded: false, counted: false, reason }` and nothing is written.
+
+        Only `targeting` and `mvt` experiments are client-countable: for every
+
+        other type (including `notification`, and NULL = paywall) any proof but
+
+        the project secret key gets `reason` `server_only`, and a conversion
+
+        counts only when the customer was exposed. A conversion counts once per
+
+        customer. A client `value` is revenue only for the secret key. A counted
+
+        event is billed as one analytics event (spend limit 402
+
+        `BILLING_LIMIT_REACHED`; an exhausted free-plan allowance answers the
+
+        200 `quota_limited` body).'
+      tags:
+      - Experiments
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - experiment_id
+              - variant_id
+              - user_id
+              - event_type
+              properties:
+                api_key:
+                  type: string
+                experiment_id:
+                  type: string
+                  format: uuid
+                variant_id:
+                  type: string
+                  format: uuid
+                user_id:
+                  type: string
+                  minLength: 1
+                  description: A BillDog customer ID or app user ID. A UUID that is one of the project's customer IDs means
+                    that customer; any other is an app user ID.
+                event_type:
+                  type: string
+                  enum:
+                  - impression
+                  - conversion
+                value:
+                  type: number
+                  description: Conversion revenue in US dollars (not cents); no conversion is made. Secret key only.
+                metadata:
+                  type: object
+      responses:
+        '200':
+          description: Event accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      recorded:
+                        type: boolean
+                      counted:
+                        type: boolean
+                      reason:
+                        type: string
+                        description: 'Only when not counted: `no_assignment`, `variant_mismatch`,
+
+                          `server_only`, `not_exposed`, or the conversion recorder''s
+
+                          reason (e.g. `already_converted`).'
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '402':
+          description: '`BILLING_LIMIT_REACHED`: the account''s spend limit is enforced.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: '`SERVICE_UNAVAILABLE`: the key could not be checked. Retry the request.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /feature-flag-definitions:
+    post:
+      operationId: getFeatureFlagDefinitions
+      summary: Fetch raw flag criteria for local evaluation
+      description: 'Needs any
+
+        project key (public or secret), from the `X-BillDog-API-Key` header or
+
+        the body `api_key`; no customer proof. A public key gets only the `key` of a
+
+        flag that is off (`active: false`, rollout 0): its variants, payloads and
+
+        conditions need the secret key. The body must be a JSON object
+
+        (`{}` when the key is in the header). A missing or invalid
+
+        key is 401 `INVALID_API_KEY`; a key that could not be checked is 503
+
+        `SERVICE_UNAVAILABLE` (retry). Returns every flag of the project that does not back
+
+        an experiment, as definitions for local evaluation. A flag whose release
+
+        conditions need the database (segment, cohort, survey answer, event
+
+        history, group property) has `requires_server_evaluation: true`: the SDK
+
+        must call `/feature-flags/evaluate` or use its default, never
+
+        approximate.'
+      tags:
+      - Feature Flags
+      security:
+      - apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                api_key:
+                  type: string
+      responses:
+        '200':
+          description: Flag definitions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      flags:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                          - key
+                          - active
+                          - rollout_percentage
+                          properties:
+                            key:
+                              type: string
+                            active:
+                              type: boolean
+                            rollout_percentage:
+                              type: integer
+                              minimum: 0
+                              maximum: 100
+                            variants:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  key:
+                                    type: string
+                                  rollout_percentage:
+                                    type: integer
+                                    minimum: 0
+                                    maximum: 100
+                                  payload: {}
+                            targeting_rule:
+                              type: object
+                              description: 'The release conditions in the canonical audience DSL
+
+                                (`{ status, enabled, start_date, end_date, segment_ids,
+
+                                conditions: { logic, rules } }`), only when locally evaluable.'
+                              additionalProperties: true
+                            requires_server_evaluation:
+                              type: boolean
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: '`INVALID_API_KEY`: no key, or the key failed validation.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          description: '`SERVICE_UNAVAILABLE`: the key could not be checked. Retry the request.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /record-campaign-event:
+    post:
+      operationId: recordCampaignEvent
+      x-billdog-key: public
+      summary: Track conversion funnel metrics for marketing campaigns
+      description: 'Increments the
+
+        campaign''s daily counter (and goal counters); the counters are per
+
+        campaign, not per customer.
+
+        AUTHORITY: the customer comes from the
+
+        caller''s PROOF, never from a body selector (`customerId`: a
+
+        `customers.id`, or the app''s own user id, which may be a UUID). A session acts on its own
+
+        customer (naming another is 403 `ACCESS_DENIED`, `target_mismatch`); a
+
+        device key on its own anonymous customer (created on first sight), or on
+
+        the person a logged-in (non-anonymous) `customerId` label names (an
+
+        anonymous label is ignored);
+
+        the project secret key on any customer of its project (404 otherwise). A
+
+        public key alone that names a customer is 403 `PROOF_REQUIRED`; without
+
+        one the event counts for nobody. A client `revenueUsd` is honoured only
+
+        for the secret key, and only on a `conversion`. An invalid proof, or a
+
+        static `identity_hash`, is 401 `PROOF_INVALID`.
+
+
+        There is no idempotency key: every accepted call adds to the totals, so
+
+        a retry after a lost answer can count a conversion and its revenue twice.
+
+
+        A campaign of another project is 403 `ACCESS_DENIED`; an unknown one 404
+
+        `NOT_FOUND`. Rate limit: 1,000 requests per minute per key (429
+
+        `RATE_LIMITED`).'
+      tags:
+      - Events
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - campaignId
+              - eventType
+              properties:
+                api_key:
+                  type: string
+                campaignId:
+                  type: string
+                  format: uuid
+                eventType:
+                  type: string
+                  enum:
+                  - impression
+                  - open
+                  - click
+                  - conversion
+                  - dismissal
+                  - error
+                customerId:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                revenueUsd:
+                  type: number
+                  minimum: 0
+                metadata:
+                  type: object
+                  description: 'Ignored: accepted, not stored or read.'
+      responses:
+        '200':
+          description: Campaign event logged
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      recorded:
+                        type: boolean
+                        enum:
+                        - true
+                      eventType:
+                        type: string
+                      campaignId:
+                        type: string
+                        format: uuid
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /feature-flags/evaluate:
+    post:
+      operationId: evaluateFeatureFlags
+      summary: Evaluate active feature flags for a user
+      description: '(the only route it
+
+        serves; any other method or path is 404 `INVALID_REQUEST`). Evaluates
+
+        every standalone flag (experiment backing flags excluded) for one
+
+        customer.
+
+
+        AUTHORITY: the customer comes from the
+
+        caller''s PROOF, never from a body selector alone. The selector is
+
+        `customer_id`, else `anonymous_id`: a UUID that is one of the
+
+        project''s customers.id means that customer; anything else is an app user id. A session acts on its own customer (a
+
+        selector naming another is 403 `ACCESS_DENIED`, `target_mismatch`); a
+
+        device key on its own anonymous customer (created on first sight), or on
+
+        the person a logged-in (non-anonymous) label names (an anonymous label is
+
+        ignored; an unknown one leaves the device''s own customer; a label held by
+
+        a BillDog Auth sign-in subject is 403 `PROOF_REQUIRED`,
+
+        `session_required`); the project secret key on the customer the selector
+
+        names (one is required: 400 `MISSING_REQUIRED_FIELD`). A secret key naming
+
+        an unknown label is evaluated on the request attributes and the rollout
+
+        hash alone. A public key alone
+
+        is 403 `PROOF_REQUIRED`, as for `/experiment-config`. An invalid proof, or
+
+        a static `identity_hash`, is 401 `PROOF_INVALID`. A missing or invalid key
+
+        is 401 `UNAUTHORIZED`; a key that could not be checked is 503
+
+        `SERVICE_UNAVAILABLE` (retry). The key is read from the `X-BillDog-API-Key` header,
+
+        then the body `api_key`.
+
+
+        The customer''s stored attributes are layered over the request
+
+        `attributes`. `country` defaults to the country the request comes from.
+
+        With a secret key there is no default (it would be your server''s
+
+        country): send the customer''s. Each live-key call counts as one flag
+
+        request.'
+      tags:
+      - Feature Flags
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                api_key:
+                  type: string
+                customer_id:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: A customers.id, or an app user id (which may be a UUID). Optional for a session or device.
+                anonymous_id:
+                  type: string
+                  description: Used as the selector when `customer_id` is absent.
+                country:
+                  type: string
+                platform:
+                  type: string
+                app_version:
+                  type: string
+                sdk_version:
+                  type: string
+                attributes:
+                  type: object
+                  additionalProperties: true
+                  description: Caller-supplied person properties read by attribute targeting.
+                groups:
+                  type: object
+                  additionalProperties:
+                    type: string
+                  description: 'Group type → group key, e.g. `{ "company": "acme" }`.'
+      responses:
+        '200':
+          description: Evaluated feature flags dictionary, keyed by flag key.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    additionalProperties:
+                      type: object
+                      properties:
+                        enabled:
+                          type: boolean
+                        value:
+                          description: '`true` / `false`, or the variant key (a string) for a multivariate flag.'
+                          oneOf:
+                          - type: boolean
+                          - type: string
+                        payload:
+                          description: The variant's payload, when the flag is on (any JSON value or null).
+                  meta:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+        '503':
+          description: '`SERVICE_UNAVAILABLE`: the key could not be checked. Retry the request.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /record-session-replay:
+    post:
+      operationId: recordSessionReplay
+      x-billdog-key: public
+      summary: Ingest session replay events/attachments from clients
+      description: 'POST only
+
+        (else 405). The key is read from the `X-BillDog-API-Key` header ONLY (a
+
+        body `api_key` is ignored); a missing or refused key is 401
+
+        `UNAUTHORIZED`; a key that could not be checked is 503 `SERVICE_UNAVAILABLE` (retry). The
+
+        key decides the project; a body `project_id` is only a cross-check (a
+
+        mismatch is 403). Two wire formats: a JSON body (below), or
+
+        `multipart/form-data` with a `metadata` part (the same JSON) and an
+
+        optional `video` part (MP4, at most 25 MB). At most 500 events per chunk
+
+        (touch moves are thinned first; then 400), events JSON at most 5 MB
+
+        (413), and a recording stops taking chunks past 250 MB (413).
+
+        `chunk_index`, when sent, is an integer in [0, 100000); when absent the
+
+        server assigns the next one. A repeated `idempotency_key` is answered as
+
+        stored (`duplicate: true`) and not stored again.
+
+
+        AUTHORITY: attribution comes from the
+
+        caller''s PROOF, never from the body (`customer_id`: a
+
+        `customers.id`, or the app''s own user id, which may be a UUID). A public key alone is ACCEPTED
+
+        and the recording is attributed to no customer (body `customer_id` /
+
+        `anonymous_id` ignored). A session attributes to its own customer (a
+
+        selector naming another is 403 `ACCESS_DENIED`, `target_mismatch`); a
+
+        device key to its own anonymous customer (created on first sight), or to
+
+        the person a logged-in (non-anonymous) `customer_id` label names (an
+
+        anonymous label is ignored), with `anonymous_id` = the proven device id;
+
+        the project secret key to the customer it names (404 otherwise) and the
+
+        `anonymous_id` it sends. An invalid proof, or a static `identity_hash`,
+
+        is 401 `PROOF_INVALID`. The first chunk decides the attribution; proof
+
+        sent with a later chunk does not change it.
+
+
+        Consent is not checked here: where the project requires it, record only
+
+        after the user has agreed. `platform`, `started_at`, `ended_at` and
+
+        `event_count` are needed on every chunk; a missing or unreadable one is
+
+        400 `VALIDATION_ERROR` naming the field, and a body (or `metadata` part)
+
+        that is not JSON is 400 `INVALID_REQUEST`. Nothing is stored; don''t retry.
+
+
+        A new recording is billed once (per session, not per chunk): an
+
+        exhausted sandbox replay cap answers 200 `{ success: true,
+
+        quota_limited: [''replays''], quota, message }`; a free plan over its
+
+        recording allowance is 402 `PLAN_ALLOWANCE_REACHED`; an account spend
+
+        limit, checked on every chunk, is 402 `BILLING_LIMIT_REACHED`.'
+      tags:
+      - Events
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - session_token
+              - platform
+              - started_at
+              - ended_at
+              - event_count
+              - events
+              properties:
+                project_id:
+                  type: string
+                  description: Optional cross-check against the key's project.
+                session_token:
+                  type: string
+                customer_id:
+                  type: string
+                  maxLength: 256
+                anonymous_id:
+                  type: string
+                  maxLength: 256
+                platform:
+                  type: string
+                  enum:
+                  - web
+                  - ios
+                  - android
+                  - react_native
+                  - electron
+                  description: '`ios` / `android` / `react_native` bill on the mobile replay meter, the others on the web
+                    meter.'
+                sdk_version:
+                  type: string
+                user_agent:
+                  type: string
+                chunk_index:
+                  type: integer
+                  minimum: 0
+                  maximum: 99999
+                started_at:
+                  $ref: '#/components/schemas/TimestampInput'
+                ended_at:
+                  $ref: '#/components/schemas/TimestampInput'
+                event_count:
+                  type: integer
+                  minimum: 0
+                events:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    additionalProperties: true
+                click_count_delta:
+                  type: integer
+                rage_click_count_delta:
+                  type: integer
+                console_error_count_delta:
+                  type: integer
+                network_error_count_delta:
+                  type: integer
+                idempotency_key:
+                  type: string
+                  pattern: ^[A-Za-z0-9_:.-]{1,128}$
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - metadata
+              properties:
+                metadata:
+                  type: string
+                  description: The JSON body above, as a string.
+                video:
+                  type: string
+                  format: binary
+                  description: Optional MP4 chunk, at most 25 MB.
+      responses:
+        '200':
+          description: Replay chunk ingestion outcome
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      replay_id:
+                        type: string
+                        format: uuid
+                      chunk_index:
+                        type: integer
+                      events_storage_key:
+                        type: string
+                      video_storage_key:
+                        type:
+                        - string
+                        - 'null'
+                      duplicate:
+                        type: boolean
+                        description: Only when this chunk was already stored.
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '402':
+          description: '`PLAN_ALLOWANCE_REACHED` (free plan recording allowance) or `BILLING_LIMIT_REACHED` (spend limit).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/TargetMismatch'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+        '405':
+          description: '`METHOD_NOT_ALLOWED`: not a POST.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          description: '`SERVICE_UNAVAILABLE`: the key could not be checked. Retry the request.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /track-paywall-action:
+    post:
+      operationId: trackPaywallAction
+      x-billdog-key: public
+      summary: Ingest status logs for paywall user interactions
+      description: 'POST only
+
+        (else 405). `project_id` must be the key''s project (else 403
+
+        `ACCESS_DENIED`). Rate limit: 1,000 requests per minute per key (429
+
+        `RATE_LIMITED`).
+
+        AUTHORITY: the customer comes from the
+
+        caller''s PROOF, never from a body selector (`user_id`: a
+
+        `customers.id`, or the app''s own user id, which may be a UUID). A session acts on its own
+
+        customer (a selector naming another is 403 `ACCESS_DENIED`,
+
+        `target_mismatch`); a device key on its own anonymous customer (created
+
+        on first sight), or on the person a logged-in (non-anonymous) `user_id`
+
+        label names (an anonymous label is ignored); the project secret key on
+
+        any customer of its project (404 otherwise). A public key alone that
+
+        names a user is 403 `PROOF_REQUIRED`; without one the action is logged
+
+        for nobody (`user_id` `anonymous`). An invalid proof, or a static
+
+        `identity_hash`, is 401 `PROOF_INVALID`.'
+      tags:
+      - Events
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - project_id
+              - action_type
+              - action_config
+              - status
+              properties:
+                api_key:
+                  type: string
+                project_id:
+                  type: string
+                  format: uuid
+                paywall_id:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                survey_id:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                user_id:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 255
+                action_type:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                action_config:
+                  description: The action's configuration (any JSON value except null; stored as is). Missing or null is 400
+                    VALIDATION_ERROR.
+                status:
+                  type: string
+                  enum:
+                  - started
+                  - completed
+                  - failed
+                  - retried_success
+                  - retry_failed
+                error:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 2048
+      responses:
+        '200':
+          description: Paywall action log outcome
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /trigger-inapp-message:
+    post:
+      operationId: triggerInAppMessage
+      summary: Check and track trigger states for in-app messaging
+      description: 'A key
+
+        (header or body `api_key`) is required, except for an internal
+
+        service-role caller, which may only `queue` and must send `project_id`.
+
+        AUTHORITY: every keyed call needs a
+
+        proof (a public key alone is 403 `PROOF_REQUIRED`, for `check`, `track`
+
+        and `queue`). For `check` and `track` the viewer comes from the PROOF,
+
+        never from the body `user_profile_id`: a session acts on its own
+
+        customer (a label naming another is 403 `ACCESS_DENIED`,
+
+        `target_mismatch`); a device key on its own anonymous customer (created
+
+        on first sight), or on the person a logged-in (non-anonymous)
+
+        `user_profile_id` names (an anonymous label is ignored); the project
+
+        secret key on the customer `user_profile_id` names. `queue` needs the
+
+        PROJECT''s secret key (403 `PROOF_REQUIRED` `secret_key_required`
+
+        otherwise) and reaches a customer of the key''s environment only (404
+
+        `CUSTOMER_NOT_FOUND`). An invalid proof, or a static `identity_hash`, is 401
+
+        `PROOF_INVALID`.
+
+
+        A queued message has no expiry or display limit: later checks return it
+
+        again, and each impression is counted. Every `check` also considers
+
+        messages queued for the customer and messages set to show on app open,
+
+        whatever `trigger_id` it sends; the highest priority is returned. Each
+
+        `track` `impression` counts as one display (a retry counts again);
+
+        `dismiss` is accepted but not stored.'
+      tags:
+      - Events
+      security:
+      - apiKey: []
+      - apiKey: []
+        billdogSession: []
+      - apiKey: []
+        billdogDevice: []
+        billdogDeviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - action
+              properties:
+                api_key:
+                  type: string
+                action:
+                  type: string
+                  enum:
+                  - check
+                  - track
+                  - queue
+                  description: Required. There is no default; a body without it is a 400.
+                user_profile_id:
+                  type: string
+                trigger_id:
+                  type: string
+                  description: The check's trigger (template id, event name or trigger name). The only name for it.
+                event_name:
+                  type: string
+                event_properties:
+                  type: object
+                screen_name:
+                  type: string
+                session_id:
+                  type: string
+                  description: 'Ignored: accepted for older SDKs, not read.'
+                project_id:
+                  type: string
+                  description: Read only from an internal service-role caller (required there).
+                properties:
+                  type: object
+                  description: Legacy alias of `event_properties` (used when `event_properties` is absent).
+                message_id:
+                  type: string
+                  description: '`track`: required, the template id.'
+                event_type:
+                  type: string
+                  enum:
+                  - impression
+                  - click
+                  - dismiss
+                  description: '`track`: required.'
+                button_id:
+                  type: string
+                timestamp:
+                  type: string
+                customer_id:
+                  type: string
+                  description: '`queue`: required, the BillDog customer ID. An app user ID works only as the customer''s primary
+                    ID, not one added by `logIn` on a device. The key''s environment is not checked.'
+                message:
+                  type: object
+                  description: '`queue`: required.'
+                  properties:
+                    title:
+                      type: string
+                    body:
+                      type: string
+                    image_url:
+                      type: string
+                    buttons:
+                      type: array
+                      items:
+                        type: object
+                        additionalProperties: true
+                    display_type:
+                      type: string
+                      default: modal
+                      description: '`modal`, `banner`, `bottom_sheet` or `fullscreen`; any other value is 500 `DATABASE_ERROR`.'
+                notification_history_id:
+                  type: string
+                  description: '`queue`: the notification_history row to mark sent.'
+      responses:
+        '200':
+          description: Trigger evaluation and tracking response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    description: '`check`: `{ message: object | null, reason? }` (`reason` is
+
+                      `quota_exhausted` or `display_paused` when nothing is shown for
+
+                      that cause); a message is `{ id, display_type, title, body,
+
+                      image_url, buttons, metadata, display: { auto_dismiss_after_ms,
+
+                      paused } }`. `track`: `{ event_type }`. `queue`: `{ template_id }`.
+
+                      An `impression` from a sandbox key over its in-app quota, or from a
+
+                      free plan without a card over its allowance, gets the quota-limited 200
+
+                      `{ success: true, quota_limited: [...] }` instead (no `data`).'
+                    properties:
+                      message:
+                        type:
+                        - object
+                        - 'null'
+                        additionalProperties: true
+                      reason:
+                        type: string
+                        enum:
+                        - quota_exhausted
+                        - display_paused
+                      event_type:
+                        type: string
+                      template_id:
+                        type: string
+                        format: uuid
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/ProofInvalid'
+        '402':
+          description: '`BILLING_LIMIT_REACHED`: the account''s spend limit is enforced.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/ProofRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-BillDog-API-Key
+      description: 'BillDog project key.
+
+        Public keys `bd_public_live_…` / `bd_public_test_…` belong in clients;
+
+        secret keys `bd_secret_live_…` / `bd_secret_test_…` belong on your
+
+        server. The key is read from this header first, then, on endpoints
+
+        that parse a JSON body for it, from the body field `api_key`. Nothing
+
+        else carries a key: `Authorization: Bearer` is never read as one (it
+
+        holds a JWT or nothing), and a `?api_key=` query parameter is ignored.
+
+        The prefix selects the environment (`test` = sandbox, `live` =
+
+        production).'
+    billdogSession:
+      type: apiKey
+      in: header
+      name: X-BillDog-Session
+      description: 'A BillDog Auth access token (Ed25519 JWT signed by the project''s
+
+        environment-scoped key). Proves the session''s own customer. An
+
+        impersonation token or a session that is not `active` is treated as
+
+        absent, not as a proof.'
+    billdogDevice:
+      type: apiKey
+      in: header
+      name: X-BillDog-Device
+      description: 'The install''s anonymous id (`$BillDogAnonymousID:…`). Only a proof
+
+        together with `X-BillDog-Device-Key`; alone it is a label and proves
+
+        nothing.'
+    billdogDeviceKey:
+      type: apiKey
+      in: header
+      name: X-BillDog-Device-Key
+      description: 'The install''s device key: `bdk_` + 43 base64url characters (32 random
+
+        bytes), regex `^bdk_[A-Za-z0-9_-]{43}$`. The server stores only its
+
+        SHA-256, bound when it CREATES the device''s customer row; it is never
+
+        attached to an existing customer. Malformed → 401 PROOF_INVALID.'
+    analyticsApiKey:
+      type: http
+      scheme: bearer
+      description: 'A BillDog analytics (AI assistant / MCP) key `bd_mcp_…`, created on the
+
+        dashboard''s MCP keys page and stored hashed in `analytics_api_keys`.
+
+        Sent as `Authorization: Bearer <key>`. It must be active, unexpired and
+
+        carry the `read` scope. An SDK key (`bd_public_…` / `bd_secret_…`) is
+
+        refused (`public-analytics-api/index.ts`). Used only by
+
+        `/public-analytics-api`.'
+  schemas:
+    TimestampInput:
+      type: string
+      description: 'A point in time: an ISO 8601 date-time with `Z` or an offset
+
+        (`2026-12-01T10:00:00Z`, `2026-12-01T10:00:00.000+05:30`) or a date
+
+        (`2026-12-01`, midnight UTC). Stored in UTC. Anything else is 400
+
+        `VALIDATION_ERROR` naming the field. Source: `TimestampInputSchema` in
+
+        the server handler.'
+    Error:
+      type: object
+      description: 'The error envelope every edge function emits: `{ success: false, error:
+
+        { code, message, details? }, meta: { request_id, api_version,
+
+        timestamp } }`. Authority refusals put their refinement under
+
+        `error.details` (`reason`, `proof`, `selector`, `max_age_seconds`, …).'
+      required:
+      - success
+      - error
+      properties:
+        success:
+          type: boolean
+          enum:
+          - false
+          description: Always false for error responses (mirrors success-response envelope).
+        error:
+          type: object
+          required:
+          - code
+          - message
+          properties:
+            code:
+              type: string
+              description: 'Stable machine-readable error code from the server handler.
+
+                Examples: INVALID_API_KEY, KEY_EXPIRED, UNAUTHORIZED,
+
+                INSUFFICIENT_PERMISSIONS, RATE_LIMITED, NOT_FOUND,
+
+                VALIDATION_ERROR, DATABASE_ERROR, EXTERNAL_SERVICE_ERROR.'
+              example: INVALID_API_KEY
+            message:
+              type: string
+              description: Human-readable explanation. Not safe to display verbatim to end users (may leak diagnostic info);
+                use `code` for routing UX.
+              example: Invalid API key
+            details:
+              type: object
+              description: Optional structured detail (varies by code; e.g. validation errors carry the failing field).
+              additionalProperties: true
+        meta:
+          type: object
+          description: Per-request metadata (request id, timestamp, processing time).
+          properties:
+            request_id:
+              type: string
+            timestamp:
+              type: string
+              format: date-time
+            processing_ms:
+              type: integer
+  responses:
+    BadRequest:
+      description: Validation failed on request body or query params.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: 'Authentication failed. `error.code` is one of:
+
+        `INVALID_API_KEY` (no key sent), `INVALID_KEY` (unknown key, or the key''s
+
+        prefix disagrees with its stored environment), `INVALID_KEY_FORMAT`,
+
+        `KEY_REVOKED`, `KEY_EXPIRED`, `UNAUTHORIZED`, `MISSING_API_KEY` (no
+
+        `X-BillDog-API-Key` header on sdk-config), `WRONG_KEY_TYPE` (a key of
+
+        another family, such as an analytics `bd_mcp_` key, on an SDK endpoint).
+
+        Auth endpoints answer every key failure as `INVALID_API_KEY`.
+
+        A key that could not be checked is not a 401: it is a 503
+
+        `SERVICE_UNAVAILABLE`, and the same request can be retried.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: 'Caller authenticated but lacks permission. `error.code` is one of:
+
+        `INSUFFICIENT_PERMISSIONS`, `ACCESS_DENIED`, `FORBIDDEN`, `PROJECT_DISABLED`,
+
+        `PROJECT_ARCHIVED`, `PROJECT_DELETED`, or `ACCOUNT_SUSPENDED` (live keys
+
+        whose owner account is suspended for non-payment).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: 'Target resource not found. `error.code` is one of: `NOT_FOUND`,
+
+        `PAYWALL_NOT_FOUND`, `OFFERING_NOT_FOUND`, `CUSTOMER_NOT_FOUND`,
+
+        `PRODUCT_NOT_FOUND`.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RateLimited:
+      description: 'Per-API-key or per-IP rate limit exceeded. `error.code` is
+
+        `RATE_LIMITED`. Every 429 sends a `Retry-After` header (seconds): the
+
+        limiter''s own window where it knows one, otherwise 60.'
+      headers:
+        Retry-After:
+          required: true
+          schema:
+            type: integer
+          description: Seconds the client should wait before retrying.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ServerError:
+      description: 'Internal server error. `error.code` is one of: `INTERNAL_ERROR`,
+
+        `DATABASE_ERROR`, `CONFIGURATION_ERROR`, `EXTERNAL_SERVICE_ERROR`,
+
+        `PROJECT_VALIDATION_ERROR` (the key''s project could not be checked).
+
+        An `INTERNAL_ERROR` or `DATABASE_ERROR` says only that the request failed:
+
+        its `message` is the code''s fixed message ("An internal error occurred",
+
+        "Database operation failed") and it has no `details`, unless an endpoint
+
+        documents a fixed sentence of its own. Quote `meta.request_id` to support:
+
+        the cause is logged under it.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PayloadTooLarge:
+      description: 413 `INVALID_REQUEST`. The request body's `Content-Length` exceeds 64 KB.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ProofRequired:
+      x-billdog-error-code: PROOF_REQUIRED
+      x-billdog-status: 403
+      description: '403 `PROOF_REQUIRED`. The operation acts for a customer and the request
+
+        carried no acceptable proof: a public key alone, a session that is not
+
+        strict (`details.reason` `mfa_pending` / `impersonation`), a device
+
+        whose guest was adopted into a person (`device_adopted`), or a secret
+
+        key the project does not own (`key_not_project_owned`). Also: a device
+
+        naming a logged-in label held by a BillDog Auth sign-in subject, or an
+
+        operation that needs a signed-in person (`session_required`); a field or
+
+        operation only the project''s secret key may set (`secret_key_required`);
+
+        a guest device registering a push token a person holds
+
+        (`token_held_by_person`); no proof at all (`no_proof`); an anonymous device
+
+        id sent to create-web-checkout without its device key (`no_device`); an iOS
+
+        purchase from a session or device without a StoreKit 2 signed
+
+        transaction (`store_signed_transaction_required`).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ProofInvalid:
+      x-billdog-error-code: PROOF_INVALID
+      x-billdog-status: 401
+      description: '401 `PROOF_INVALID`. A presented proof failed. `details.proof` is
+
+        `session`, `device` or `identity_hash`; `details.reason` is e.g.
+
+        `signature`, `wrong_environment`, `wrong_subject`, `malformed`,
+
+        `absent` (unknown device where none may be created), `unclaimable`,
+
+        `revoked`, or `unsupported` (a static identity hash was presented).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TargetMismatch:
+      x-billdog-error-code: ACCESS_DENIED
+      x-billdog-status: 403
+      description: '403 `ACCESS_DENIED` with `details.reason: ''target_mismatch''` and
+
+        `details.selector` (`customer_id`, `app_user_id`, `token`): the body
+
+        names a customer other than the one the caller proved.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    CustomerNotFound:
+      x-billdog-error-code: CUSTOMER_NOT_FOUND
+      x-billdog-status: 404
+      description: '404 `CUSTOMER_NOT_FOUND`. A secret-key selector resolved to nothing
+
+        reachable in the key''s project and environment. Never answered to a
+
+        session or device caller (their target is the proof''s).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
