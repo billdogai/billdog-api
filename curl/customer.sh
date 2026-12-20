@@ -34,12 +34,10 @@ billdog_setcustomerattributes() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "app_user_id": "usr_01j9example",
+    "app_user_id": "user_42",
     "attributes": {
-      "email": "user@example.com",
-      "phoneNumber": "example",
-      "displayName": "example",
-      "custom": {}
+      "role": "founder",
+      "onboarding_completed": true
     }
   }'
 }
@@ -50,7 +48,7 @@ billdog_getcustomerinfo() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "app_user_id": "usr_01j9example"
+    "app_user_id": "user_42"
   }'
 }
 
@@ -60,8 +58,8 @@ billdog_checkentitlement() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "entitlement_identifier": "pro",
-    "app_user_id": "usr_01j9example"
+    "app_user_id": "user_42",
+    "entitlement_identifier": "pro_access"
   }'
 }
 
@@ -241,8 +239,7 @@ billdog_checkuseraccess() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "appUserId": "example",
-    "customer_id": "00000000-0000-0000-0000-000000000001"
+    "appUserId": "user_42"
   }'
 }
 

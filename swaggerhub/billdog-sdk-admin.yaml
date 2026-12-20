@@ -21,6 +21,14 @@ paths:
   /sdk-config:
     post:
       operationId: sdkConfig
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: Get remote project-level configuration for SDKs
       description: 'Any project key (public
 
@@ -164,6 +172,14 @@ paths:
   /sdk-renderer-version:
     post:
       operationId: sdkRendererVersion
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: Fetch renderer version info for SDK updates
       description: 'Public; no
 
@@ -239,6 +255,14 @@ paths:
   /validate-api-key:
     post:
       operationId: validateApiKey
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: optional
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: Validate API key
       description: 'The key to check
 
@@ -304,6 +328,14 @@ paths:
   /health-check:
     get:
       operationId: healthCheck
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: optional
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: Check API health status
       description: 'Public; no key. Checks
 
@@ -320,6 +352,13 @@ paths:
           description: Health status (`healthy` or `degraded`)
           content:
             application/json:
+              example:
+                success: true
+                data:
+                  status: healthy
+                meta:
+                  request_id: req_01JFD8V6Q9N4R2T7
+                  timestamp: '2026-12-20T10:00:00Z'
               schema:
                 type: object
                 properties:

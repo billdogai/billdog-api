@@ -39,12 +39,10 @@ X-BillDog-API-Key: {{apiKey}}
 # X-BillDog-Device-Key: {{deviceKey}}
 
 {
-  "app_user_id": "usr_01j9example",
+  "app_user_id": "user_42",
   "attributes": {
-    "email": "user@example.com",
-    "phoneNumber": "example",
-    "displayName": "example",
-    "custom": {}
+    "role": "founder",
+    "onboarding_completed": true
   }
 }
 
@@ -58,7 +56,7 @@ X-BillDog-API-Key: {{apiKey}}
 # X-BillDog-Device-Key: {{deviceKey}}
 
 {
-  "app_user_id": "usr_01j9example"
+  "app_user_id": "user_42"
 }
 
 ### Does this customer hold this entitlement
@@ -71,8 +69,8 @@ X-BillDog-API-Key: {{apiKey}}
 # X-BillDog-Device-Key: {{deviceKey}}
 
 {
-  "entitlement_identifier": "pro",
-  "app_user_id": "usr_01j9example"
+  "app_user_id": "user_42",
+  "entitlement_identifier": "pro_access"
 }
 
 ### Claim the journey actions queued for the caller
@@ -281,8 +279,7 @@ X-BillDog-API-Key: {{apiKey}}
 # X-BillDog-Device-Key: {{deviceKey}}
 
 {
-  "appUserId": "example",
-  "customer_id": "00000000-0000-0000-0000-000000000001"
+  "appUserId": "user_42"
 }
 
 ### Set a customer's messaging channel preferences (and, server-side, contact profile)

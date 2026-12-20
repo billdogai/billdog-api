@@ -231,14 +231,10 @@ billdog_createwebcheckout() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "source": "app_to_web",
-    "product_id": "com.example.app.pro_monthly",
-    "checkout_token": "bd_tok_example",
-    "project_id": "00000000-0000-0000-0000-000000000000",
-    "customer_id": "00000000-0000-0000-0000-000000000001",
-    "app_user_id": "usr_01j9example",
-    "email": "user@example.com",
-    "success_url": "https://example.com"
+    "source": "stripe",
+    "product_id": "prod_pro_annual",
+    "app_user_id": "user_42",
+    "email": "user@example.com"
   }'
 }
 

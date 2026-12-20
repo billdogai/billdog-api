@@ -12,10 +12,7 @@ billdog_listofferings() {
     -d '{
     "limit": 20,
     "offset": 0,
-    "is_current": true,
-    "is_default": true,
-    "identifier": "pro_monthly",
-    "expand": "packages"
+    "is_current": true
   }'
 }
 

@@ -38,6 +38,14 @@ paths:
   /auth-config:
     post:
       operationId: authConfig
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: What this project requires before a sign-up is accepted
       description: 'Call this **first**.
 
@@ -126,6 +134,19 @@ paths:
   /auth-sign-up:
     post:
       operationId: authSignUp
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Begin a sign-up
       description: '. **Never issues a session.** A code is sent
 
@@ -248,6 +269,19 @@ paths:
   /auth-prepare:
     post:
       operationId: authPrepare
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Send a one-time code
       description: 'The way to mint a
 
@@ -344,6 +378,19 @@ paths:
   /auth-attempt:
     post:
       operationId: authAttempt
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Submit a factor
       description: '. A FIRST factor (`password`,
 
@@ -436,9 +483,26 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '429':
           description: 'Rate limited — 3 per identifier per 10 s (a second factor: 3 per mfa_token per 10 s).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /auth-token:
     post:
       operationId: authRefreshToken
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Refresh a session
       description: '. Rotates on every call. Presenting a token
 
@@ -505,9 +569,26 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '429':
           description: Rate limited — 30 per session per 60 s, and 600 per IP per 60 s.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /auth-revoke:
     post:
       operationId: authRevoke
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Sign out
       description: 'Never discloses. A
 
@@ -571,6 +652,14 @@ paths:
   /auth-sessions:
     post:
       operationId: authListSessions
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: List a user's sessions
       description: 'For an account
 
@@ -650,6 +739,14 @@ paths:
   /auth-introspect:
     post:
       operationId: authIntrospect
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: Is this token live right now?
       description: 'The standard envelope: `data` is `{ active, claims? }`. The API key
 
@@ -712,6 +809,14 @@ paths:
   /auth-jwks:
     get:
       operationId: authJwks
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: optional
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: Public keys for offline verification
       description: 'A raw JWKS — no
 
@@ -750,6 +855,14 @@ paths:
           description: JWKS
           content:
             application/json:
+              example:
+                keys:
+                - kty: OKP
+                  crv: Ed25519
+                  kid: bd_live_2026_01
+                  use: sig
+                  alg: EdDSA
+                  x: 11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo
               schema:
                 type: object
                 properties:
@@ -763,6 +876,19 @@ paths:
   /auth-set-password:
     post:
       operationId: authSetPassword
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Set a password — by reset code, or as a signed-in change
       description: '. Every body names its `mode`;
 
@@ -885,6 +1011,19 @@ paths:
   /auth-account:
     post:
       operationId: authAccount
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: The signed-in user's own account view
       description: 'Identifiers,
 
@@ -1028,6 +1167,19 @@ paths:
   /auth-user-factors:
     post:
       operationId: authUserFactors
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Manage second factors
       description: 'Every action
 
@@ -1124,6 +1276,19 @@ paths:
   /auth-passkey:
     post:
       operationId: authPasskey
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: WebAuthn registration, sign-in and removal
       description: 'Five actions — two
 
@@ -1246,6 +1411,19 @@ paths:
   /auth-org:
     post:
       operationId: authOrganizations
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Organizations, members, invitations and domains
       description: 'Eighteen actions on one
 
@@ -1403,6 +1581,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '402':
           description: '`PLAN_ALLOWANCE_REACHED` — the plan''s organization allowance (create).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -1414,6 +1596,19 @@ paths:
   /auth-oauth-verify:
     post:
       operationId: authOauthVerify
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Exchange a provider token for a session
       description: 'For providers
 
@@ -1516,6 +1711,19 @@ paths:
   /auth-oauth-start:
     post:
       operationId: authOauthStart
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Begin a redirect sign-in (PKCE)
       description: '**google, apple
 
@@ -1620,6 +1828,19 @@ paths:
   /auth-oauth-callback:
     post:
       operationId: authOauthCallback
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Complete a redirect sign-in
       description: 'Redeems the
 
@@ -1694,6 +1915,19 @@ paths:
   /auth-sso-start:
     post:
       operationId: authSsoStart
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Route a work email to its enterprise connection
       description: 'Resolves the
 
@@ -1780,9 +2014,26 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '502':
           description: The identity provider could not be reached.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /auth-sso-callback:
     post:
       operationId: authSsoCallback
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Complete an OIDC enterprise sign-in
       description: 'Redeems
 
@@ -1839,9 +2090,26 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '502':
           description: The identity provider's JWKS could not be reached.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /auth-sso-acs/{connection_id}:
     post:
       operationId: authSamlAcs
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: SAML assertion consumer service
       description: 'Called by the
 
@@ -1921,6 +2189,14 @@ paths:
   /auth-sso-acs/{connection_id}/metadata:
     get:
       operationId: authSamlMetadata
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: optional
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: SP metadata for the IdP
       description: 'Paste-able SP
 
@@ -1963,6 +2239,19 @@ paths:
   /manage-jwt-templates:
     post:
       operationId: manageJwtTemplates
+      x-agentic-access:
+        action-class: acting
+        consequence: safety-critical
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 300
+        escalation:
+          human-in-the-loop: required
+          triggers:
+          - destructive
+          - privilege-change
+        audit: required
       x-billdog-key: secret
       summary: List, upsert, delete or preview the extra claims a session token carries
       description: 'Takes the
@@ -2044,6 +2333,14 @@ paths:
   /scim-v2/Users:
     get:
       operationId: scimListUsers
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: required
       summary: List or filter provisioned users
       description: 'The users this token''s
 
@@ -2089,6 +2386,19 @@ paths:
           description: The token is not a SCIM token bound to an enabled connection in its own project and environment.
     post:
       operationId: scimCreateUser
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Provision a user
       description: '`userName` is required (400 `invalidValue`). A retried POST for a user
 
@@ -2113,6 +2423,14 @@ paths:
   /scim-v2/Users/{id}:
     get:
       operationId: scimGetUser
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: required
       summary: Read one provisioned user
       description: 'A user this token''s
 
@@ -2136,6 +2454,19 @@ paths:
           description: No such user for this connection.
     put:
       operationId: scimReplaceUser
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Replace a user
       description: 'A PUT replaces the resource: `userName`, `externalId`, `name` and the
 
@@ -2165,6 +2496,19 @@ paths:
           description: 'The new email address belongs to another user (`scimType: uniqueness`).'
     patch:
       operationId: scimPatchUser
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Update or deactivate a user
       description: 'Entra issues updates exclusively as PATCH. `active: false` deprovisions:
 
@@ -2196,6 +2540,19 @@ paths:
           description: 'The new email address belongs to another user (`scimType: uniqueness`).'
     delete:
       operationId: scimDeleteUser
+      x-agentic-access:
+        action-class: acting
+        consequence: safety-critical
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 300
+        escalation:
+          human-in-the-loop: required
+          triggers:
+          - destructive
+          - privilege-change
+        audit: required
       summary: Deprovision a user
       description: 'Ends every session, then deprovisions. Answers 204 also when the user
 
@@ -2218,6 +2575,14 @@ paths:
   /scim-v2/Groups:
     get:
       operationId: scimListGroups
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: required
       summary: List directory groups
       description: 'Groups are mirrored whether or not they are mapped to a role. A group
 
@@ -2259,6 +2624,19 @@ paths:
           description: Missing or invalid bearer token.
     post:
       operationId: scimCreateGroup
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Mirror a directory group
       description: '`displayName` is required (400 `invalidValue`); `externalId` defaults to
 
@@ -2281,6 +2659,14 @@ paths:
   /scim-v2/Groups/{id}:
     get:
       operationId: scimGetGroup
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: required
       summary: Read one group with its members
       description: Returns a single SCIM 2.0 Group resource and its current member list for the SSO connection bound to the
         bearer token.
@@ -2303,6 +2689,19 @@ paths:
           description: No such group for this connection.
     put:
       operationId: scimReplaceGroup
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Replace a group's name and members
       description: 'A non-empty `displayName` renames the group; a `members` array replaces
 
@@ -2328,6 +2727,19 @@ paths:
           description: No such group for this connection.
     patch:
       operationId: scimPatchGroup
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Rename a group or change its members
       description: 'Applies `displayName` / `externalId` changes and member `add`,
 
@@ -2357,6 +2769,19 @@ paths:
           description: No such group for this connection.
     delete:
       operationId: scimDeleteGroup
+      x-agentic-access:
+        action-class: acting
+        consequence: safety-critical
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 300
+        escalation:
+          human-in-the-loop: required
+          triggers:
+          - destructive
+          - privilege-change
+        audit: required
       summary: Remove a group
       description: 'Deletes the mirrored group and removes the roles it granted, keeping
 
@@ -2381,6 +2806,14 @@ paths:
   /scim-v2/ResourceTypes:
     get:
       operationId: scimResourceTypes
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: optional
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: required
       summary: The SCIM resource types served (User, Group)
       description: Returns the SCIM 2.0 ResourceType discovery document listing the User and Group resources supported by
         BillDog.
@@ -2396,6 +2829,14 @@ paths:
   /scim-v2/Schemas:
     get:
       operationId: scimSchemas
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: optional
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: required
       summary: The SCIM schemas served
       description: Returns the SCIM 2.0 Schema discovery document describing the User and Group attributes supported by BillDog.
       tags:
@@ -2410,6 +2851,14 @@ paths:
   /scim-v2/ServiceProviderConfig:
     get:
       operationId: scimServiceProviderConfig
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: optional
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: required
       summary: Advertised SCIM capabilities
       description: Returns the SCIM 2.0 ServiceProviderConfig document advertising BillDog's supported provisioning capabilities
         (PATCH, filtering, authentication schemes).
@@ -2425,6 +2874,19 @@ paths:
   /auth-account-delete:
     post:
       operationId: authAccountDelete
+      x-agentic-access:
+        action-class: acting
+        consequence: safety-critical
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 300
+        escalation:
+          human-in-the-loop: required
+          triggers:
+          - destructive
+          - privilege-change
+        audit: required
       summary: Erase the signed-in user's account (Apple 5.1.1(v) & GDPR)
       description: 'The customer
 

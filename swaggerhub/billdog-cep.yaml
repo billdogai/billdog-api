@@ -30,6 +30,19 @@ paths:
   /feedback:
     post:
       operationId: submitFeedback
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Submit customer feedback or support ticket
       description: 'Needs any project key
 
@@ -51,6 +64,11 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              email: user@example.com
+              category: feature_request
+              message: Add annual billing toggle to web checkout.
+              distinct_id: user_42
             schema:
               type: object
               required:
@@ -85,6 +103,14 @@ paths:
           description: Feedback saved.
           content:
             application/json:
+              example:
+                success: true
+                data:
+                  success: true
+                  ticket_id: fbk_01JFD8V6Q9N4R2TM
+                meta:
+                  request_id: req_01JFD8V6Q9N4R2TN
+                  timestamp: '2026-12-20T10:00:00Z'
               schema:
                 type: object
                 properties:
@@ -121,6 +147,19 @@ paths:
   /update-subscription-notification:
     post:
       operationId: updateSubscriptionNotification
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Update scheduled, sent, or cancelled local subscription notification status
       description: 'Records a subscription''s local trial-reminder lifecycle on the
 
@@ -226,6 +265,19 @@ paths:
   /promote-entitlement:
     post:
       operationId: promoteEntitlement
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       x-billdog-key: secret
       summary: Manually grant or revoke promotional entitlements
       description: 'SERVER-ONLY: requires the PROJECT''s own secret key
@@ -397,6 +449,19 @@ paths:
   /compute-entitlements:
     post:
       operationId: computeEntitlements
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Retrieve consolidated entitlement grants and subscription statuses for customer
       description: 'Read-only:
 
@@ -562,6 +627,19 @@ paths:
   /set-customer-attributes:
     post:
       operationId: setCustomerAttributes
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Update core billing database contact details for customer
       description: 'AUTHORITY: the customer comes from the
 
@@ -627,6 +705,11 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              app_user_id: user_42
+              attributes:
+                role: founder
+                onboarding_completed: true
             schema:
               type: object
               required:
@@ -669,6 +752,16 @@ paths:
           description: Attributes updated
           content:
             application/json:
+              example:
+                success: true
+                data:
+                  message: Attributes updated
+                  app_user_id: user_42
+                  updated: 2
+                  skipped: 0
+                meta:
+                  request_id: req_01JFD8V6Q9N4R2TJ
+                  timestamp: '2026-12-20T10:00:00Z'
               schema:
                 type: object
                 properties:
@@ -721,6 +814,14 @@ paths:
   /get-customer-info:
     post:
       operationId: getCustomerInfo
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: The customer's subscriptions, entitlements, contact fields and attribution
       description: 'The caller must
 
@@ -764,6 +865,8 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              app_user_id: user_42
             schema:
               type: object
               required:
@@ -781,6 +884,16 @@ paths:
           description: Customer information.
           content:
             application/json:
+              example:
+                success: true
+                data:
+                  app_user_id: user_42
+                  entitlements:
+                    pro_access:
+                      is_active: true
+                meta:
+                  request_id: req_01JFD8V6Q9N4R2TC
+                  timestamp: '2026-12-20T10:00:00Z'
               schema:
                 type: object
                 properties:
@@ -802,6 +915,14 @@ paths:
   /check-entitlement:
     post:
       operationId: checkEntitlement
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: Does this customer hold this entitlement
       description: 'Source of
 
@@ -841,6 +962,9 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              app_user_id: user_42
+              entitlement_identifier: pro_access
             schema:
               type: object
               required:
@@ -864,6 +988,16 @@ paths:
           description: Entitlement status.
           content:
             application/json:
+              example:
+                success: true
+                data:
+                  has_access: true
+                  entitlement_identifier: pro_access
+                  expires_at: '2027-12-20T10:00:00Z'
+                  reason: active_subscription
+                meta:
+                  request_id: req_01JFD8V6Q9N4R2TD
+                  timestamp: '2026-12-20T10:00:00Z'
               schema:
                 type: object
                 properties:
@@ -905,6 +1039,19 @@ paths:
   /register-device-token:
     post:
       operationId: registerDeviceToken
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Bind an APNs / FCM push token to the proven customer
       description: 'A push
 
@@ -966,6 +1113,10 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              userId: user_42
+              token: fcm_token_example_9f8a7b6c5d4e
+              platform: ios
             schema:
               type: object
               required:
@@ -1017,6 +1168,14 @@ paths:
           description: Token registered.
           content:
             application/json:
+              example:
+                success: true
+                data:
+                  message: Device token registered
+                  device_token: fcm_token_example_9f8a7b6c5d4e
+                meta:
+                  request_id: req_01JFD8V6Q9N4R2TK
+                  timestamp: '2026-12-20T10:00:00Z'
               schema:
                 type: object
                 properties:
@@ -1073,6 +1232,19 @@ paths:
   /unregister-device-token:
     post:
       operationId: unregisterDeviceToken
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Deactivate a push token in the key's project
       description: 'Sets every
 
@@ -1171,6 +1343,14 @@ paths:
   /check-pending-actions:
     post:
       operationId: checkPendingActions
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: Claim the journey actions queued for the caller
       description: 'The SDK''s
 
@@ -1288,6 +1468,19 @@ paths:
   /complete-pending-action:
     post:
       operationId: completePendingAction
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Report the outcome of a queued journey action
       description: 'Completes
 
@@ -1396,6 +1589,19 @@ paths:
   /revoke-device-key:
     post:
       operationId: revokeDeviceKey
+      x-agentic-access:
+        action-class: acting
+        consequence: safety-critical
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 300
+        escalation:
+          human-in-the-loop: required
+          triggers:
+          - destructive
+          - privilege-change
+        audit: required
       x-billdog-key: secret
       summary: Kill a copied device key (project secret key only)
       description: 'Whoever holds
@@ -1498,6 +1704,19 @@ paths:
   /set-device-identifiers:
     post:
       operationId: setDeviceIdentifiers
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Store advertising identifiers and tracking consent status
       description: 'AUTHORITY: the customer comes from the
 
@@ -1635,6 +1854,19 @@ paths:
   /user-properties:
     post:
       operationId: userProperties
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Apply operations to one person's profile properties
       description: 'AUTHORITY: the customer comes from the
 
@@ -1798,6 +2030,14 @@ paths:
   /discover-segments:
     post:
       operationId: discoverSegments
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       x-billdog-key: secret
       summary: Discover behavioural segments in the project's customers
       description: '.
@@ -1881,6 +2121,14 @@ paths:
   /virtual-currency:
     post:
       operationId: virtualCurrency
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: Virtual currency balances, transactions and adjustments (path-routed)
       description: 'One function,
 
@@ -2048,6 +2296,14 @@ paths:
   /virtual-currency/currencies:
     get:
       operationId: listVirtualCurrencies
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: List the project's currencies
       description: '(`handleListCurrencies`).
 
@@ -2086,6 +2342,14 @@ paths:
   /virtual-currency/currencies/{id}:
     get:
       operationId: getVirtualCurrency
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: One currency, with its circulation stats
       description: '(`handleGetCurrency`).
 
@@ -2132,6 +2396,14 @@ paths:
   /virtual-currency/balances:
     get:
       operationId: getVirtualCurrencyBalancesQuery
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: A customer's balances (query string)
       description: '(`handleGetBalance`).
 
@@ -2184,6 +2456,14 @@ paths:
           $ref: '#/components/responses/CustomerNotFound'
     post:
       operationId: getVirtualCurrencyBalances
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: A customer's balances (JSON body, as the SDKs send it)
       description: '(`handleGetBalance`).
 
@@ -2226,6 +2506,19 @@ paths:
   /virtual-currency/transactions:
     post:
       operationId: recordVirtualCurrencyTransaction
+      x-agentic-access:
+        action-class: acting
+        consequence: financial
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 300
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - financial-impact
+          - live-catalog
+        audit: required
       x-billdog-key: secret
       summary: Grant or spend currency for a customer
       description: '(`handleRecordTransaction`).
@@ -2349,6 +2642,14 @@ paths:
   /virtual-currency/transactions/history:
     get:
       operationId: getVirtualCurrencyHistoryQuery
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: A customer's transaction history (query string)
       description: '(`handleGetTransactionHistory`).
 
@@ -2405,6 +2706,14 @@ paths:
           $ref: '#/components/responses/CustomerNotFound'
     post:
       operationId: getVirtualCurrencyHistory
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: A customer's transaction history (JSON body, as the SDKs send it)
       description: '(`handleGetTransactionHistory`).
 
@@ -2450,6 +2759,19 @@ paths:
   /virtual-currency/adjustments:
     post:
       operationId: applyVirtualCurrencyAdjustments
+      x-agentic-access:
+        action-class: acting
+        consequence: financial
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 300
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - financial-impact
+          - live-catalog
+        audit: required
       x-billdog-key: secret
       summary: Move several currencies for one customer, atomically
       description: '(`handleAdjustments`).
@@ -2533,6 +2855,19 @@ paths:
   /redeem-with-currency:
     post:
       operationId: redeemWithCurrency
+      x-agentic-access:
+        action-class: acting
+        consequence: financial
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 300
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - financial-impact
+          - live-catalog
+        audit: required
       summary: Spend virtual currency to grant a package's entitlements
       description: 'The SPEND
 
@@ -2690,6 +3025,14 @@ paths:
   /bdsurvey-fetch:
     post:
       operationId: bdsurveyFetch
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: Fetch survey config with eligibility targeting
       description: '(+ `./respondent.ts`).
 
@@ -2758,6 +3101,11 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              collector_type: in_app
+              customer_id: user_42
+              platform: ios
+              country: US
             schema:
               type: object
               properties:
@@ -2798,6 +3146,14 @@ paths:
           description: Survey targeting details
           content:
             application/json:
+              example:
+                success: true
+                data:
+                  should_show: true
+                  reason: eligible
+                meta:
+                  request_id: req_01JFD8V6Q9N4R2TG
+                  timestamp: '2026-12-20T10:00:00Z'
               schema:
                 type: object
                 properties:
@@ -2866,6 +3222,19 @@ paths:
   /bdsurvey-submit:
     post:
       operationId: bdsurveySubmit
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Record user survey response state
       description: 'POST only. A key
 
@@ -2956,6 +3325,14 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              action: submit
+              survey_id: srv_01JFD8V6Q9N4R2T7K1M3P5W8X0
+              collector_type: in_app
+              respondent_id: user_42
+              answers:
+              - question_id: q_nps
+                value: 9
             schema:
               type: object
               required:
@@ -3034,6 +3411,16 @@ paths:
           description: Response submission outcome
           content:
             application/json:
+              example:
+                success: true
+                data:
+                  respondent_id: user_42
+                  survey_id: srv_01JFD8V6Q9N4R2T7K1M3P5W8X0
+                  status: completed
+                  answers_count: 1
+                meta:
+                  request_id: req_01JFD8V6Q9N4R2TH
+                  timestamp: '2026-12-20T10:00:00Z'
               schema:
                 type: object
                 properties:
@@ -3078,6 +3465,14 @@ paths:
   /bdsurvey-list:
     post:
       operationId: bdsurveyList
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: Retrieve active surveys mapping targeted users
       description: 'Returns the project''s
 
@@ -3191,6 +3586,14 @@ paths:
   /bdsurvey-manifest:
     post:
       operationId: bdsurveyManifest
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: Retrieve eligible survey IDs for client disk caching
       description: 'A missing key is
 
@@ -3280,6 +3683,14 @@ paths:
   /check-user-access:
     post:
       operationId: checkUserAccess
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: Assess user access restriction status
       description: 'Whether the
 
@@ -3330,6 +3741,8 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              appUserId: user_42
             schema:
               type: object
               properties:
@@ -3350,6 +3763,15 @@ paths:
           description: Access evaluation response
           content:
             application/json:
+              example:
+                success: true
+                data:
+                  access_allowed: true
+                  message: Access granted
+                  restriction: null
+                meta:
+                  request_id: req_01JFD8V6Q9N4R2TE
+                  timestamp: '2026-12-20T10:00:00Z'
               schema:
                 type: object
                 properties:
@@ -3389,6 +3811,19 @@ paths:
   /sync-subscriber:
     post:
       operationId: syncSubscriber
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Set a customer's messaging channel preferences (and, server-side, contact profile)
       description: 'The SDKs call this to
 

@@ -10,11 +10,9 @@ billdog_getwallforplacement() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
+    "placement_identifier": "onboarding_paywall",
+    "app_user_id": "user_42",
     "platform": "ios",
-    "placement_identifier": "example",
-    "render_mode": "hosted",
-    "customer_id": "00000000-0000-0000-0000-000000000000",
-    "app_user_id": "usr_01j9example",
     "country": "US",
     "app_version": "2.4.0"
   }'

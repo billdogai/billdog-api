@@ -28,6 +28,19 @@ paths:
   /ingest-events:
     post:
       operationId: ingestEvents
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       x-billdog-key: public
       summary: Batch ingest multiple analytics and paywall events
       description: '(+ `./identity.ts`).
@@ -146,6 +159,17 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              events:
+              - event_name: paywall_viewed
+                $insert_id: evt_01JFD8V6Q9N4R2T7K1M3P5W8X0
+                app_user_id: user_42
+                timestamp: '2026-12-20T10:00:00Z'
+                properties:
+                  placement: onboarding_paywall
+                  plan_group: annual
+              platform: ios
+              sdk_version: 1.2.1
             schema:
               type: object
               required:
@@ -241,6 +265,16 @@ paths:
           description: Event ingestion results
           content:
             application/json:
+              example:
+                success: true
+                data:
+                  processed: 1
+                  duplicates: 0
+                  invalid: 0
+                  errors: []
+                meta:
+                  request_id: req_01JFD8V6Q9N4R2T8
+                  timestamp: '2026-12-20T10:00:00Z'
               schema:
                 type: object
                 properties:
@@ -319,6 +353,19 @@ paths:
   /errors:
     post:
       operationId: captureError
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Record one captured exception, grouped into an issue
       description: 'Called by the SDKs''
 
@@ -468,6 +515,19 @@ paths:
   /upload-sourcemap:
     post:
       operationId: uploadSourcemap
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Upload a release's source map so error stacks are readable
       description: 'Called from a build
 
@@ -590,6 +650,19 @@ paths:
   /groups:
     post:
       operationId: setGroup
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Store a group's properties for group (B2B) analytics
       description: 'Called by the client
 
@@ -700,6 +773,19 @@ paths:
   /llm/trace:
     post:
       operationId: traceLlmCall
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Record one LLM call (a span of a trace) for LLM observability
       description: '(route `trace`). Called by the
 
@@ -816,6 +902,14 @@ paths:
   /llm/prompts/{name}:
     get:
       operationId: getLlmPrompt
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: Fetch a prompt template from the dashboard's prompt store
       description: '(route `prompts/<name>`). Called
 
@@ -892,6 +986,14 @@ paths:
   /public-analytics-api:
     post:
       operationId: queryPublicAnalytics
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: required
       summary: Query project analytics via a public BI connector endpoint
       description: 'Authenticated
 
@@ -956,6 +1058,14 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              source: events
+              metric: count
+              range:
+                preset: 30d
+              dims:
+              - event_name
+              environment: live
             schema:
               type: object
               required:
@@ -1397,6 +1507,22 @@ paths:
                 type: integer
           content:
             application/json:
+              example:
+                success: true
+                data:
+                  columns:
+                  - event_name
+                  - count
+                  rows:
+                  - - paywall_viewed
+                    - 1420
+                  - - purchase_completed
+                    - 118
+                  totals:
+                    count: 1538
+                meta:
+                  request_id: req_01JFD8V6Q9N4R2TI
+                  timestamp: '2026-12-20T10:00:00Z'
               schema:
                 type: object
                 properties:
@@ -1481,6 +1607,14 @@ paths:
   /experiment-config:
     post:
       operationId: getExperimentConfig
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: Assign variant allocations and variables for user
       description: 'AUTHORITY: the customer comes from the
 
@@ -1663,6 +1797,19 @@ paths:
   /experiment-event:
     post:
       operationId: recordExperimentEvent
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Track exposure or conversion for experiment
       description: 'AUTHORITY: the customer comes from the
 
@@ -1805,6 +1952,14 @@ paths:
   /feature-flag-definitions:
     post:
       operationId: getFeatureFlagDefinitions
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: Fetch raw flag criteria for local evaluation
       description: 'Needs any
 
@@ -1917,6 +2072,19 @@ paths:
   /record-campaign-event:
     post:
       operationId: recordCampaignEvent
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       x-billdog-key: public
       summary: Track conversion funnel metrics for marketing campaigns
       description: 'Increments the
@@ -2040,6 +2208,14 @@ paths:
   /feature-flags/evaluate:
     post:
       operationId: evaluateFeatureFlags
+      x-agentic-access:
+        action-class: connected
+        consequence: read
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 3600
+        audit: none
       summary: Evaluate active feature flags for a user
       description: '(the only route it
 
@@ -2109,6 +2285,13 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              customer_id: user_42
+              platform: ios
+              country: US
+              app_version: 2.4.0
+              attributes:
+                plan: pro
             schema:
               type: object
               properties:
@@ -2144,6 +2327,16 @@ paths:
           description: Evaluated feature flags dictionary, keyed by flag key.
           content:
             application/json:
+              example:
+                success: true
+                data:
+                  flags:
+                    new_onboarding_paywall:
+                      enabled: true
+                      variant: annual_hero
+                meta:
+                  request_id: req_01JFD8V6Q9N4R2TF
+                  timestamp: '2026-12-20T10:00:00Z'
               schema:
                 type: object
                 properties:
@@ -2185,6 +2378,19 @@ paths:
   /record-session-replay:
     post:
       operationId: recordSessionReplay
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       x-billdog-key: public
       summary: Ingest session replay events/attachments from clients
       description: 'POST only
@@ -2412,6 +2618,19 @@ paths:
   /track-paywall-action:
     post:
       operationId: trackPaywallAction
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       x-billdog-key: public
       summary: Ingest status logs for paywall user interactions
       description: 'POST only
@@ -2536,6 +2755,19 @@ paths:
   /trigger-inapp-message:
     post:
       operationId: triggerInAppMessage
+      x-agentic-access:
+        action-class: acting
+        consequence: write
+        subject: required
+        audience: https://api.billdog.io
+        token:
+          max-ttl: 900
+        escalation:
+          human-in-the-loop: conditional
+          triggers:
+          - abnormal
+          - high-volume
+        audit: required
       summary: Check and track trigger states for in-app messaging
       description: 'A key
 
@@ -2594,6 +2826,11 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              action: check
+              user_profile_id: user_42
+              event_name: trial_started
+              screen_name: home
             schema:
               type: object
               required:
@@ -2673,6 +2910,16 @@ paths:
           description: Trigger evaluation and tracking response
           content:
             application/json:
+              example:
+                success: true
+                data:
+                  message: Matched
+                  reason: trigger_matched
+                  event_type: event
+                  template_id: tpl_welcome
+                meta:
+                  request_id: req_01JFD8V6Q9N4R2TL
+                  timestamp: '2026-12-20T10:00:00Z'
               schema:
                 type: object
                 properties:

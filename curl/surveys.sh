@@ -10,11 +10,9 @@ billdog_bdsurveyfetch() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "survey_id": "00000000-0000-0000-0000-000000000000",
-    "collector_id": "00000000-0000-0000-0000-000000000000",
     "collector_type": "in_app",
-    "customer_id": "00000000-0000-0000-0000-000000000001",
-    "anonymous_id": "$BillDogAnonymousID:00000000-0000-0000-0000-000000000000",
+    "customer_id": "user_42",
+    "platform": "ios",
     "country": "US"
   }'
 }
@@ -25,21 +23,16 @@ billdog_bdsurveysubmit() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "survey_id": "00000000-0000-0000-0000-000000000000",
     "action": "submit",
-    "collector_id": "00000000-0000-0000-0000-000000000000",
+    "survey_id": "srv_01JFD8V6Q9N4R2T7K1M3P5W8X0",
     "collector_type": "in_app",
-    "respondent_id": "00000000-0000-0000-0000-000000000000",
+    "respondent_id": "user_42",
     "answers": [
       {
-        "question_id": "00000000-0000-0000-0000-000000000000",
-        "choice_id": "00000000-0000-0000-0000-000000000000",
-        "answer_text": "example",
-        "answer_number": 9.99,
-        "answer_json": "example"
+        "question_id": "q_nps",
+        "value": 9
       }
-    ],
-    "context": {}
+    ]
   }'
 }
 

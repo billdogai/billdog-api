@@ -18,8 +18,8 @@ billdog_fetchwall() {
   curl -sS -X POST "${BILLDOG_BASE_URL:-https://api.billdog.io/v1}/fetch-wall" \
     -H "Content-Type: application/json" \
     -d '{
-    "api_key": "'"${BILLDOG_API_KEY}"'",
-    "wall_identifier": "example"
+    "api_key": "bd_public_live_example",
+    "wall_identifier": "pro_annual_v2"
   }'
 }
 

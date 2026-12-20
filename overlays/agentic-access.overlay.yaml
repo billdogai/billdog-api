@@ -1,0 +1,35 @@
+overlay: 1.0.0
+info:
+  title: BillDog Discovery & Agentic Access Overlay
+  version: 1.0.0
+  description: >
+    First-party OpenAPI Overlay attaching BillDog's federated discovery endpoints
+    (APIs.json, RFC 9727 api-catalog, A2A 1.0.0 agent-card, OAuth 2.1 / RFC 9728 metadata,
+    MCP server cards, and Agentic Access governance metadata) to the BillDog REST API contract.
+extends: https://billdog.io/openapi.json
+actions:
+  - target: $.info
+    description: Attach machine-readable discovery and agentic governance metadata.
+    update:
+      x-billdog-discovery:
+        apis-json: https://billdog.io/apis.json
+        api-catalog: https://billdog.io/.well-known/api-catalog
+        agent-card: https://billdog.io/.well-known/agent-card.json
+        agent-skills: https://billdog.io/.well-known/agent-skills/index.json
+        oauth-authorization-server: https://billdog.io/.well-known/oauth-authorization-server
+        oauth-protected-resource: https://billdog.io/.well-known/oauth-protected-resource
+        mcp-server: https://api.billdog.io/mcp
+        mcp-server-card: https://billdog.io/.well-known/mcp/server-card.json
+        docs-mcp-server: https://docs.billdog.io/mcp
+        docs-mcp-server-card: https://billdog.io/.well-known/mcp/docs-server-card.json
+        auth-doc: https://billdog.io/auth.md
+        llms-txt: https://billdog.io/llms.txt
+        spectral-ruleset: https://raw.githubusercontent.com/billdogai/billdog-api/main/.spectral.yaml
+        governance-policy: https://raw.githubusercontent.com/billdogai/billdog-api/main/GOVERNANCE.md
+      x-agentic-access-policy:
+        model: curity-access-intelligence
+        authorization-server: https://auth.billdog.io/.well-known/oauth-authorization-server
+        protected-resource: https://billdog.io/.well-known/oauth-protected-resource
+        agent-auth-doc: https://billdog.io/auth.md
+        mcp-server: https://api.billdog.io/mcp
+        publish-gate-scope: mcp:publish

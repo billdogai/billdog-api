@@ -9,10 +9,8 @@ Content-Type: application/json
 X-BillDog-API-Key: {{apiKey}}
 
 {
-  "message": "Thanks for trying BillDog!",
   "email": "user@example.com",
-  "category": "general",
-  "metadata": {},
-  "distinct_id": "usr_01j9example",
-  "session_id": "00000000-0000-0000-0000-000000000002"
+  "category": "feature_request",
+  "message": "Add annual billing toggle to web checkout.",
+  "distinct_id": "user_42"
 }

@@ -13,18 +13,17 @@ billdog_ingestevents() {
     "events": [
       {
         "event_name": "paywall_viewed",
-        "name": "Pro Monthly",
-        "event_timestamp": "example",
-        "timestamp": "example",
-        "properties": {},
-        "session_id": "00000000-0000-0000-0000-000000000002"
+        "$insert_id": "evt_01JFD8V6Q9N4R2T7K1M3P5W8X0",
+        "app_user_id": "user_42",
+        "timestamp": "2026-12-20T10:00:00Z",
+        "properties": {
+          "placement": "onboarding_paywall",
+          "plan_group": "annual"
+        }
       }
     ],
-    "meta": {},
-    "sent_at": "example",
     "platform": "ios",
-    "sdk_version": "1.1.0",
-    "consent": {}
+    "sdk_version": "1.2.1"
   }'
 }
 
@@ -156,11 +155,8 @@ billdog_triggerinappmessage() {
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
     "action": "check",
-    "user_profile_id": "00000000-0000-0000-0000-000000000001",
-    "trigger_id": "00000000-0000-0000-0000-000000000001",
-    "event_name": "paywall_viewed",
-    "event_properties": {},
-    "screen_name": "example",
-    "session_id": "00000000-0000-0000-0000-000000000002"
+    "user_profile_id": "user_42",
+    "event_name": "trial_started",
+    "screen_name": "home"
   }'
 }

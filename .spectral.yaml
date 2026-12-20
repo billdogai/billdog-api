@@ -1,0 +1,99 @@
+# BillDog OpenAPI Governance Ruleset (Spectral)
+# Applied to https://billdog.io/openapi.json and openapi/openapi.yaml
+extends:
+  - spectral:oas
+
+rules:
+  billdog-https-servers-only:
+    description: All server URLs must use HTTPS.
+    severity: error
+    given: $.servers[*].url
+    then:
+      function: pattern
+      functionOptions:
+        match: "^https://"
+
+  billdog-operation-id-required:
+    description: Every operation must define a unique operationId for SDK, MCP, and A2A code generation.
+    severity: error
+    given: $.paths[*][get,post,put,patch,delete]
+    then:
+      field: operationId
+      function: truthy
+
+  billdog-operation-tags-required:
+    description: Every operation must belong to at least one domain tag.
+    severity: error
+    given: $.paths[*][get,post,put,patch,delete]
+    then:
+      field: tags
+      function: length
+      functionOptions:
+        min: 1
+
+  billdog-agentic-access-required:
+    description: Every operation must declare a provider-authored x-agentic-access execution contract.
+    severity: error
+    given: $.paths[*][get,post,put,patch,delete]
+    then:
+      field: x-agentic-access
+      function: truthy
+
+  billdog-agentic-access-consequence:
+    description: x-agentic-access must declare a valid consequence tier (read, write, financial, safety-critical).
+    severity: error
+    given: $.paths[*][get,post,put,patch,delete].x-agentic-access.consequence
+    then:
+      function: enumeration
+      functionOptions:
+        values:
+          - read
+          - write
+          - financial
+          - safety-critical
+
+  billdog-agentic-access-action-class:
+    description: x-agentic-access must declare action-class as connected or acting.
+    severity: error
+    given: $.paths[*][get,post,put,patch,delete].x-agentic-access.action-class
+    then:
+      function: enumeration
+      functionOptions:
+        values:
+          - connected
+          - acting
+
+  billdog-agentic-access-ttl:
+    description: Every x-agentic-access contract must declare token.max-ttl.
+    severity: error
+    given: $.paths[*][get,post,put,patch,delete].x-agentic-access.token
+    then:
+      field: max-ttl
+      function: truthy
+
+  billdog-safety-critical-hitl:
+    description: Safety-critical operations must require human-in-the-loop approval.
+    severity: error
+    given: $.paths[*][get,post,put,patch,delete].x-agentic-access[?(@.consequence == 'safety-critical')]
+    then:
+      field: escalation.human-in-the-loop
+      function: pattern
+      functionOptions:
+        match: "^required$"
+
+  billdog-no-api-key-in-query:
+    description: Project API keys must never be accepted in URL query parameters; use the X-BillDog-API-Key header.
+    severity: error
+    given: $.paths[*][*].parameters[?(@.in == 'query')].name
+    then:
+      function: pattern
+      functionOptions:
+        notMatch: "^(api_key|apikey|token|secret)$"
+
+  billdog-error-schema-defined:
+    description: The specification must define a shared components.schemas.Error envelope.
+    severity: error
+    given: $.components.schemas
+    then:
+      field: Error
+      function: truthy

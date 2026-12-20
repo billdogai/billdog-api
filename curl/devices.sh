@@ -10,14 +10,9 @@ billdog_registerdevicetoken() {
     -H "Content-Type: application/json" \
     -H "X-BillDog-API-Key: ${BILLDOG_API_KEY}" \
     -d '{
-    "userId": "example",
-    "token": "bd_tok_example",
-    "platform": "ios",
-    "web_push_keys": {
-      "p256dh": "example",
-      "auth": "example",
-      "vapid": "example"
-    }
+    "userId": "user_42",
+    "token": "fcm_token_example_9f8a7b6c5d4e",
+    "platform": "ios"
   }'
 }
 
